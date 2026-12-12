@@ -1448,6 +1448,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
     "en": "Default voice",
     "ja": "標準の声"
   },
+  "没能载入音色列表：{0}": {"zh-Hans": "没能载入音色列表：{0}", "zh-Hant": "沒能載入音色列表：{0}", "en": "Couldn't load voices: {0}", "ja": "声の一覧を読み込めませんでした：{0}"},
   "识别模型": {
     "zh-Hans": "识别模型",
     "zh-Hant": "辨識模型",
@@ -3250,6 +3251,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
     "en": "Could not connect to {0}. Check your network and try again",
     "ja": "{0}に接続できません。ネットワークを確認してもう一度お試しください"
   },
+  "{0} 太久没有回应，请稍后再试": {"zh-Hans": "{0} 太久没有回应，请稍后再试", "zh-Hant": "{0} 太久沒有回應，請稍後再試", "en": "{0} took too long to answer. Try again later", "ja": "{0} の応答に時間がかかりすぎています。しばらくしてからもう一度お試しください"},
   "密钥不对": {
     "zh-Hans": "密钥不对",
     "zh-Hant": "金鑰不對",
@@ -3262,18 +3264,21 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
     "en": "This key cannot access this model",
     "ja": "このキーではモデルを利用できません"
   },
+  "这个密钥用不了这个语音模型": {"zh-Hans": "这个密钥用不了这个语音模型", "zh-Hant": "這個金鑰用不了這個語音模型", "en": "This key can't use this speech model", "ja": "このキーではこの音声モデルを利用できません"},
   "没有这个模型，换一个试试": {
     "zh-Hans": "没有这个模型，换一个试试",
     "zh-Hant": "沒有這個模型，換一個試試",
     "en": "Model not found; choose another one",
     "ja": "モデルが見つかりません。別のモデルを選んでください"
   },
+  "没有这个音色或语音模型，换一个试试": {"zh-Hans": "没有这个音色或语音模型，换一个试试", "zh-Hant": "沒有這個音色或語音模型，換一個試試", "en": "Voice or speech model not found; choose another one", "ja": "声または音声モデルが見つかりません。別のものを選んでください"},
   "额度用完了，或者请求太快": {
     "zh-Hans": "额度用完了，或者请求太快",
     "zh-Hant": "額度用完了，或者請求太快",
     "en": "Quota exhausted or too many requests",
     "ja": "利用枠の上限、またはリクエスト数の制限に達しました"
   },
+  "这家服务的余额不足，充值后再试": {"zh-Hans": "这家服务的余额不足，充值后再试", "zh-Hant": "這家服務的餘額不足，儲值後再試", "en": "Out of credit at this service; top it up and try again", "ja": "このサービスの残高が足りません。チャージしてからもう一度お試しください"},
   "这家服务暂时出问题了，稍后再试": {
     "zh-Hans": "这家服务暂时出问题了，稍后再试",
     "zh-Hant": "這家服務暫時出問題了，稍後再試",
@@ -3286,6 +3291,8 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
     "en": "This model rejected the request; try another model",
     "ja": "モデルがリクエストを受け付けません。別のモデルをお試しください"
   },
+  "语音服务不接受这次请求，检查音色和语音模型": {"zh-Hans": "语音服务不接受这次请求，检查音色和语音模型", "zh-Hant": "語音服務不接受這次請求，檢查音色和語音模型", "en": "The speech service refused this request; check the voice and speech model", "ja": "音声サービスがリクエストを受け付けません。声と音声モデルを確認してください"},
+  "模型没有回复内容，再试一次或换一个模型": {"zh-Hans": "模型没有回复内容，再试一次或换一个模型", "zh-Hant": "模型沒有回覆內容，再試一次或換一個模型", "en": "The model sent back no reply. Try again or choose another model", "ja": "モデルから返答がありませんでした。もう一度試すか、別のモデルを選んでください"},
   "角色文件读取失败（": {
     "zh-Hans": "角色文件读取失败（",
     "zh-Hant": "角色檔案讀取失敗（",

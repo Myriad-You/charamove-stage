@@ -47,6 +47,8 @@ try {
         const body = route.request().postDataJSON()
         calls.push(body)
         if (replyMode === 'slow') await new Promise((r) => setTimeout(r, 1500))
+        if (replyMode === 'empty') { await route.fulfill({ json: { choices: [{ message: { content: '' } }] } }).catch(() => {}); return }
+        if (replyMode === 'broke') { await route.fulfill({ status: 402, json: { error: { message: 'Insufficient Balance' } } }).catch(() => {}); return }
         await route.fulfill({ json: { choices: [{ message: { content: JSON.stringify({ text: '收到你的弹幕了，一起聊聊吧。', emotion: 'happy', action: 'nod', to: null, look: '观众' }) } }] } }).catch(() => {})
       } else if (url.pathname.endsWith('/audio/transcriptions')) { asrCalls++; if (asrSlow) await new Promise((resolve) => { releaseAsr = resolve }); await route.fulfill({ json: { text: 'fixture human voice' } }).catch(() => {}); asrResponses++
       } else if (url.pathname.endsWith('/audio/speech')) {
@@ -116,6 +118,16 @@ try {
   assert.equal(calls.length, 2); assert.match((await state()).ended, /次数上限/)
   await page.screenshot({ path: join(artifacts, 'ai-session.png') })
   report.live = 'wait, pause/resume, deduplication, separated audience input, voice and generation limit'
+  // a reply with nothing in it (a reasoning model that spent its limit thinking) fails the turn in words, never a line
+  // "……"; a provider out of credit (402) says so
+  const turn = (mode) => { replyMode = mode; return page.evaluate(async () => {
+    const { makeBrain, loadBrainConfig } = await import('/src/brain.ts')
+    const me = window.__stage.store.get().items.find((i) => i.kind === 'character')
+    const ask = { me, others: [], humans: [], topic: '', lines: [], layout: [me.name], role: null, cutIn: false, language: 'auto', viewer: null }
+    try { return { text: (await makeBrain(loadBrainConfig()).reply(ask, new AbortController().signal)).text } } catch (error) { return { error: error.message } }
+  }) }
+  report.replies = { empty: await turn('empty'), broke: await turn('broke'), ok: await turn('ok') }
+  assert.deepEqual(report.replies, { empty: { error: '模型没有回复内容，再试一次或换一个模型' }, broke: { error: '这家服务的余额不足，充值后再试' }, ok: { text: '收到你的弹幕了，一起聊聊吧。' } })
   // A model request stopped in flight cannot publish a late reply.
   replyMode = 'slow'
   await start.click()
