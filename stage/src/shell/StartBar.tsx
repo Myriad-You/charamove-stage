@@ -35,7 +35,7 @@ export function StartButton({ goal, partner, onStart, onBlocked }: { goal: Goal;
 export function StartRows({ goal, partner, open, onToggle }: { goal: Goal; partner: boolean; open: boolean; onToggle: () => void }) {
   const { scene } = useScene(), options = optionsOf(scene.talk, goal, partner)
   const cast = participants(scene).filter((c) => !c.remote && c.lines !== 'none')
-  const who = cast.length ? cast.map((c) => c.name).join('、') : tr('还没有')
+  const who = cast.length ? cast.map((c) => c.name).join(tr('、')) : tr('还没有')
   return <button className={`start-rows${open ? ' on' : ''}`} aria-expanded={open} aria-label={tr('开始选项')} onClick={onToggle}>
     <span title={tr('谁上场')}>{who}</span>
     <span title={tr('谁在看')}>{tr(AUDIENCES.find((a) => a.id === options.audience)!.label)}</span>
