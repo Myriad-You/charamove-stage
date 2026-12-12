@@ -7,7 +7,7 @@ import { keysOf } from './core/prefs'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { LoaderCircle } from 'lucide-react'
 import { playDemo } from './brain'
-import { talk, useConversation } from './conversation'
+import { conversation, talk, useConversation } from './conversation'
 import { Panel, PanelTab } from './Inspector'
 import { characters, hadSaved, participants, store, useScene, type Goal } from './scene'
 import { Stage, type Insets, type MenuAt, type Zoom } from './Stage'
@@ -31,6 +31,7 @@ import { Console } from './shell/Console'
 import { loadRealtime, realtimeCredentials } from './realtime'
 import { GOAL_TEMPLATE, GOALS, goalOf, goalOptions, optionsOf } from './shell/goals'
 import { recording } from './recording'
+import { askBeforeLeaving, wouldLose } from './leaving'
 import { NeedsModel, paidHearing, startGoal, startGoesOut } from './shell/start'
 import { endLive } from './shell/liveSetup'
 import { showCardPage } from './shell/cardPage'
@@ -129,6 +130,8 @@ export default function App() {
   }, [phone])  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (firstVisit) ui.setPop('start') }, [])  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(connectDesktop, [])
+  // the desktop app asks before it closes or reloads mid-recording, mid-video or live (leaving.ts)
+  useEffect(() => features.host === 'desktop' ? askBeforeLeaving(() => wouldLose(recording().phase, conversation())) : undefined, [])
   useEffect(() => connectNeuro({ event: talk.externalEvent, dialogue: talk.externalDialogue, decide: talk.decideExternalAction, subscribeSpeech: talk.onSpeech }), [])
   const profilesKey = participants(scene).filter((character) => character.lines === 'ai' && !character.remote).map((character) => character.profileId ?? character.id).sort().join(',')
   useEffect(() => { const controller = new AbortController(); void talk.restore(controller.signal); return () => controller.abort() }, [profilesKey])
