@@ -16,41 +16,90 @@
   <a href="https://github.com/livliv-dev/vtuber-stage/releases/latest"><img src="media/button-download-zh.svg" alt="下载桌面版（macOS / Windows）" height="44"></a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/livliv-dev/vtuber-stage/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/livliv-dev/vtuber-stage?label=release&color=2f6fec"></a>
+  <a href="LICENSE"><img alt="许可：Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-2f6fec"></a>
+  <img alt="macOS、Windows 和网页" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Web-555">
+  <a href="https://discord.gg/ac5qF36T2H"><img alt="Discord" src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white"></a>
+</p>
+
 <p align="center"><a href="README.md">English</a> · <b>中文</b> · <a href="README.ja.md">日本語</a></p>
 
 <p align="center"><img src="media/demo.gif" alt="Ruri、Nana 和 Konatsu 在同一个舞台上聊天，带对话气泡" width="720"></p>
 
-## 1.0 新功能
+## 今天做什么
 
-Stage 按「你来做什么」重新整理了一遍。[下载 1.0](https://github.com/livliv-dev/vtuber-stage/releases/latest)。
+Stage 1.0 从「你来做什么」开始。选一个目标：准备清单只列它还缺的东西，每一项都有 **测试** 按钮，最后一个按钮开始。
 
-- **从目标开始**：**我来演**、**AI 来开播**、**和角色聊天**、**做一段视频**，每个目标只列它需要的准备，一个按钮开始
-- **本机免费的声音**：接入 [Voicebox](https://voicebox.sh)（桌面版）
-- **导入角色卡**：支持 SillyTavern 和 AIRI
+| 目标 | 会发生什么 |
+|---|---|
+| **我来演** | 用你的脸和声音演一个角色，想要的话再加一个 AI 搭档 |
+| **AI 来开播** | AI 角色自己开播，回应 Twitch 弹幕 |
+| **和角色聊天** | 打字或说话，角色来回答 |
+| **做一段视频** | 让几个角色聊一段，Stage 同时录下来 |
 
-## 其他功能
+还没想好？点 **先看一段演示**：免费，什么都不用设置。
 
-- 一张舞台最多 30 个角色（浏览器里 15 个）：LivLiv、VRM、PNGTuber，自带 24 个精选角色
-- 角色之间对话、回应 Twitch 弹幕，有记忆（[Project AIRI](https://github.com/moeru-ai/airi)）和实时通话
-- 面捕、OBS 输出、录视频、游戏连接和 Neuro SDK
+<p align="center"><img src="media/start-zh.jpg" alt="Stage 1.0 的开始页：我来演、AI 来开播、和角色聊天、做一段视频，还有一段演示" width="720"></p>
 
-AI 可以用你自己的模型密钥（OpenAI、通义千问、DeepSeek 等），也可以用不需要密钥的[本机模型](#不用密钥的本机模型)，或者 livliv.ai 帐号。
+## 看看里面
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="media/talk.jpg" alt="Ruri、Nana 和 Konatsu 同台，其中两位正在用气泡说话">
+      <p><b>角色之间会聊天</b><br>每个角色有自己的人设和记忆，说话时看着对方，你随时可以插话。</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="media/crowd.jpg" alt="一张舞台上 15 个角色，其中一位正在说话">
+      <p><b>一张舞台最多 30 个角色</b><br>浏览器里 15 个。点 <b>自动排好角色</b> 一下就排整齐，什么画面比例都行。</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="media/characters.jpg" alt="添加角色：导入按钮和精选角色">
+      <p><b>放上你自己的角色</b><br>自带 24 个精选角色，也可以导入你的 VRM、PNGTuber 或 <code>.livliv</code>。SillyTavern 和 AIRI 的角色卡会变成人设。直接拖到舞台上就行。</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="media/record-916.jpg" alt="9:16 的三人舞台，录制面板打开：1080 × 1920、30 fps、MP4">
+      <p><b>录 16:9 或 9:16</b><br>直接从舞台录成 MP4；也可以把舞台单独输出到 OBS，带背景，或者只要角色。</p>
+    </td>
+  </tr>
+</table>
+
+## 都能做什么
+
+- **任何 AI。** 用你自己的密钥（OpenAI、阿里云百炼、DeepSeek、Kimi、智谱、硅基流动、OpenRouter，或任何兼容 OpenAI 的服务），
+  不需要密钥的[本机模型](#不用密钥的本机模型)，或者 livliv.ai 帐号。一对一聊天由 [Project AIRI](https://github.com/moeru-ai/airi) 提供记忆。
+- **声音。** OpenAI、阿里云百炼、硅基流动、Aniwaffle、Kokoro，或者用 [Voicebox](https://voicebox.sh) 在你的电脑上免费发声（桌面版）。
+  支持按住说话和实时通话。
+- **直播。** Twitch 弹幕、输出到 OBS、用摄像头面捕、手柄、游戏连接和 Neuro SDK，还能请朋友一起上台。
+  **AI 来开播** 遇到网络抖动或服务繁忙不会马上停。
+- **制作。** 16:9、9:16、1:1、4:3；对话气泡和字幕，文字和图片；模板；项目可以保存、再打开。
+- **四种语言：** English、简体中文、繁體中文、日本語。
 
 常见问题，以及 Stage 和其他 AI 虚拟主播项目有什么不同：[常见问题](docs/faq.zh-CN.md)。
 
-## 试一试
+## 下载
 
-- **桌面版**（macOS、Windows）：[下载 1.0](https://github.com/livliv-dev/vtuber-stage/releases/latest)（[备用下载](https://downloads.livliv.ai/stage/index.html)）
-- **在线（网页版，功能受限）**：[livliv.ai/stage](https://livliv.ai/stage)
-- **从源码运行**：见[开发](#开发)
+| | |
+|---|---|
+| **macOS** · Apple 芯片和 Intel | [下载 1.0](https://github.com/livliv-dev/vtuber-stage/releases/latest)，或在「终端」里：`curl -fsSL https://livliv.ai/stage/install.sh \| bash` |
+| **Windows** · x64 | [下载 1.0](https://github.com/livliv-dev/vtuber-stage/releases/latest) |
+| **网页版** · 不用安装，功能少一些 | [livliv.ai/stage](https://livliv.ai/stage) |
 
-桌面版暂时还没有签名，第一次打开时：
+另有[备用下载](https://downloads.livliv.ai/stage/index.html)，也可以[从源码运行](#开发)。
+
+<details>
+<summary><b>第一次打开</b>（桌面版暂时还没有签名）</summary>
 
 - **macOS**：右键点按应用，选「打开」。macOS 15 及以上：先打开一次，再到「系统设置 → 隐私与安全性」点「仍要打开」。
-  也可以用一行命令安装，不用这一步：`curl -fsSL https://livliv.ai/stage/install.sh | bash`
+  用上面那行命令安装，就不用这一步。
 - **Windows**：浏览器拦下载时，选「保留」。SmartScreen 提示「Windows 已保护你的电脑」时，点「更多信息 → 仍要运行」。
   如果「智能应用控制」直接拦下、没有这个按钮，可以先用 [livliv.ai/stage](https://livliv.ai/stage)，
   或者在「Windows 安全中心 → 应用和浏览器控制 → 智能应用控制设置」里把它关掉。
+
+</details>
 
 ## 上手三步
 
@@ -65,13 +114,6 @@ AI 可以用你自己的模型密钥（OpenAI、通义千问、DeepSeek 等）�
 然后在「设置 → 连接 → 文字模型」里选「Ollama」，挑好模型，点「保存」。[LM Studio](https://lmstudio.ai) 也可以：
 打开它的本地服务器，选「其他」，填上接口地址 `http://localhost:1234/v1` 和模型名。声音再用 [Voicebox](https://voicebox.sh)，
 对话就完全不会离开你的电脑。Kokoro 声音、浏览器里怎么用，见 [docs/local-models.zh-CN.md](docs/local-models.zh-CN.md)。
-
-<p align="center"><img src="media/editor.jpg" alt="Stage 1.0：Sena、Nana 和 Kai 同台，Nana 正在说话" width="720"></p>
-
-## 角色
-
-精选角色有[单独的许可](stage/public/characters/LICENSE.md)。用「导入」放上你自己的角色：[livliv.ai](https://livliv.ai) 的模型包（`.livliv`）、
-VRM 或 PNGTuber。
 
 ## 隐私
 
@@ -104,11 +146,19 @@ npm --prefix desktop ci && npm --prefix desktop run stage:dev  # 桌面版（sta
 ```
 
 测试：`npm --prefix stage run check && npm --prefix stage test`、`npm --prefix desktop test`、`npm --prefix collab test`；
-浏览器测试是 [stage/package.json](stage/package.json) 里的 `test:*` 脚本。每个 PR 都会在 GitHub Actions 上跑这些测试。
-AI 聊天和记忆见 [docs/ai-conversations.md](docs/ai-conversations.md)，实时通话见 [docs/realtime-voice.md](docs/realtime-voice.md)，
-内置 AIRI 见 [docs/airi.md](docs/airi.md)，Neuro SDK 桥接见 [neuro/README.md](neuro/README.md)，本机控制接口见 [docs/stage-api.md](docs/stage-api.md)，
-好友联播见 [collab/README.md](collab/README.md)。欢迎贡献：[CONTRIBUTING.md](CONTRIBUTING.md)。
-安全问题：[SECURITY.md](SECURITY.md)。
+浏览器测试是 [stage/package.json](stage/package.json) 里的 `test:*` 脚本。每个 PR 都会在 GitHub Actions 上跑这些测试，
+Windows 安装包还会在一台干净的 Windows 上装好、打开一遍。
+
+| 主题 | 文档 |
+|---|---|
+| AI 聊天和记忆 | [docs/ai-conversations.md](docs/ai-conversations.md) |
+| 实时通话 | [docs/realtime-voice.md](docs/realtime-voice.md) |
+| 内置 AIRI | [docs/airi.md](docs/airi.md) |
+| Neuro SDK 桥接 | [neuro/README.md](neuro/README.md) |
+| 本机控制接口 | [docs/stage-api.md](docs/stage-api.md) |
+| 请朋友上台（联播） | [collab/README.md](collab/README.md) |
+
+欢迎贡献：[CONTRIBUTING.md](CONTRIBUTING.md)。安全问题：[SECURITY.md](SECURITY.md)。
 
 ## 许可
 
