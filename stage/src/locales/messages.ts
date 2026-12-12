@@ -179,6 +179,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "共享角色已更换，好友联播已结束": {"zh-Hans":"共享角色已更换，好友联播已结束","zh-Hant":"共享角色已更換，好友聯播已結束","en":"Shared character changed; collab ended","ja":"共有キャラクターが変更されたため、コラボを終了しました"},
   "好友联播声音录制失败": {"zh-Hans":"好友联播声音录制失败","zh-Hant":"好友聯播聲音錄製失敗","en":"Could not record collab audio","ja":"コラボ音声を録音できませんでした"},
   "双人聊天": {"zh-Hans":"双人聊天","zh-Hant":"雙人聊天","en":"Two-character chat","ja":"2人で会話"},
+  "麦克风的声音断了": {"zh-Hans": "麦克风的声音断了", "zh-Hant": "麥克風的聲音斷了", "en": "the microphone cut out", "ja": "マイクの音声が途切れました"},
   "房主已结束好友联播": {"zh-Hans":"房主已结束好友联播","zh-Hant":"房主已結束好友聯播","en":"The host ended the collab","ja":"ホストがコラボを終了しました"},
   "房主已移除你的好友联播连接": {"zh-Hans":"房主已移除你的好友联播连接","zh-Hant":"房主已移除你的好友聯播連接","en":"The host removed you from the collab","ja":"ホストによってコラボから退出しました"},
   "好友联播人数已满": {"zh-Hans":"好友联播人数已满","zh-Hant":"好友聯播人數已滿","en":"The collab is full","ja":"コラボの定員に達しました"},
@@ -3693,6 +3694,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
     "en": "Could not export video: {0}",
     "ja": "動画を書き出せませんでした：{0}"
   },
+  "录制提前停了：{0}": {"zh-Hans": "录制提前停了：{0}", "zh-Hant": "錄製提前停了：{0}", "en": "The recording stopped early: {0}", "ja": "録画が途中で止まりました：{0}"},
   "录制中的声音文件无法解码": {
     "zh-Hans": "录制中的声音文件无法解码",
     "zh-Hant": "錄製中的聲音檔案無法解碼",
@@ -3705,6 +3707,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
     "en": "This browser needs H.264 WebCodecs support to export video",
     "ja": "動画の書き出しにはH.264のWebCodecs対応が必要です"
   },
+  "这台设备做不了 MP4 视频，没法录制。更新浏览器或系统后再试": {"zh-Hans": "这台设备做不了 MP4 视频，没法录制。更新浏览器或系统后再试", "zh-Hant": "這台裝置做不了 MP4 影片，沒辦法錄製。更新瀏覽器或系統後再試", "en": "This device can't make MP4 videos, so it can't record. Update your browser or system and try again", "ja": "この端末では MP4 動画を作れないため、録画できません。ブラウザーかシステムを更新してから、もう一度お試しください"},
   "已取消": {
     "zh-Hans": "已取消",
     "zh-Hant": "已取消",
