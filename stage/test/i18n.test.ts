@@ -24,3 +24,8 @@ test('imported player settings use public defaults and bounded values', () => {
   assert.deepEqual(readTuning({ volume: 4, faceFollow: -3, idle: false, bounce: true, faceFps: 15 }), { ...defaultTuning(), volume: 1, faceFollow: 0, idle: false, bounce: true, faceFps: 15 })
   assert.deepEqual(readTuning({ volume: NaN, faceFollow: Infinity }), defaultTuning())
 })
+
+test('what a voice service says about itself, under its row, is translated', async () => {
+  const { SPEECH_PROVIDERS } = await import('../src/speechProviders')
+  for (const p of SPEECH_PROVIDERS) if (p.note) assert.ok(messages[p.note], `${p.id}'s note`)
+})

@@ -21,6 +21,9 @@ import { beginDemo } from './demoStart'
 const modelDrafts = new Map<string, Pick<ModelConfig, 'base' | 'key' | 'model'>>()
 const speechDrafts = new Map<string, Pick<SpeechApi, 'base' | 'key' | 'model' | 'voice' | 'asr'>>()
 
+/** under each key field: where the key is kept, and that what is said goes to the service chosen */
+const KeyHint = () => <p className="hint key-hint">{tr(features.shell ? '密钥只存在这台电脑上，由系统加密。台词和语音会发给你选的服务' : '密钥存在这个浏览器里，没有加密。台词和语音会发给你选的服务')}</p>
+
 /** your own model for the AI characters' lines (a preset, or any OpenAI-compatible API), or the demo (one more option
  *  in the row). onPick: what is chosen now, saved or not. own: opened to leave the demo, so the demo isn't the one
  *  chosen. Saved while livliv.ai gives the text, it is kept for when that is off */
@@ -122,6 +125,7 @@ export function ModelForm({ forStart, own, done, demoDone, onPick, onContinue, o
         {previousModelConfig().key && previousModelConfig().provider === d.provider && <button type="button" className="link get clear-key" title={tr("从这台电脑上删掉保存的密钥")} onClick={() => { clearBrainKey(); modelDrafts.delete(d.provider); change({ key: '' }) }}>{tr("清除")}</button>}
         {p.keyUrl && <a className="get" href={p.keyUrl} target="_blank" rel="noreferrer">{tr("获取")}<ExternalLink size={11} /></a>}</span>
         <input type="password" value={d.key} placeholder="sk-…" autoComplete="off" onChange={(e) => change({ key: e.target.value })} onBlur={() => void fetchModels()} /></label>}
+      {!p.noKey && <KeyHint />}
       {!p.noKey && !d.key && (lostKey('livliv-stage:brain') || lostKey('livliv-stage:brain-api')) && <p className="hint error">{tr('这台电脑上保存的密钥读不出来了，请重新填写')}</p>}
       <label className="field"><span>{tr("模型")}</span>
         <div className="row model-pick">
@@ -221,6 +225,7 @@ export function SpeechForm({ forCharacter, onDone }: { forCharacter?: string; on
       {SPEECH_HERE.map((q) => <button key={q.id} className={!off && d.provider === q.id ? 'on' : ''} onClick={() => choose(q.id)}>{tr(q.label ?? '')}</button>)}
       <button className={`demo${mode === 'off' ? ' on' : ''}`} title={tr("只出字幕")} onClick={() => { modeEdited.current = true; setMode('off'); setSt({}) }}>{tr("不用")}</button>
     </div>
+    {!off && p.note && <p className="hint provider-note">{tr(p.note)}</p>}
     {!off && p.id === 'voicebox' && <>
       <p className={`hint${voicebox.error ? ' error' : ''}`}>
         {voicebox.checking ? tr('正在查找本机的 Voicebox…') : voicebox.status === 'on' ? <>{tr('Voicebox 在运行：{0} 个声音', voicebox.profiles.length)}<span className="chip">{tr('免费，在本机')}</span></>
@@ -244,6 +249,7 @@ export function SpeechForm({ forCharacter, onDone }: { forCharacter?: string; on
         {sameKey && <button type="button" className="link get" onClick={() => setD({ ...d, key: (chat as ModelConfig).key })}>{tr("用 AI 模型的密钥")}</button>}
         {!sameKey && p.keyUrl && <a className="get" href={p.keyUrl} target="_blank" rel="noreferrer">{tr("获取")}<ExternalLink size={11} /></a>}</span>
         <input type="password" value={d.key} placeholder="sk-…" autoComplete="off" onChange={(e) => setD({ ...d, key: e.target.value })} /></label>}
+      {!p.noKey && <KeyHint />}
       {!d.key && lostKey('livliv-stage:speech') && <p className="hint error">{tr('这台电脑上保存的密钥读不出来了，请重新填写')}</p>}
       <div className="row two">
         <label className="field"><span>{tr("语音模型")}</span><input value={d.model} onChange={(e) => setD({ ...d, model: e.target.value })} /></label>
