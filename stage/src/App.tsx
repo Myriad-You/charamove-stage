@@ -5,6 +5,7 @@
 // The parts live in shell/ (TopBar, Rail, Cast, Console, the cards); which card is open is the ui store's (shell/ui.ts).
 import { keysOf } from './core/prefs'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { LoaderCircle } from 'lucide-react'
 import { playDemo } from './brain'
 import { talk, useConversation } from './conversation'
 import { Panel, PanelTab } from './Inspector'
@@ -55,6 +56,8 @@ const MixerPanel = lazy(() => import('./MixerPanel').then((m) => ({ default: m.M
 const GoLiveGuide = lazy(() => import('./GoLive').then((m) => ({ default: m.GoLiveGuide })))
 const Transcript = lazy(() => import('./shell/Transcript').then((m) => ({ default: m.Transcript })))
 const SettingsCard = lazy(() => import('./shell/SettingsCard').then((m) => ({ default: m.SettingsCard })))
+// the settings card's code comes on first use: a slow link sees it coming, not a dimmed window
+const SettingsLoading = () => <div className="card popover settings-loading" role="status"><LoaderCircle size={18} className="spin" />{tr('正在打开设置…')}</div>
 
 const FOLDED = 'livliv-stage:panel-folded'
 
@@ -172,11 +175,12 @@ export default function App() {
   const goal: Goal = goalOf(scene.talk, hasAI)
   const partner = goal === 'perform' && ai.length > 0
   // a goal picked: its stage (the template, unless your own characters are there) and its 准备清单
-  const pickGoal = async (next: Goal, withPartner: boolean) => {
+  const pickGoal = async (next: Goal, withPartner: boolean, fresh = false) => {
     const cast = participants(store.get()).filter((c) => !c.remote)
     // the demo's characters alone are no stage of yours: the goal's template takes their place
     const demo = demoFor(cast), demoCast = !!demo && Object.keys(demo.who).length === cast.length
-    if (!cast.length || demoCast) {
+    // from the Templates menu (fresh) the goal's template always: it is a template there
+    if (fresh || !cast.length || demoCast) {
       await template(next === 'perform' && withPartner ? 'cohost' : GOAL_TEMPLATE[next])
       // the stage is named by what it is for
       store.set({ name: tr(GOALS.find((g) => g.id === next)!.label) })
@@ -260,7 +264,7 @@ export default function App() {
       onPointerDown={() => setMenu(null)} onDragEnter={onDragEnter} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       <Stage insets={insets} onMenu={setMenu} zoom={zoom} setZoom={setZoom} empty={narrow || blankScene === scene.id ? null : <StartPage onGoal={(g, p) => void pickGoal(g, p)} onTemplate={template} onAdd={() => ui.setPop('add')} />} />
       {show ? (phone ? <PhoneIntro onDemo={() => beginDemo()} /> : <ShowControls goal={goal} partner={partner} onStart={startNow} />) : <>
-        <TopBar onTemplate={template} />
+        <TopBar onTemplate={template} onGoal={(g) => void pickGoal(g, false, true)} />
         <CrowdNotice insets={insets} />
         <Rail folded={leftFolded} onFold={foldLeft} />
         {((pop === 'start' && (scene.items.length > 0 || blankScene === scene.id)) || (narrow && !scene.items.length && !pop && blankScene !== scene.id)) && <div className="start-overlay"><StartPage onGoal={(g, p) => void pickGoal(g, p)} onTemplate={template} onAdd={() => ui.setPop('add')} onClose={() => ui.setPop(null)} /></div>}
@@ -279,7 +283,7 @@ export default function App() {
         {pop === 'realtime' && <Suspense fallback={null}><RealtimePanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('realtime', false, 'realtime')} /></Suspense>}
         {log && <Suspense fallback={null}><Transcript view={logView} setView={(view) => ui.set({ logView: view })} onClose={() => ui.set({ log: false })} right={bare ? 80 : 324} /></Suspense>}
         {pop === 'add' && <AddCharacter left={228} onClose={() => ui.setPop(null)} onSignIn={() => ui.set({ settingsTab: 'account', pop: 'settings' })} />}
-        {pop === 'settings' && <><div className="scrim" onPointerDown={ui.closeSettings} /><Suspense fallback={null}><SettingsCard key={voiceSetup ?? 'settings'} forVoice={voiceSetup} initialTab={settingsTab} initialModel={settingsModel} forStart={forStart} returns={back !== null} onContinue={continueAfterModel} onResetLayout={resetLayout} onAdd={() => ui.set({ forStart: false, pop: 'add' })} onClose={ui.closeSettings} /></Suspense></>}
+        {pop === 'settings' && <><div className="scrim" onPointerDown={ui.closeSettings} /><Suspense fallback={<SettingsLoading />}><SettingsCard key={voiceSetup ?? 'settings'} forVoice={voiceSetup} initialTab={settingsTab} initialModel={settingsModel} forStart={forStart} returns={back !== null} onContinue={continueAfterModel} onResetLayout={resetLayout} onAdd={() => ui.set({ forStart: false, pop: 'add' })} onClose={ui.closeSettings} /></Suspense></>}
         {kept('record') && <Kept on={pop === 'record'}><RecordCard onClose={() => ui.setPop(null)} onVoices={() => ui.openModels('speech', false, 'record')} onModel={() => ui.openModels('chat', false, 'record')} /></Kept>}
         <OutputPanel open={pop === 'output'} onClose={() => ui.setPop(null)} />
         {pop === 'help' && <Help onClose={() => ui.setPop(null)} />}

@@ -14,6 +14,9 @@ export const TEMPLATES = [
   { id: 'blank', label: '空白舞台', hint: '什么都没有' },
 ] as const satisfies readonly { id: string; label: string; hint: string; start?: StartKind }[]
 export type TemplateId = (typeof TEMPLATES)[number]['id']
+/** the templates offered beside the goals (the start page's 其他模板, the Templates menu under the goals): the goals
+ *  stand for the others (我来演 → 面捕出镜, AI 来开播 → its own) */
+export const OTHER_TEMPLATES: readonly TemplateId[] = ['duo', 'cohost', 'trio', 'blank']
 const withStart = (talk: Talk, id: TemplateId): Talk => {
   const start = (TEMPLATES.find((t) => t.id === id) as { start?: StartKind } | undefined)?.start
   return start ? { ...talk, start } : talk
