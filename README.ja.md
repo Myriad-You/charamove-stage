@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="media/vtuber-stage-wordmark-white.svg">
-    <img alt="VTuber Stage by LivLiv" src="media/vtuber-stage-wordmark-2000.png" width="360">
+    <source media="(prefers-color-scheme: dark)" srcset="media/livliv-stage-wordmark-white.svg">
+    <img alt="LivLiv Stage" src="media/livliv-stage-wordmark-2000.png" width="360">
   </picture>
 </p>
 
@@ -22,7 +22,6 @@ Stage を「何をしたいか」から組み立て直しました。[1.0 をダ
 - **やりたいことから始める**：**自分で演じる**、**AI が配信**、**キャラと話す**、**動画を作る**。必要な準備だけが表示され、ボタンひとつで開始
 - **このコンピューター上の無料の声**：[Voicebox](https://voicebox.sh) に対応（デスクトップ版）
 - **キャラクターカードの読み込み**：SillyTavern と AIRI に対応
-- **新しい名前**：LivLiv Stage は VTuber Stage（by LivLiv）になりました（livliv.ai では LivLiv Stage のまま）。設定、キー、プロジェクトはそのままです
 
 ## そのほかの機能
 

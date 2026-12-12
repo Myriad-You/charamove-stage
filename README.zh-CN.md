@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="media/vtuber-stage-wordmark-white.svg">
-    <img alt="VTuber Stage by LivLiv" src="media/vtuber-stage-wordmark-2000.png" width="360">
+    <source media="(prefers-color-scheme: dark)" srcset="media/livliv-stage-wordmark-white.svg">
+    <img alt="LivLiv Stage" src="media/livliv-stage-wordmark-2000.png" width="360">
   </picture>
 </p>
 
@@ -22,7 +22,6 @@ Stage 按「你来做什么」重新整理了一遍。[下载 1.0](https://githu
 - **从目标开始**：**我来演**、**AI 来开播**、**和角色聊天**、**做一段视频**，每个目标只列它需要的准备，一个按钮开始
 - **本机免费的声音**：接入 [Voicebox](https://voicebox.sh)（桌面版）
 - **导入角色卡**：支持 SillyTavern 和 AIRI
-- **新名字**：LivLiv Stage 改名为 VTuber Stage（by LivLiv），livliv.ai 上仍叫 LivLiv Stage；设置、密钥和项目都不变
 
 ## 其他功能
 

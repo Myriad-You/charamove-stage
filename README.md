@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="media/vtuber-stage-wordmark-white.svg">
-    <img alt="VTuber Stage by LivLiv" src="media/vtuber-stage-wordmark-2000.png" width="360">
+    <source media="(prefers-color-scheme: dark)" srcset="media/livliv-stage-wordmark-white.svg">
+    <img alt="LivLiv Stage" src="media/livliv-stage-wordmark-2000.png" width="360">
   </picture>
 </p>
 
@@ -22,7 +22,6 @@ Stage is reorganised around what you came to do. [Download 1.0](https://github.c
 - **Start with a goal**: **I perform**, **AI goes live**, **Chat with a character** or **Make a video**. Each shows only what it needs, and one button starts it
 - **Free voices on your computer** with [Voicebox](https://voicebox.sh) (desktop app)
 - **Import character cards** from SillyTavern and AIRI
-- **New name**: LivLiv Stage is now VTuber Stage, by LivLiv (on livliv.ai it keeps the old name). Your settings, keys and projects stay as they are
 
 ## Also in Stage
 
