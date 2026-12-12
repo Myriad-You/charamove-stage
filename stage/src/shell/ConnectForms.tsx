@@ -40,7 +40,7 @@ export function ModelForm({ forStart, own, done, demoDone, onPick, onContinue, o
   })
   const [models, setModels] = useState<string[]>([])
   const [st, setSt] = useState<{ busy?: 'list' | 'test' | 'demo'; ok?: number; batch?: boolean; err?: string }>({})
-  const request = useRef<AbortController | null>(null)
+  const request = useRef<AbortController | null>(null), testing = useRef<AbortController | null>(null)
   const fetchedFor = useRef('')
   useEffect(() => () => { request.current?.abort() }, [])
   const change = (patch: Partial<ModelConfig>) => { request.current?.abort(); request.current = null; setSt({}); setModels([]); setD((value) => ({ ...value, ...patch })) }
@@ -83,18 +83,20 @@ export function ModelForm({ forStart, own, done, demoDone, onPick, onContinue, o
     if (demo || !d.base || (!p.noKey && d.key.trim().length < 8)) return
     const signature = `${d.provider}\0${d.base}\0${d.key}`
     if (fetchedFor.current === signature) return
-    const timer = setTimeout(() => void fetchModels(d), 600)
+    // not over a 测试 already running: listing would cancel it
+    const timer = setTimeout(() => { if (!testing.current) void fetchModels(d) }, 600)
     return () => clearTimeout(timer)
   }, [demo, d.provider, d.base, d.key, p.noKey])  // eslint-disable-line react-hooks/exhaustive-deps
   const test = async () => {
     request.current?.abort(); const controller = new AbortController(); request.current = controller
-    setSt({ busy: 'test' })
+    setSt({ busy: 'test' }); testing.current = controller
     try {
       const airi = chooseEngine(d, participants(scene).filter((character) => character.lines === 'ai'), { kind: 'test' }, features).engine === 'airi'
       const result = airi ? await testAiriModel(d, controller.signal) : { seconds: await testModel(d, controller.signal), batch: false }
       if (!controller.signal.aborted && request.current === controller) setSt({ ok: result.seconds, batch: result.batch })
     }
     catch (error) { if (!controller.signal.aborted && request.current === controller) setSt({ err: (error as Error).message }) }
+    finally { if (testing.current === controller) testing.current = null }
   }
   const save = async (playDemo = demo) => {
     request.current?.abort(); request.current = null
