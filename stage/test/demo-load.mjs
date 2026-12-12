@@ -26,14 +26,16 @@ try {
   })
   const page = await context.newPage(); page.setDefaultTimeout(testTimeout(30000)); page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(`http://127.0.0.1:${port}`, { waitUntil: 'networkidle' })
-  const card = page.locator('.demo-loading'), state = (id) => page.evaluate((id) => window.__stage.actors.get(id)?.status, id)
+  // a featured character's state on the stage, by its id (the stage's items have their own ids)
+  const statusIn = (sample) => { const c = window.__stage.store.get().items.find((i) => i.kind === 'character' && i.model.type === 'url' && i.model.url.includes(`/characters/${sample}/`)); return c && window.__stage.actors.get(c.id)?.status }
+  const card = page.locator('.demo-loading'), state = (id) => page.evaluate(`(${statusIn})(${JSON.stringify(id)})`)
 
   // 1. the start page's demo on an empty stage: the page goes, the card counts, no 设置模型
   nana = 'hold'
   await page.locator('.stage-box .empty .start-page .welcome-demo').click()
   await card.waitFor()
   assert.equal(await page.locator('.start-page').count(), 0, 'the stage is no longer empty: the start page is gone')
-  await page.waitForFunction(() => ['k01', 'v04'].every((id) => window.__stage.actors.get(id)?.status === 'ready'), null, { timeout: testTimeout(90000) })
+  await page.waitForFunction(`['k01', 'v04'].every((id) => (${statusIn})(id) === 'ready')`, null, { timeout: testTimeout(90000) })
   await page.waitForFunction(() => document.querySelector('.demo-loading')?.textContent?.includes('载入角色 2/3'))
   assert.equal(await page.locator('.start-button').count(), 0, 'no 设置模型 while the demo loads')
   assert.equal((await page.evaluate(() => window.__stage.conversation().running)), false)
