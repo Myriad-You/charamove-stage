@@ -4639,6 +4639,8 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "输出已打开，私聊通话已结束": {"zh-Hans": "输出已打开，私聊通话已结束", "zh-Hant": "輸出已開啟，私聊通話已結束", "en": "An output came on, so the private call ended", "ja": "出力が始まったため、プライベート通話を終了しました"},
   "想在 OBS 里只留下角色，先选「透明背景」或「绿幕」。": {"zh-Hans": "想在 OBS 里只留下角色，先选「透明背景」或「绿幕」。", "zh-Hant": "想在 OBS 裡只留下角色，先選「透明背景」或「綠幕」。", "en": "To keep only the characters in OBS, pick Transparent background or Green screen first.", "ja": "OBS でキャラクターだけを残すには、先に「透明背景」か「グリーンバック」を選んでください。"},
   "想在 OBS 里只留下角色，先选「绿幕」。": {"zh-Hans": "想在 OBS 里只留下角色，先选「绿幕」。", "zh-Hant": "想在 OBS 裡只留下角色，先選「綠幕」。", "en": "To keep only the characters in OBS, pick Green screen first.", "ja": "OBS でキャラクターだけを残すには、先に「グリーンバック」を選んでください。"},
+  "折叠清单": {"zh-Hans": "折叠清单", "zh-Hant": "摺疊清單", "en": "Fold the checklist", "ja": "リストをたたむ"},
+  "展开清单": {"zh-Hans": "展开清单", "zh-Hant": "展開清單", "en": "Unfold the checklist", "ja": "リストを広げる"},
   "公开对话": {"zh-Hans": "公开对话", "zh-Hant": "公開對話", "en": "Public chat", "ja": "公開の会話"},
   "私聊": {"zh-Hans": "私聊", "zh-Hant": "私聊", "en": "Private chat", "ja": "プライベート会話"},
   "等你说话": {"zh-Hans": "等你说话", "zh-Hant": "等你說話", "en": "Listening", "ja": "話しかけてください"},
