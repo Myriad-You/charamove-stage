@@ -10,7 +10,8 @@ export const TURN_INTERRUPTED = new DOMException('The speaker was interrupted', 
  *  'refused' (401, 402, 403, 404: the key, the points or the model; trying again changes nothing), else null. A failure
  *  that wraps another (a voice's VoiceFailed, a line's silent voice) is judged by the first one along its causes that says */
 export function failureKind(error: unknown): 'outage' | 'refused' | null {
-  for (let e = error as { name?: unknown; status?: unknown; cause?: unknown } | null | undefined, depth = 0; e && depth < 5; e = e.cause as typeof e, depth++) {
+  for (let e = error as { name?: unknown; status?: unknown; refused?: unknown; cause?: unknown } | null | undefined, depth = 0; e && depth < 5; e = e.cause as typeof e, depth++) {
+    if (e.refused === true) return 'refused'  // a 429 for money or quota gone (brain.ts failed)
     if (e.name === 'Unreachable' || e.name === 'TimeoutError') return 'outage'
     if (typeof e.status !== 'number') continue
     if (e.status === 429 || e.status >= 500) return 'outage'
