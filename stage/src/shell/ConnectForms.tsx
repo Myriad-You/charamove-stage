@@ -3,7 +3,7 @@
 import { PRODUCT } from '../core/product'
 import { useEffect, useRef, useState } from 'react'
 import { Check, ExternalLink, LoaderCircle, Lock, Play, RefreshCw } from 'lucide-react'
-import { tr } from '../i18n'
+import { getLocale, tr } from '../i18n'
 import { brainReady, clearBrainKey, listModels, previousModelConfig, providerOf, PROVIDERS, PROVIDERS_HERE, saveOwnModel, testModel, useBrainConfig, type ModelConfig } from '../brain'
 import { talk } from '../conversation'
 import { testAiriModel } from '../airiEngine'
@@ -29,7 +29,12 @@ export function ModelForm({ forStart, own, done, demoDone, onPick, onContinue, o
   const demoAvailable = demoFor(participants(scene))?.script.template === 'trio'
   const [demo, setDemo] = useState(!own && cur.kind === 'demo')
   useEffect(() => { onPick?.(demo ? 'demo' : 'openai') }, [demo])  // eslint-disable-line react-hooks/exhaustive-deps
-  const [d, setD] = useState<ModelConfig>(() => (previousModelConfig().provider ? previousModelConfig() : { kind: 'openai', provider: PROVIDERS_HERE[0].id, base: PROVIDERS_HERE[0].base, key: '', model: PROVIDERS_HERE[0].defaultModel ?? '' }))
+  const [d, setD] = useState<ModelConfig>(() => {
+    if (previousModelConfig().provider) return previousModelConfig()
+    // none chosen yet: Bailian for Chinese, OpenAI for the other languages
+    const q = (!getLocale().startsWith('zh') && PROVIDERS_HERE.find((x) => x.id === 'openai')) || PROVIDERS_HERE[0]
+    return { kind: 'openai', provider: q.id, base: q.base, key: '', model: q.defaultModel ?? '' }
+  })
   const [models, setModels] = useState<string[]>([])
   const [st, setSt] = useState<{ busy?: 'list' | 'test' | 'demo'; ok?: number; batch?: boolean; err?: string }>({})
   const request = useRef<AbortController | null>(null)
@@ -196,7 +201,9 @@ export function SpeechForm({ forCharacter, onDone }: { forCharacter?: string; on
     }
   }
   const nextSpeech = mode === 'follow' ? SPEECH_UNSET : mode === 'off' ? SPEECH_OFF : d
-  const speechDirty = (off || speechReady(d)) && (nextSpeech.provider !== cur.provider || nextSpeech.base !== cur.base || nextSpeech.key !== cur.key || nextSpeech.model !== cur.model || nextSpeech.voice !== cur.voice || nextSpeech.asr !== cur.asr)
+  // changed from what is saved, as the card shows it: nothing saved shows as following the model, as Voicebox, or as 不用
+  const saved = cur.provider ? cur : ofModel ? SPEECH_UNSET : voiceboxInUse ? VOICEBOX_SPEECH : SPEECH_OFF
+  const speechDirty = (off || speechReady(d)) && (nextSpeech.provider !== saved.provider || nextSpeech.base !== saved.base || nextSpeech.key !== saved.key || nextSpeech.model !== saved.model || nextSpeech.voice !== saved.voice || nextSpeech.asr !== saved.asr)
   const test = async () => {
     setSt({ busy: true })
     try {

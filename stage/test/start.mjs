@@ -140,6 +140,11 @@ try {
   await page.locator('.topbar').getByRole('button', { name: '模板' }).click()
   await page.locator('.topbar .dropdown .item').filter({ hasText: '空白舞台' }).click()
   await page.waitForFunction(() => window.__stage.store.get().name === '未命名舞台')
+  // 空白舞台 is empty on purpose: the start page goes and the characters to add come up; the mark brings it back
+  await page.locator('.popover.add').waitFor()
+  assert.equal(await page.locator('.start-page').count(), 0, '空白舞台 closes the start page')
+  report.blank = 'the blank stage opens the characters to add, not the start page'
+  await page.locator('.topbar .brand-home').click()
   await page.locator('.start-page .welcome-demo').click()
   await page.waitForFunction(() => window.__stage.conversation().turns === 6 && !window.__stage.conversation().running, null, { timeout: 120000 })
   const demoCast = await page.evaluate(() => window.__stage.store.get().items.filter((i) => i.kind === 'character').map((c) => c.id))

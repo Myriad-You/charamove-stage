@@ -47,6 +47,7 @@
     "test:airi-web": "node test/airi-web.mjs",
     "test:livliv-free": "node test/livliv-free.mjs",
     "test:start": "node test/start.mjs",
+    "test:no-model": "node test/no-model.mjs",
     "test:privacy": "node test/privacy.mjs",
     "test:traces": "node test/traces.mjs",
     "test:prompts": "node test/prompts.mjs",

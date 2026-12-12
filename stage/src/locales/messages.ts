@@ -80,6 +80,8 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "搜索设置": {"zh-Hans":"搜索设置","zh-Hant":"搜尋設定","en":"Search settings","ja":"設定を検索"},
   "收起": {"zh-Hans":"收起","zh-Hant":"收起","en":"Close","ja":"閉じる"},
   "文字模型": {"zh-Hans":"文字模型","zh-Hant":"文字模型","en":"Text model","ja":"テキストモデル"},
+  "设置模型": {"zh-Hans":"设置模型","zh-Hant":"設定模型","en":"Set up a model","ja":"モデルを設定"},
+  "正在录制，停止后再设置文字模型": {"zh-Hans":"正在录制，停止后再设置文字模型","zh-Hant":"正在錄製，停止後再設定文字模型","en":"Recording. Set up a text model once you stop.","ja":"録画中です。止めてからテキストモデルを設定してください。"},
   "时长": {"zh-Hans":"时长","zh-Hant":"時長","en":"Duration","ja":"時間"},
   "更多：语言、节奏、谁先说": {"zh-Hans":"更多：语言、节奏、谁先说","zh-Hant":"更多：語言、節奏、誰先說","en":"More: language, pace, who speaks first","ja":"その他：言語・テンポ・話す順番"},
   "最多几句": {"zh-Hans":"最多几句","zh-Hant":"最多幾句","en":"Lines at most","ja":"最大の台詞数"},
