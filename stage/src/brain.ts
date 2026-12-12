@@ -252,17 +252,19 @@ export async function failed(r: Response) {
   let m = t
   try { const j = JSON.parse(t); m = j.error?.message ?? j.message ?? j.detail ?? t } catch { /* not JSON */ }
   console.warn('AI API', r.status, m)
+  // the status stays with it: AI 直播 waits out a busy service and stops at a refused key (sessions/errors.ts failureKind)
+  const status = { status: r.status }
   // livliv.ai says why in Chinese; elsewhere in a few words
-  if (isLivLiv(r.url)) return new Error(getLocale().startsWith('zh') && typeof m === 'string' && m && r.status < 500 ? m
+  if (isLivLiv(r.url)) return Object.assign(new Error(getLocale().startsWith('zh') && typeof m === 'string' && m && r.status < 500 ? m
     : r.status === 402 ? tr('积分用完了，或者这个月的额度到了上限') : r.status === 401 ? tr('登录过期了，重新登录一下')
-    : r.status === 429 ? tr('说得太快了，歇一下再继续') : tr('角色暂时没有回应，稍后再试'))
-  return new Error(
+    : r.status === 429 ? tr('说得太快了，歇一下再继续') : tr('角色暂时没有回应，稍后再试')), status)
+  return Object.assign(new Error(
     r.status === 401 ? tr("密钥不对")
     : r.status === 403 ? tr("这个密钥用不了这个模型")
     : r.status === 404 ? tr("没有这个模型，换一个试试")
     : r.status === 429 ? tr("额度用完了，或者请求太快")
     : r.status >= 500 ? tr("这家服务暂时出问题了，稍后再试")
-    : tr("这个模型不接受这次请求，换一个试试"))
+    : tr("这个模型不接受这次请求，换一个试试")), status)
 }
 
 // OpenAI's newer models refuse max_tokens and any temperature, and spend part of their limit thinking

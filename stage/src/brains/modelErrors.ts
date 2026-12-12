@@ -27,10 +27,12 @@ export function readableModelError(error: unknown): unknown {
   const failure = remoteFailure(error)
   if (!failure) return error
   const { status, message } = failure
-  if ((status === 400 || status === 422) && ARGUMENTS.test(message) && NOT_JSON.test(message)) return new Error(tr('工具调用出错（{0}），请再说一次', status))
-  if (status === 401 || status === 403) return new Error(tr('密钥无效（{0}）', status))
-  if (status === 404) return new Error(tr('找不到这个模型（404）'))
-  if (status === 429) return new Error(tr('模型服务太忙或额度用完了（429），稍后再试'))
-  if (status >= 500) return new Error(tr('模型服务暂时出错（{0}），稍后再试', status))
-  return new Error(tr('模型服务拒绝了这次请求（{0}）：{1}', status, message.slice(0, 120)))
+  // the status stays with it (sessions/errors.ts failureKind)
+  const fail = (text: string) => Object.assign(new Error(text), { status })
+  if ((status === 400 || status === 422) && ARGUMENTS.test(message) && NOT_JSON.test(message)) return fail(tr('工具调用出错（{0}），请再说一次', status))
+  if (status === 401 || status === 403) return fail(tr('密钥无效（{0}）', status))
+  if (status === 404) return fail(tr('找不到这个模型（404）'))
+  if (status === 429) return fail(tr('模型服务太忙或额度用完了（429），稍后再试'))
+  if (status >= 500) return fail(tr('模型服务暂时出错（{0}），稍后再试', status))
+  return fail(tr('模型服务拒绝了这次请求（{0}）：{1}', status, message.slice(0, 120)))
 }
