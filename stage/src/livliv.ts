@@ -13,11 +13,11 @@ import { tr } from './i18n'
 //  - a character's card: an account's own character carries only its tagline here; its chat card is on the site
 //    (/api/chat/<id>/card), read once when it comes on the stage (watchSiteCards)
 import { useSyncExternalStore } from 'react'
-import { desktopFetch, unreachable } from './request'
+import { desktopFetch, Unreachable, unreachable } from './request'
 import type { Emotion, StreamingVoice } from './core/lines'
 import { store, uid, type CharacterItem } from './scene'
 import { SAMPLES } from './samples'
-import { signInUrl } from './host'
+import { SITE, signInUrl } from './host'
 import { features } from './core/platform'
 import { lostKey, readSecret, writeSecret } from './core/secrets'
 import { systemVoiceFor, type Voiced } from './core/systemVoice'
@@ -61,21 +61,26 @@ const keep = (t: string) => { try { void writeSecret(TOKEN, t) } catch { /* priv
 export async function api(url: string, init: RequestInit = {}) {
   const t = token(), headers = new Headers(init.headers)
   if (t) headers.set('Authorization', `Bearer ${t}`)
-  try { return await desktopFetch(url, { ...init, headers }) } catch (error) { throw unreachable(error, 'livliv.ai', init.signal) }
+  try { return await desktopFetch(url, { ...init, headers }) } catch (error) { throw unreachable(error, SITE.name, init.signal) }
 }
 const post = (url: string, body: unknown, signal?: AbortSignal) =>
   api(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal })
 
-/** who is signed in (asked once at start, and after a voice was refused) */
-let refreshVersion = 0
+/** who is signed in (asked once at start, and after a voice was refused). Asking with no answer (the network down),
+ *  or while the site is busy or restarting (429, 5xx: a deploy answers 502 for a moment), changes no sign-in: it is
+ *  asked again once the system says the network is back, and after 5 s, 10 s, … at most a minute apart, until it
+ *  answers */
+let refreshVersion = 0, again: ReturnType<typeof setTimeout> | undefined, againMs = 5000
 export async function refresh() {
   const version = ++refreshVersion, session = token()
+  clearTimeout(again); again = undefined
   // the desktop app with no sign-in of its own: LivLiv isn't asked (a sign-in the app could no longer decrypt: sign in
   // again). The app showing livliv.ai/stage is the site: its cookie is the sign-in, so the site is asked as in a browser
   if (features.shell && features.host !== 'site' && !token()) { set({ status: 'out', email: '', points: 0, ...(lostKey(TOKEN) ? { error: tr('这台电脑上保存的登录读不出来了，请重新登录') } : {}) }); return }
   try {
     const me = await answer(await api('/api/me'))
     if (version !== refreshVersion || token() !== session) return
+    againMs = 5000
     // a kept session the site no longer takes: it ends with the sign-in that allowed it
     const lapsed = !me.signed_in && !!token()
     if (lapsed) keep('')
@@ -86,11 +91,18 @@ export async function refresh() {
     const prices = { text: price(me.stage_text_points), voice: price(me.stage_voice_points) }
     set(me.signed_in ? { status: 'in', email: me.email || me.name || '', points: me.points ?? 0, error: '', ...plan, prices }
       : { status: 'out', email: '', points: 0, ...FREE, prices, ...(lapsed ? { error: tr("登录过期了，重新登录一下") } : {}) })
-  } catch {
+  } catch (error) {
     if (version !== refreshVersion || token() !== session) return
+    const status = (error as { status?: number }).status ?? 0
+    if (error instanceof Unreachable || status === 429 || status >= 500) {
+      again = setTimeout(() => void refresh(), againMs); againMs = Math.min(60_000, againMs * 2)
+      // signed in, it stays so (livliv.ai's text and voices with it) until the site answers
+      if (account.status === 'in') { set({ error: tr("连不上 LivLiv") }); return }
+    }
     set({ status: 'out', email: '', points: 0, ...FREE, error: tr("连不上 LivLiv") })
   }
 }
+if (typeof window !== 'undefined') addEventListener('online', () => { if (again !== undefined) void refresh() })
 
 // ---------------------------------------------------------------- connecting through the browser
 let waiting: AbortController | null = null
@@ -242,7 +254,7 @@ export async function voiceLine(mid: string | null, text: string, emotion: Emoti
   if (typeof r.points === 'number') set({ points: r.points })
   const said = r.lines?.[0]
   if (!said?.audio) throw new Error(tr("这句没有配出声音"))
-  const a = await desktopFetch(said.audio, { signal }).catch((error: unknown) => { throw unreachable(error, 'livliv.ai', signal) })
+  const a = await desktopFetch(said.audio, { signal }).catch((error: unknown) => { throw unreachable(error, SITE.name, signal) })
   if (!a.ok) throw new Error(tr("这句没有配出声音"))
   const blob = await a.blob()
   return { blob, seconds: await length(blob), expression: said.expression ?? null }

@@ -6,7 +6,7 @@ import { bubbleFor, captionBar, emptyScene, newCharacter, type CharacterItem, ty
 
 /** start: what the console's main button starts on the stage the template makes (none without an AI character) */
 export const TEMPLATES = [
-  { id: 'solo', label: '面捕出镜', hint: '用自己的表情和声音直播' },
+  { id: 'solo', label: '我来演', hint: '用自己的表情和声音直播' },
   { id: 'ai', label: 'AI 来开播', hint: '让角色说话、回应观众', start: 'live' },
   { id: 'duo', label: '双人聊天', hint: '两个 AI 角色自由聊，各自的字幕气泡', start: 'conversation' },
   { id: 'cohost', label: '你和 AI 搭档', hint: '自己出镜，让 AI 接着聊', start: 'chat' },
@@ -14,6 +14,10 @@ export const TEMPLATES = [
   { id: 'blank', label: '空白舞台', hint: '什么都没有' },
 ] as const satisfies readonly { id: string; label: string; hint: string; start?: StartKind }[]
 export type TemplateId = (typeof TEMPLATES)[number]['id']
+/** the templates offered beside the goals (the start page's 其他模板, the Templates menu under the goals): the goals
+ *  stand for the others (我来演 → 面捕出镜, AI 来开播 → its own) */
+// cohost is what 我来演's 加一个 AI 搭档 builds (App.tsx pickGoal): offered there only, not twice under two names
+export const OTHER_TEMPLATES: readonly TemplateId[] = ['duo', 'trio', 'blank']
 const withStart = (talk: Talk, id: TemplateId): Talk => {
   const start = (TEMPLATES.find((t) => t.id === id) as { start?: StartKind } | undefined)?.start
   return start ? { ...talk, start } : talk
@@ -32,7 +36,9 @@ export async function buildTemplate(id: TemplateId): Promise<Scene> {
     const p = all.find((p) => p.id === 'd03ft') ?? all[0]
     const c = newCharacter(s, p.name, p.model, p.persona, 0.5, p.card)
     Object.assign(c, controlSettings(id === 'solo' ? 'me' : 'ai'))
-    return { ...s, name: id === 'solo' ? tr("面捕出镜") : tr("AI 来开播"), background: 'transparent', items: [c, captionBar(s)], talk: withStart(s.talk, id) }
+    // on the stage's own background, as every template: a checkerboard reads as something missing. Transparent (or
+    // green) for OBS is one click, under 背景 and in 输出到 OBS (OutputPanel.tsx)
+    return { ...s, name: id === 'solo' ? tr("我来演") : tr("AI 来开播"), items: [c, captionBar(s)], talk: withStart(s.talk, id) }
   }
   spots.forEach((at, i) => {
     const p: Pick = list[i]

@@ -73,9 +73,9 @@ try {
   await page.waitForFunction(() => window.__stage.actors.size === 1 && [...window.__stage.actors.values()].every(actor => actor.status === 'ready'))
 
   // No provider configured: the user chooses a model before being asked to sign in. The goal is 和角色聊天; its start
-  // opens Settings → 连接 at the text model, below livliv.ai's switch (off: signed out).
+  // says 设置模型 and opens Settings → 连接 at the text model, below livliv.ai's switch (off: signed out).
   const startChat = page.locator('.console .start-button')
-  assert.equal((await startChat.innerText()).trim(), '开始聊天')
+  assert.equal((await startChat.innerText()).trim(), '设置模型')
   await startChat.click()
   const settings = page.locator('.settings'), model = settings.locator('.connections [data-section="model"]')
   await model.waitFor()
@@ -143,6 +143,8 @@ try {
   assert.equal(await page.locator('.app.panels-folded.tools-folded').count(), 1)
   await page.getByRole('button', { name: '设置', exact: true }).click()
   await settings.getByRole('button', { name: '通用', exact: true }).click()
+  // 关于 links the third-party notices the build writes (vite.config.ts, scripts/thirdParty.ts)
+  assert.equal(await settings.locator('.about-links a', { hasText: '第三方许可' }).getAttribute('href'), '/licenses/THIRD-PARTY-NOTICES.txt')
   const readPreferences = () => page.evaluate(async () => ({
     quality: (await import('/src/quality.ts')).getQuality(),
     locale: document.documentElement.lang,
@@ -303,6 +305,25 @@ try {
     await tab.evaluate(() => window.__stage.talk.stop())
     assert.deepEqual(await keysLeft(), [], 'the demo brings no key back')
     await web.close()
+  }
+  // something in the editor that can't be drawn (here a character with no tuning): the page says what went wrong, shows
+  // the error and 重新加载, never a blank window
+  {
+    const crash = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+    await crash.addInitScript(() => { localStorage.setItem('livliv-stage:locale', 'zh-Hans'); localStorage.setItem('livliv-stage:coached', '1') })
+    await crash.route('**/*', (route) => { const u = new URL(route.request().url()); return u.hostname === '127.0.0.1' || ['blob:', 'data:'].includes(u.protocol) ? route.continue() : route.abort() })
+    const tab = await crash.newPage(); tab.setDefaultTimeout(testTimeout(30000))
+    await tab.goto(`http://127.0.0.1:${port}/`, { waitUntil: 'networkidle' })
+    await tab.evaluate(async () => {
+      const { newCharacter } = await import('/src/scene.ts'), { samples } = await import('/src/library.ts'), pick = samples()[0], s = window.__stage.store
+      s.add({ ...newCharacter(s.get(), pick.name, pick.model), tuning: undefined })
+    })
+    const card = tab.locator('.tab-gate.crashed[role="alert"]')
+    await card.locator('.big', { hasText: '出了点问题，页面停了下来' }).waitFor()
+    assert.match(await card.locator('.crash-detail').innerText(), /pixelated/)
+    assert.equal(await card.getByRole('button', { name: '重新加载', exact: true }).isVisible(), true)
+    await tab.screenshot({ path: join(artifacts, 'crashed.png') })
+    await crash.close()
   }
   assert.deepEqual(errors, [])
   console.log(JSON.stringify({ ok: true, calls: calls.length, artifacts }))

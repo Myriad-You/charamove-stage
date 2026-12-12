@@ -34,6 +34,7 @@ import { readReactionSettings, type ReactionFeeling } from './reactions'
 import { showCardPage, useCardPage } from './shell/cardPage'
 import { CardImport } from './CardImport'
 import { CARD_LIMITS } from './characterCard'
+import { SITE } from './host'
 
 const settingsLabel = (item?: Item) => tr(item ? ({ character: '角色设置', subtitle: '字幕设置', text: '文字设置', image: '图片设置' })[item.kind] : '舞台设置')
 
@@ -117,7 +118,14 @@ function VoiceSection({ c, patch, onVoice }: { c: CharacterItem; patch: (p: Part
   const fallback = mid ? '' : systemVoiceOf({ ...c, voice: { ...v, livliv: '' } }, participants(store.get()), list?.voices)
   const catalog = list && !mid ? { ...list, voice: fallback } : list
   const [apiVoices, setApiVoices] = useState<ApiVoice[]>([])
-  useEffect(() => { if (route === 'api') void listVoices(speech).then(setApiVoices) }, [route, speech])
+  const [apiVoicesError, setApiVoicesError] = useState('')
+  useEffect(() => {
+    setApiVoicesError('')
+    if (route !== 'api') return
+    let current = true
+    void listVoices(speech).then((list) => { if (current) setApiVoices(list) }, (error: Error) => { if (current) { setApiVoices([]); setApiVoicesError(error.message) } })
+    return () => { current = false }
+  }, [route, speech])
   // Voicebox's voices are its profiles: looked for again as the page opens
   const voicebox = useVoicebox(), onVoicebox = speech.provider === 'voicebox'
   useEffect(() => { if (voiceboxHere()) void detectVoicebox() }, [])
@@ -144,7 +152,7 @@ function VoiceSection({ c, patch, onVoice }: { c: CharacterItem; patch: (p: Part
   return (
     <Section title={tr("声音")}>
       <Seg value={route as 'livliv' | 'api' | 'system'} set={(source) => { if (source === 'api' && !api) onVoice(c.id); else patch({ voice: { ...v, source } }) }} options={[
-        ...(livlivOn ? [{ id: 'livliv' as const, label: 'livliv.ai' }] : []),
+        ...(livlivOn ? [{ id: 'livliv' as const, label: SITE.name }] : []),
         { id: 'api' as const, label: tr("自己的服务"), title: api ? `${tr(speechProviderOf(speech).label)} · ${speech.model}` : undefined },
         { id: 'system' as const, label: tr("系统朗读") },
       ]} />
@@ -166,6 +174,7 @@ function VoiceSection({ c, patch, onVoice }: { c: CharacterItem; patch: (p: Part
           : <input list={`api-voices-${c.id}`} value={v.api} placeholder={tr("默认（{0}）", apiVoice(c, speech, participants(store.get())).split(':').at(-1) || tr("接口的"))} onChange={(e) => patch({ voice: { ...v, api: e.target.value } })} />}
           <datalist id={`api-voices-${c.id}`}>{apiVoices.map((x) => <option key={x.id} value={x.id} />)}</datalist>
         </label>
+        {apiVoicesError && <p className="hint error">{tr('没能载入音色列表：{0}', apiVoicesError)}</p>}
         <Slider label={tr("语速")} value={v.rate} min={0.6} max={1.6} step={0.05} show={v.rate.toFixed(2)} set={(rate) => patch({ voice: { ...v, rate } })} />
       </> : route === 'system' ? <>
         <select value={v.name} onChange={(e) => patch({ voice: { ...v, name: e.target.value } })}>
@@ -418,7 +427,7 @@ function SceneSettings() {
       <div className="field spaced"><span>{tr("背景")}</span>
         <div className="row">
           {BACKGROUNDS.filter((b) => features.shell || b.c !== 'transparent' || scene.background === 'transparent').map((b) => <button key={b.c} className={`swatch${scene.background === b.c ? ' on' : ''}${b.c === 'transparent' ? ' clear' : ''}`}
-            style={b.c === 'transparent' ? {} : { background: b.c }} title={b.t} aria-label={b.t} onClick={() => { store.set({ background: b.c, backgroundAsset: undefined }); setPictureError('') }} />)}
+            style={b.c === 'transparent' ? {} : { background: b.c }} title={tr(b.t)} aria-label={tr(b.t)} onClick={() => { store.set({ background: b.c, backgroundAsset: undefined }); setPictureError('') }} />)}
           <button className="swatch add" title={tr("用一张图片")} aria-label={tr("用一张图片")} onClick={() => { pictureScene.current = scene.id; pic.current?.click() }}><ImagePlus size={13} /></button>
           <input ref={pic} type="file" accept="image/*" hidden onChange={(e) => { picture(e.target.files?.[0]); e.target.value = '' }} />
         </div>
@@ -438,7 +447,7 @@ function SceneSettings() {
 const KIND_ICON = { character: UserRound, subtitle: Captions, text: Type, image: ImageIcon }
 
 const itemName = (i: Item, all: Item[]) =>
-  i.kind === 'character' ? i.name : i.kind === 'text' ? i.text.slice(0, 16) : i.kind === 'image' ? i.name
+  i.kind === 'character' ? i.name : i.kind === 'text' ? i.text.split('\n')[0].slice(0, 80) : i.kind === 'image' ? i.name
     : i.of === 'all' ? tr("所有人的字幕") : tr("{0} 的字幕", (all.find((c) => c.id === i.of) as CharacterItem | undefined)?.name ?? '')
 
 /** everything on the stage, the front first: click to select; show / hide and lock on each row */

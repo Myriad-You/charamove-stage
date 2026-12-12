@@ -17,6 +17,14 @@ try {
   await context.route('**/*', async route => {
     const url = new URL(route.request().url())
     if (url.pathname === '/fixture-speech/audio/voices') { await route.fulfill({ json: { voices: ['fixture-voice'] } }); return }
+    const noList = /^\/fixture-(404|405|401)\/audio\/voices$/.exec(url.pathname)
+    if (noList) { await route.fulfill({ status: Number(noList[1]), json: { error: { message: 'no such route' } } }); return }
+    if (url.hostname === 'aniwaffle.com' && route.request().headers().authorization === 'Bearer wrong-key') {
+      await route.fulfill({ status: 401, json: { error: { message: 'Invalid API key' } } }); return
+    }
+    if (url.hostname === 'aniwaffle.com' && url.pathname === '/v1/audio/speech' && route.request().postDataJSON().voice === 'no_such_voice') {
+      await route.fulfill({ status: 404, json: { error: { message: 'voice not found' } } }); return
+    }
     if (url.hostname === 'aniwaffle.com' && url.pathname === '/v1/voices') {
       await route.fulfill({ json: { voices: [{ id: 'builtin_voice_051', name: 'Maki' }, { id: 'builtin_voice_065', name: 'Yukino' }] } }); return
     }
@@ -38,6 +46,14 @@ try {
   page.setDefaultTimeout(testTimeout(15000))
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(`http://127.0.0.1:${port}`, { waitUntil: 'networkidle' })
+  // a server with no voice list (OpenAI itself answers 404 on /audio/voices) leaves a free field, not an error; a
+  // refused key says so
+  const lists = await page.evaluate(async (origin) => {
+    const { listVoices } = await import('/src/voiceApi.ts')
+    const at = (status) => listVoices({ provider: 'custom', base: `${origin}/fixture-${status}`, key: 'k', model: 'tts-1', voice: '', asr: '' })
+    return [await at(404), await at(405), await at(401).then(() => 'listed', (error) => error.status)]
+  }, `http://127.0.0.1:${port}`)
+  assert.deepEqual(lists, [[], [], 401])
   const original = await page.evaluate(async () => {
     const { store } = await import('/src/scene.ts'), { buildTemplate } = await import('/src/templates.ts')
     const { saveSpeech, SPEECH_OFF } = await import('/src/voiceApi.ts')
@@ -104,8 +120,18 @@ try {
   assert.equal(waffleCalls.length, 1)
   assert.equal(waffleCalls[0].model, 'waffle:0.1-preview')
   assert.equal(waffleCalls[0].voice, 'builtin_voice_065')
+  // a voice the service doesn't have is said as a voice, not a model
+  const missing = await page.evaluate(async () => {
+    const { speakApi } = await import('/src/voiceApi.ts')
+    try { await speakApi({ provider: 'aniwaffle', base: 'https://aniwaffle.com/v1', key: 'fixture-only', model: 'waffle:0.1-preview', voice: '', asr: '' }, 'hi', 'no_such_voice', 'happy', 1); return 'spoke' } catch (error) { return error.message }
+  })
+  assert.equal(missing, '没有这个音色或语音模型，换一个试试')
+  // a wrong key: the voice list can't be had, and the voice field says why instead of going quiet
+  await page.evaluate(async () => (await import('/src/voiceApi.ts')).saveSpeech({ provider: 'aniwaffle', base: 'https://aniwaffle.com/v1', key: 'wrong-key', model: 'waffle:0.1-preview', voice: '', asr: '' }))
+  await page.locator('.panel .hint.error', { hasText: '没能载入音色列表：密钥不对' }).waitFor()
+  assert.equal(await page.locator('.panel label.field', { has: page.getByText('音色', { exact: true }) }).locator('select').count(), 0, 'no list to pick from')
   assert.deepEqual(errors, [])
-  console.log('PASS: LivLiv character -> voice API setup; four locales and mobile; cancel keeps settings; save applies to selected character; preview uses custom API; configured switch stays direct; Aniwaffle voices picked by name')
+  console.log('PASS: LivLiv character -> voice API setup; four locales and mobile; cancel keeps settings; save applies to selected character; preview uses custom API; configured switch stays direct; Aniwaffle voices picked by name; a missing voice and a wrong key said in words')
 } finally {
   await browser?.close()
   server?.kill()

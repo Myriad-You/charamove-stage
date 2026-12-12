@@ -76,8 +76,9 @@ try {
   await space(); await page.waitForTimeout(500)
   assert.equal((await conv()).running, false, 'with no AI character Space starts nothing')
 
-  // each template: its start button says and starts what the template is named for; Space starts the same, except a
-  // start that goes out (a 直播间, a recording), which a key only opens the checklist of
+  // each item of the Templates menu (the start page's goals, then its other templates): its start button says and starts
+  // what it is named for; Space starts the same, except a start that goes out (a 直播间, a recording), which a key only
+  // opens the checklist of
   const checklist = page.locator('.popover.checklist')
   const stopAll = async () => {
     await page.evaluate(async () => { window.__stage.talk.stop(); if (['starting', 'recording'].includes(window.__stage.recording().phase)) await window.__stage.rec.stop() })
@@ -87,8 +88,9 @@ try {
   const templates = {}
   // a template's start: the characters talking among themselves (双人聊天, 三人闲聊) is 和角色聊天 with you not joining,
   // the same conversation as before, nothing recorded
-  for (const [label, expected] of [['AI 来开播', { text: '开播', kind: 'live', out: true }], ['双人聊天', { text: '开始', kind: 'conversation' }],
-    ['你和 AI 搭档', { text: '开始聊天', kind: 'chat' }], ['三人闲聊', { text: '开始', kind: 'conversation' }], ['面捕出镜', null], ['空白舞台', null]]) {
+  for (const [label, expected] of [['AI 来开播', { text: '开播', kind: 'live', out: true }], ['和角色聊天', { text: '开始聊天', kind: 'chat' }],
+    ['做一段视频', { text: '开录', kind: 'conversation', out: true, records: true }], ['双人聊天', { text: '开始', kind: 'conversation' }],
+    ['三人闲聊', { text: '开始', kind: 'conversation' }], ['我来演', null], ['空白舞台', null]]) {
     await page.locator('.topbar').getByRole('button', { name: '模板' }).click()
     await page.locator('.topbar .dropdown .item').filter({ hasText: label }).click()
     await page.waitForFunction((name) => window.__stage.store.get().name === name, label === '空白舞台' ? '未命名舞台' : label)
@@ -100,7 +102,8 @@ try {
     assert.equal((await main.innerText()).trim(), expected.text, label)
     await main.click()
     const byButton = await started()
-    if (expected.kind === 'conversation') assert.equal(await page.evaluate(() => window.__stage.recording().phase), 'idle', label + ': nothing is recorded')
+    if (expected.kind === 'conversation' && !expected.records) assert.equal(await page.evaluate(() => window.__stage.recording().phase), 'idle', label + ': nothing is recorded')
+    if (expected.records) assert.notEqual(await page.evaluate(() => window.__stage.recording().phase), 'idle', label + ': it records')
     await stopAll()
     let bySpace
     if (expected.out) {
@@ -135,21 +138,24 @@ try {
   await options.locator('.option-row').nth(2).getByRole('button', { name: '不参与', exact: true }).click()
   await options.locator('button[data-close]').click(); await options.waitFor({ state: 'detached' })
 
-  // the demo's end: 用你的模型重来一遍 opens the checklist with the model of one's own; a detour into 连接 and 保存
-  // comes back to it, and the same three are ready to start
+  // the demo's end: 用你的模型重来一遍 opens 连接's model form at once; 保存 comes back to the checklist, and the same
+  // three are ready to start
   await page.locator('.topbar').getByRole('button', { name: '模板' }).click()
   await page.locator('.topbar .dropdown .item').filter({ hasText: '空白舞台' }).click()
   await page.waitForFunction(() => window.__stage.store.get().name === '未命名舞台')
+  // 空白舞台 is empty on purpose: the start page goes and the characters to add come up; the mark brings it back
+  await page.locator('.popover.add').waitFor()
+  assert.equal(await page.locator('.start-page').count(), 0, '空白舞台 closes the start page')
+  report.blank = 'the blank stage opens the characters to add, not the start page'
+  await page.locator('.topbar .brand-home').click()
   await page.locator('.start-page .welcome-demo').click()
   await page.waitForFunction(() => window.__stage.conversation().turns === 6 && !window.__stage.conversation().running, null, { timeout: 120000 })
   const demoCast = await page.evaluate(() => window.__stage.store.get().items.filter((i) => i.kind === 'character').map((c) => c.id))
   await page.locator('.console').getByRole('button', { name: '再看一次', exact: true }).waitFor()
   await page.screenshot({ path: join(artifacts, 'demo-end.png') })
   await page.locator('.console').getByRole('button', { name: '用你的模型重来一遍', exact: true }).click()
-  await checklist.waitFor()
   const settings = page.locator('.popover.settings')
-  await checklist.locator('li.check').filter({ hasText: '文字模型' }).getByRole('button', { name: '去设置' }).click()
-  await settings.waitFor(); await checklist.waitFor({ state: 'detached' })
+  await settings.waitFor(); assert.equal(await checklist.count(), 0, 'the model form, not the checklist first')
   const model = settings.locator('.connections [data-section="model"]')
   assert.equal(await model.locator('.providers .demo').count(), 0, '连接 offers the models, not the demo')
   await model.locator('.providers').getByRole('button', { name: '其他', exact: true }).click()
@@ -170,7 +176,7 @@ try {
   await page.keyboard.press('Escape')
   await settings.waitFor({ state: 'detached' }); await checklist.waitFor()
   await checklist.locator('footer .primary').click(); assert.equal(await started(), 'conversation', 'the three talk among themselves'); await stop()
-  report.demoOwnModel = 'demo end → 用你的模型重来一遍 → checklist → 连接 → 保存 / Esc → the checklist again → the same three, 开始'
+  report.demoOwnModel = 'demo end → 用你的模型重来一遍 → 连接 → 保存 → the checklist; Esc from its form → the checklist again → the same three, 开始'
 
   // the start options keep what was set (the limits live there), whatever opens and closes around them
   await page.locator('.topbar').getByRole('button', { name: '模板' }).click()

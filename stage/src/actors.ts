@@ -53,6 +53,9 @@ export class Actor {
   status: 'loading' | 'ready' | 'error' = 'loading'
   error = ''
   voiceError = ''
+  /** the error behind voiceError when a voice call failed (its status, or Unreachable): a live stream waits out a busy
+   *  service and stops at a refused key by it (sessions/errors.ts failureKind) */
+  voiceCause: unknown = undefined
   inputPhase: 'idle' | 'opening' | 'on' | 'error' = 'idle'
   calibratedAt = 0
   lastPose: PlaybackPose
@@ -301,6 +304,9 @@ export class Actor {
   }
   private followedAt = performance.now()
 
+  /** the model again, after it failed to load (a download that broke off): the demo card's 重试 (shell/demoStart.ts) */
+  reload() { if (this.status !== 'error' || this.disposed) return; this.model = ''; void this.sync(this.item) }
+
   async sync(item: CharacterItem) {
     const gazeChanged = item.gaze !== this.item.gaze
     const mutedChanged = item.muted !== this.item.muted
@@ -339,7 +345,7 @@ export class Actor {
       else this.rest()
     } catch (e) {
       if ((e as Error).name === 'AbortError' || this.disposed) return
-      this.status = 'error'; this.error = refused(e, this.format)
+      this.status = 'error'; this.error = refused(e, this.format, ref.type === 'url')
       if (crowdedOut(e, this)) crowd(this.item.id)
     }
     changed()
@@ -428,6 +434,7 @@ export class Actor {
     const v = this.item.voice, wanted = aloud ? voiceRoute(this.item) : 'none', route = aloud ? sessionRoute(this.item) : 'none'
     // livliv.ai's voice wasn't this character's when the session started: subtitles, never points (sessions/spend.ts);
     // its card says your own service, which has stopped: subtitles too
+    this.voiceCause = undefined
     this.voiceError = wanted !== route ? tr('这次会话开始时它没用 livliv.ai 的声音：这句只出字幕')
       : aloud && v.source === 'api' && route === 'none' ? tr('它的声音接口停了，这句只出字幕') : ''
     if (recorded && aloud) {
@@ -440,11 +447,11 @@ export class Actor {
       try {
         const clip = route === 'livliv' ? await livlivLine(this.item, text, emotion, participants(store.get()), signal, line) : await this.fromApi(text, emotion, signal)
         if (clip.seconds <= 0) throw new Error(tr("声音文件无法播放"))
-        this.voiceError = ''; changed()
+        this.voiceError = ''; this.voiceCause = undefined; changed()
         return { text, seconds: clip.seconds, clip, aloud }
       } catch (e) {
         if (signal?.aborted) throw e
-        this.voiceError = (e as Error).message; changed()
+        this.voiceError = (e as Error).message; this.voiceCause = e; changed()
       }
     }
     return { text, seconds: estimate(text, route === 'system' ? v.rate : 1), clip: null, aloud: route === 'system', mute: aloud && route !== 'system' }
@@ -458,7 +465,7 @@ export class Actor {
     }
     const live = await speakLive(s, text, voice, emotion, v.rate, signal), chars = [...text].length
     const clip: Clip = { blob: new Blob(), seconds: this.pace ? chars / this.pace : estimate(text, v.rate), expression: null, live }
-    void live.whole.then((blob) => { clip.blob = blob; const seconds = live.seconds(); if (seconds) { clip.seconds = seconds; if (!signal?.aborted) this.pace = chars / seconds } }, (e) => { if (!signal?.aborted && !this.disposed) { this.voiceError = (e as Error).message; changed() } })
+    void live.whole.then((blob) => { clip.blob = blob; const seconds = live.seconds(); if (seconds) { clip.seconds = seconds; if (!signal?.aborted) this.pace = chars / seconds } }, (e) => { if (!signal?.aborted && !this.disposed) { this.voiceError = (e as Error).message; this.voiceCause = e; changed() } })
     return clip
   }
 
@@ -478,7 +485,7 @@ export class Actor {
       onStart?.()
     }
     this.systemVoice = !take.clip && take.aloud
-    const u = take.clip ? this.play(take.clip, beginReactions) : take.aloud && this.volume > 0 ? say(take.text, this.item.voice, this.volume) : quiet(take.text, take.mute)
+    const u = take.clip ? this.play(take.clip, take.text, beginReactions) : take.aloud && this.volume > 0 ? say(take.text, this.item.voice, this.volume) : quiet(take.text, take.mute)
     if (!take.clip) beginReactions()
     this.utter = u; changed()
     const cancel = () => { if (this.utter === u) this.silence() }
@@ -491,7 +498,7 @@ export class Actor {
     }
   }
 
-  private play(clip: Clip, onStart?: () => void): Utterance {
+  private play(clip: Clip, text: string, onStart?: () => void): Utterance {
     const heard: Heard = { who: this.item.id, blob: clip.blob, start: 0, stop: null, gain: [] }
     this.heard = heard
     if (clip.live) { heard.ready = clip.live.whole.then((b) => { heard.blob = b }); void heard.ready.catch(() => {}) }
@@ -500,6 +507,10 @@ export class Actor {
     const over = () => { if (this.heard === heard) this.heard = null; resolve() }
     this.voice.volume = this.volume
     this.voice.say(clip.live ? clip.live.open() : clip.blob, {
+      // the line: on a Chinese line the mouth makes each syllable's vowel and shuts before b, p, m and f where the text fits
+      // the sound (other languages, and text that doesn't fit, follow the sound). A stage talking Japanese says so, or a
+      // line of kanji alone would be read as Chinese
+      text, ...(store.get().talk.language === 'ja' ? { lang: 'ja' } : {}),
       onStart: () => { if (heard.stop !== null || this.disposed) return; heard.start = performance.now(); heard.gain.push({ at: heard.start, value: this.volume }); onStart?.(); heardTaps.forEach((f) => f(heard)) },
       onEnd: over,
       onFail: () => { if (heard.stop === null) { this.voiceError = tr("声音播放失败，请检查声音设置"); changed(); reject(new Error(this.voiceError)) } over() },

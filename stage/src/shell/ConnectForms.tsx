@@ -3,7 +3,7 @@
 import { PRODUCT } from '../core/product'
 import { useEffect, useRef, useState } from 'react'
 import { Check, ExternalLink, LoaderCircle, Lock, Play, RefreshCw } from 'lucide-react'
-import { tr } from '../i18n'
+import { getLocale, tr } from '../i18n'
 import { brainReady, clearBrainKey, listModels, previousModelConfig, providerOf, PROVIDERS, PROVIDERS_HERE, saveOwnModel, testModel, useBrainConfig, type ModelConfig } from '../brain'
 import { talk } from '../conversation'
 import { testAiriModel } from '../airiEngine'
@@ -21,18 +21,27 @@ import { beginDemo } from './demoStart'
 const modelDrafts = new Map<string, Pick<ModelConfig, 'base' | 'key' | 'model'>>()
 const speechDrafts = new Map<string, Pick<SpeechApi, 'base' | 'key' | 'model' | 'voice' | 'asr'>>()
 
-/** your own model for the AI characters' lines (a preset, or any OpenAI-compatible API), or the demo (one more option
- *  in the row). onPick: what is chosen now, saved or not. own: opened to leave the demo, so the demo isn't the one
- *  chosen. Saved while livliv.ai gives the text, it is kept for when that is off */
-export function ModelForm({ forStart, own, done, demoDone, onPick, onContinue, onDesktop, noDemo }: { forStart?: boolean; own?: boolean; done?: () => void; demoDone?: () => void; onPick?: (kind: 'demo' | 'openai') => void; onAccount: () => void; onContinue?: () => void; onDesktop?: () => void; noDemo?: boolean }) {
+/** under each key field: where the key is kept, and that what is said goes to the service chosen */
+const KeyHint = () => <p className="hint key-hint">{tr(features.shell ? '密钥只存在这台电脑上，由系统加密。台词和语音会发给你选的服务，费用由这家服务按用量收取。' : '密钥存在这个浏览器里，没有加密。台词和语音会发给你选的服务，费用由这家服务按用量收取。')}</p>
+
+/** your own model for the AI characters' lines (a preset, or any OpenAI-compatible API); the demo is the row above
+ *  it, where it may start. onPick: what is chosen now, saved or not. Saved while livliv.ai gives the text, it is kept
+ *  for when that is off */
+export function ModelForm({ forStart, done, demoDone, onPick, onContinue, onDesktop, noDemo }: { forStart?: boolean; own?: boolean; done?: () => void; demoDone?: () => void; onPick?: (kind: 'demo' | 'openai') => void; onAccount: () => void; onContinue?: () => void; onDesktop?: () => void; noDemo?: boolean }) {
   const cur = useBrainConfig(), { scene } = useScene()
   const demoAvailable = demoFor(participants(scene))?.script.template === 'trio'
-  const [demo, setDemo] = useState(!own && cur.kind === 'demo')
+  // the demo is its own row above the services (三人聊天演示 · 看演示): the form is always a model of one's own
+  const [demo, setDemo] = useState(false)
   useEffect(() => { onPick?.(demo ? 'demo' : 'openai') }, [demo])  // eslint-disable-line react-hooks/exhaustive-deps
-  const [d, setD] = useState<ModelConfig>(() => (previousModelConfig().provider ? previousModelConfig() : { kind: 'openai', provider: PROVIDERS_HERE[0].id, base: PROVIDERS_HERE[0].base, key: '', model: PROVIDERS_HERE[0].defaultModel ?? '' }))
+  const [d, setD] = useState<ModelConfig>(() => {
+    if (previousModelConfig().provider) return previousModelConfig()
+    // none chosen yet: Bailian for Chinese, OpenAI for the other languages
+    const q = (!getLocale().startsWith('zh') && PROVIDERS_HERE.find((x) => x.id === 'openai')) || PROVIDERS_HERE[0]
+    return { kind: 'openai', provider: q.id, base: q.base, key: '', model: q.defaultModel ?? '' }
+  })
   const [models, setModels] = useState<string[]>([])
   const [st, setSt] = useState<{ busy?: 'list' | 'test' | 'demo'; ok?: number; batch?: boolean; err?: string }>({})
-  const request = useRef<AbortController | null>(null)
+  const request = useRef<AbortController | null>(null), testing = useRef<AbortController | null>(null)
   const fetchedFor = useRef('')
   useEffect(() => () => { request.current?.abort() }, [])
   const change = (patch: Partial<ModelConfig>) => { request.current?.abort(); request.current = null; setSt({}); setModels([]); setD((value) => ({ ...value, ...patch })) }
@@ -75,18 +84,20 @@ export function ModelForm({ forStart, own, done, demoDone, onPick, onContinue, o
     if (demo || !d.base || (!p.noKey && d.key.trim().length < 8)) return
     const signature = `${d.provider}\0${d.base}\0${d.key}`
     if (fetchedFor.current === signature) return
-    const timer = setTimeout(() => void fetchModels(d), 600)
+    // not over a 测试 already running: listing would cancel it
+    const timer = setTimeout(() => { if (!testing.current) void fetchModels(d) }, 600)
     return () => clearTimeout(timer)
   }, [demo, d.provider, d.base, d.key, p.noKey])  // eslint-disable-line react-hooks/exhaustive-deps
   const test = async () => {
     request.current?.abort(); const controller = new AbortController(); request.current = controller
-    setSt({ busy: 'test' })
+    setSt({ busy: 'test' }); testing.current = controller
     try {
       const airi = chooseEngine(d, participants(scene).filter((character) => character.lines === 'ai'), { kind: 'test' }, features).engine === 'airi'
       const result = airi ? await testAiriModel(d, controller.signal) : { seconds: await testModel(d, controller.signal), batch: false }
       if (!controller.signal.aborted && request.current === controller) setSt({ ok: result.seconds, batch: result.batch })
     }
     catch (error) { if (!controller.signal.aborted && request.current === controller) setSt({ err: (error as Error).message }) }
+    finally { if (testing.current === controller) testing.current = null }
   }
   const save = async (playDemo = demo) => {
     request.current?.abort(); request.current = null
@@ -102,8 +113,6 @@ export function ModelForm({ forStart, own, done, demoDone, onPick, onContinue, o
     {!noDemo && <div className="demo-launch"><div><b>{tr('三人聊天演示')}</b><span>{tr('无需密钥')}</span></div><button title={demoAvailable ? undefined : tr('打开演示舞台')} disabled={st.busy === 'demo'} onClick={() => void save(true)}>{st.busy === 'demo' ? <LoaderCircle size={14} className="spin" /> : <Play size={14} />}{tr('看演示')}</button></div>}
     <div className="providers">
       {PROVIDERS_HERE.map((q) => <button key={q.id} className={!demo && d.provider === q.id ? 'on' : ''} disabled={st.busy === 'demo'} onClick={() => choose(q.id)}>{tr(q.label ?? '')}</button>)}
-      {/* the three's prepared conversation in their recorded voices: no key, no model */}
-      {!noDemo && <button className={`demo${demo ? ' on' : ''}`} disabled={st.busy === 'demo'} onClick={() => { request.current?.abort(); setDemo(true); setSt({}) }}>{tr("演示")}</button>}
     </div>
     {!demo && features.host === 'site' && (onDesktop
       ? <button type="button" className="link desktop-hint-link" onClick={onDesktop}>{tr("Ollama 等本机服务请用桌面版")}</button>
@@ -117,6 +126,7 @@ export function ModelForm({ forStart, own, done, demoDone, onPick, onContinue, o
         {previousModelConfig().key && previousModelConfig().provider === d.provider && <button type="button" className="link get clear-key" title={tr("从这台电脑上删掉保存的密钥")} onClick={() => { clearBrainKey(); modelDrafts.delete(d.provider); change({ key: '' }) }}>{tr("清除")}</button>}
         {p.keyUrl && <a className="get" href={p.keyUrl} target="_blank" rel="noreferrer">{tr("获取")}<ExternalLink size={11} /></a>}</span>
         <input type="password" value={d.key} placeholder="sk-…" autoComplete="off" onChange={(e) => change({ key: e.target.value })} onBlur={() => void fetchModels()} /></label>}
+      {!p.noKey && <KeyHint />}
       {!p.noKey && !d.key && (lostKey('livliv-stage:brain') || lostKey('livliv-stage:brain-api')) && <p className="hint error">{tr('这台电脑上保存的密钥读不出来了，请重新填写')}</p>}
       <label className="field"><span>{tr("模型")}</span>
         <div className="row model-pick">
@@ -166,13 +176,16 @@ export function SpeechForm({ forCharacter, onDone }: { forCharacter?: string; on
   }, [cur.provider, ofModel?.provider, ofModel?.base, ofModel?.key, mode, voiceboxInUse])
   const off = mode !== 'own'
   const [voices, setVoices] = useState<ApiVoice[]>([])
+  const [voicesError, setVoicesError] = useState('')
   const [st, setSt] = useState<{ busy?: boolean; ok?: string; err?: string }>({})
   const p = speechProviderOf(d)
-  // the voices it offers, once the address and key have stopped changing
+  // the voices it offers, once the address and key have stopped changing; why not, when the list can't be had
   useEffect(() => {
+    setVoicesError('')
     if (off || d.provider === 'voicebox' || !/^https?:\/\/[^/]+/.test(d.base) || (!d.key && !p.noKey)) return
-    const t = setTimeout(() => void listVoices(d).then(setVoices), 600)
-    return () => clearTimeout(t)
+    let current = true
+    const t = setTimeout(() => void listVoices(d).then((list) => { if (current) setVoices(list) }, (error: Error) => { if (current) { setVoices([]); setVoicesError(error.message) } }), 600)
+    return () => { current = false; clearTimeout(t) }
   }, [off, d.provider, d.base, d.key])  // eslint-disable-line react-hooks/exhaustive-deps
   const choose = (id: string) => {
     modeEdited.current = true; setMode('own'); setSt({})
@@ -196,7 +209,9 @@ export function SpeechForm({ forCharacter, onDone }: { forCharacter?: string; on
     }
   }
   const nextSpeech = mode === 'follow' ? SPEECH_UNSET : mode === 'off' ? SPEECH_OFF : d
-  const speechDirty = (off || speechReady(d)) && (nextSpeech.provider !== cur.provider || nextSpeech.base !== cur.base || nextSpeech.key !== cur.key || nextSpeech.model !== cur.model || nextSpeech.voice !== cur.voice || nextSpeech.asr !== cur.asr)
+  // changed from what is saved, as the card shows it: nothing saved shows as following the model, as Voicebox, or as 不用
+  const saved = cur.provider ? cur : ofModel ? SPEECH_UNSET : voiceboxInUse ? VOICEBOX_SPEECH : SPEECH_OFF
+  const speechDirty = (off || speechReady(d)) && (nextSpeech.provider !== saved.provider || nextSpeech.base !== saved.base || nextSpeech.key !== saved.key || nextSpeech.model !== saved.model || nextSpeech.voice !== saved.voice || nextSpeech.asr !== saved.asr)
   const test = async () => {
     setSt({ busy: true })
     try {
@@ -214,6 +229,7 @@ export function SpeechForm({ forCharacter, onDone }: { forCharacter?: string; on
       {SPEECH_HERE.map((q) => <button key={q.id} className={!off && d.provider === q.id ? 'on' : ''} onClick={() => choose(q.id)}>{tr(q.label ?? '')}</button>)}
       <button className={`demo${mode === 'off' ? ' on' : ''}`} title={tr("只出字幕")} onClick={() => { modeEdited.current = true; setMode('off'); setSt({}) }}>{tr("不用")}</button>
     </div>
+    {!off && p.note && <p className="hint provider-note">{tr(p.note)}</p>}
     {!off && p.id === 'voicebox' && <>
       <p className={`hint${voicebox.error ? ' error' : ''}`}>
         {voicebox.checking ? tr('正在查找本机的 Voicebox…') : voicebox.status === 'on' ? <>{tr('Voicebox 在运行：{0} 个声音', voicebox.profiles.length)}<span className="chip">{tr('免费，在本机')}</span></>
@@ -237,6 +253,7 @@ export function SpeechForm({ forCharacter, onDone }: { forCharacter?: string; on
         {sameKey && <button type="button" className="link get" onClick={() => setD({ ...d, key: (chat as ModelConfig).key })}>{tr("用 AI 模型的密钥")}</button>}
         {!sameKey && p.keyUrl && <a className="get" href={p.keyUrl} target="_blank" rel="noreferrer">{tr("获取")}<ExternalLink size={11} /></a>}</span>
         <input type="password" value={d.key} placeholder="sk-…" autoComplete="off" onChange={(e) => setD({ ...d, key: e.target.value })} /></label>}
+      {!p.noKey && <KeyHint />}
       {!d.key && lostKey('livliv-stage:speech') && <p className="hint error">{tr('这台电脑上保存的密钥读不出来了，请重新填写')}</p>}
       <div className="row two">
         <label className="field"><span>{tr("语音模型")}</span><input value={d.model} onChange={(e) => setD({ ...d, model: e.target.value })} /></label>
@@ -248,6 +265,7 @@ export function SpeechForm({ forCharacter, onDone }: { forCharacter?: string; on
           </select>
           : <input list="speech-voices" value={d.voice} placeholder={tr('按角色自动分配')} onChange={(e) => setD({ ...d, voice: e.target.value })} />}</label>
       </div>
+      {voicesError && <p className="hint error">{tr('没能载入音色列表：{0}', voicesError)}</p>}
       <datalist id="speech-voices">{voices.map((v) => <option key={v.id} value={v.id} />)}</datalist>
       <label className="field"><span>{tr("识别模型")}</span><input value={d.asr} placeholder={tr("按住说话用")} onChange={(e) => setD({ ...d, asr: e.target.value })} /></label>
       {st.err && <p className="hint error">{st.err}</p>}

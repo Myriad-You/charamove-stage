@@ -1,7 +1,7 @@
 // The tools on the left (a character, a caption, text, a picture) and the card that adds a character.
 import { useEffect, useRef, useState } from 'react'
 import { Captions, FolderOpen, Image as ImageIcon, FileBox, Plus, Search, Type, UserPlus, X } from 'lucide-react'
-import { byId, fromFiles, fromKept, fromPngs, mine as accountCharacters, samples, type Pick } from '../library'
+import { byId, fromFiles, fromKept, fromPngs, mine as accountCharacters, samples, UNSAVED, type Pick } from '../library'
 import { PNG_SLOTS, type PngSlot } from '../bodies/png'
 import { forget, kept, type Kept } from '../vault'
 import { bubbleFor, captionBar, newCharacter, store, uid } from '../scene'
@@ -48,7 +48,7 @@ export function Rail({ folded, onFold }: { folded: boolean; onFold: () => void }
 /** places a character, with its own speech bubble */
 function place(p: Pick) {
   const c = newCharacter(store.get(), p.name, p.model, p.persona, undefined, p.card)
-  store.add(c, bubbleFor(c))
+  store.addCharacter(c, bubbleFor(c))
 }
 
 export function AddCharacter({ left, onClose, onSignIn }: { left: number; onClose: () => void; onSignIn: () => void }) {
@@ -66,7 +66,8 @@ export function AddCharacter({ left, onClose, onSignIn }: { left: number; onClos
   // on livliv.ai/stage, signed in: the account's own characters, to pick instead of typing an id
   const [own, setOwn] = useState<Pick[] | null>(null)
   useEffect(() => { if (features.host === 'site' && signed) void accountCharacters().then(setOwn, (e: Error) => setErr(e.message)) }, [signed])
-  const take = (p: Pick) => { place(p); onClose() }
+  // an import that couldn't be kept in this browser is on the stage all the same: it says it won't be there after a reload
+  const take = (p: Pick) => { place(p); onClose(); if (p.unsaved) ui.say(tr(UNSAVED)) }
   const files = async (f: FileList | File[] | null) => {
     if (!f?.length) return
     try { take(await fromFiles(f)) } catch (e) { setErr((e as Error).message) }
@@ -82,7 +83,7 @@ export function AddCharacter({ left, onClose, onSignIn }: { left: number; onClos
   const filteredSamples = list.filter((p) => {
     if (gender !== 'all' && p.card?.gender !== gender) return false
     if (!needle) return true
-    return `${p.name} ${p.label ?? ''} ${p.card?.tagline ?? ''} ${p.persona}`.toLocaleLowerCase().includes(needle)
+    return `${p.name} ${p.label ?? ''} ${p.card?.tagline ?? ''} ${p.traits?.join(' ') ?? ''} ${p.persona}`.toLocaleLowerCase().includes(needle)
   })
   const filteredMine = needle ? mine.filter((k) => k.name.toLocaleLowerCase().includes(needle)) : mine
   const filteredOwn = own ? (needle ? own.filter((p) => `${p.name} ${p.persona}`.toLocaleLowerCase().includes(needle)) : own) : null

@@ -4,14 +4,23 @@ import { tr } from './i18n'
 // from LivLiv: its folder, or the zip as downloaded, kept in this browser afterwards (vault.ts) and placed again from
 // there.
 import { localModels, readExprModes, uid, type ExprMode, type ModelRef } from './scene'
-import { cardOf, local, sampleUrl, SAMPLES, type Card as SampleCard } from './samples'
+import { cardOf, local, sampleUrl, SAMPLES, tagsOf, wordsOf, type Card as SampleCard } from './samples'
 import { api, signedIn } from './livliv'
 import { keep, type Kept } from './vault'
 import type { PngSlot } from './bodies/png'
 import { checkModel, checkPackage, checkPicture, checkVrm, modelJsonOf } from './modelCheck'
 
-/** label: how the picker names it (when two share a name); live: how it goes live, as its page on the site sets it */
-export type Pick = { name: string; persona: string; model: ModelRef; thumb?: string; label?: string; id?: string; card?: SampleCard; live?: LiveSettings }
+/** label: how the picker names it (when two share a name); live: how it goes live, as its page on the site sets it;
+ *  unsaved: imported, on the stage from memory, but not kept in this browser (vault.ts keep): gone after a reload */
+/** traits: a featured character's tags in the interface's language, for the search */
+export type Pick = { name: string; persona: string; model: ModelRef; thumb?: string; label?: string; id?: string; card?: SampleCard; live?: LiveSettings; unsaved?: true; traits?: string[] }
+
+/** an import kept in this browser for next time: whether it was (unsaved, as Pick says, when not) */
+async function keepHere(k: Kept, files: Map<string, Blob>): Promise<{ unsaved?: true }> {
+  try { await keep(k, files); return {} } catch (error) { console.warn('An import not kept in this browser', error); return { unsaved: true } }
+}
+/** said when an import is on the stage but not kept (Pick unsaved) */
+export const UNSAVED = '已放到舞台上，但没能存进这台电脑（空间不够或是无痕窗口），重新加载后会不见'
 
 type Card = { id: string; name: string; tagline?: string; tags?: string[]; v?: number; live?: unknown }
 
@@ -39,12 +48,13 @@ export async function liveOf(id: string): Promise<LiveSettings | undefined> {
   } catch { return undefined }
 }
 
-const persona = (c: { tagline?: string; tags?: string[] }) => [c.tagline, c.tags?.length ? tr("标签：{0}", c.tags.join('、')) : ''].filter(Boolean).join('；')
+const persona = (c: { tagline?: string; tags?: string[] }) => [c.tagline, c.tags?.length ? tr("标签：{0}", c.tags.join(tr('、'))) : ''].filter(Boolean).join(' · ')
 
 const FEATURED: Record<string, number> = { d03ft: 0, k01: 1, v04: 2 }
 /** Featured characters first; keep the rest of the bundled library available. */
 export const samples = (): Pick[] => [...SAMPLES].sort((a, b) => (FEATURED[a.id] ?? 3) - (FEATURED[b.id] ?? 3)).map((s) => ({
-  id: s.id, name: s.name, persona: s.persona || persona(s), card: cardOf(s), model: { type: 'url', url: sampleUrl(s.id) }, thumb: `${sampleUrl(s.id)}avatar.webp`,
+  id: s.id, name: s.name, persona: wordsOf(s).persona || persona({ tagline: wordsOf(s).tagline, tags: tagsOf(s) }), card: cardOf(s), traits: tagsOf(s),
+  model: { type: 'url', url: sampleUrl(s.id) }, thumb: `${sampleUrl(s.id)}avatar.webp`,
   label: s.refined ? tr("{0} · 精修", s.name) : s.name,
 }))
 
@@ -82,8 +92,7 @@ export async function fromFiles(files: FileList | File[]): Promise<Pick> {
     await checkPackage(file)
     map.set(file.name, file)
     localModels.set(key, map)
-    await keep({ key, name, at: Date.now() }, map)
-    return { name, persona: '', model: { type: 'files', key } }
+    return { name, persona: '', model: { type: 'files', key }, ...await keepHere({ key, name, at: Date.now() }, map) }
   } else {
     for (const f of list) map.set(f.webkitRelativePath || f.name, f)
   }
@@ -95,16 +104,14 @@ export async function fromFiles(files: FileList | File[]): Promise<Pick> {
   try { name = JSON.parse(await map.get(json)!.text()).name || name } catch { /* the player says what is wrong */ }
   const key = uid()
   localModels.set(key, map)
-  await keep({ key, name, at: Date.now() }, map)
-  return { name, persona: '', model: { type: 'files', key } }
+  return { name, persona: '', model: { type: 'files', key }, ...await keepHere({ key, name, at: Date.now() }, map) }
 }
 
 /** a VRM (VRoid and others): the file, kept in this browser like a package */
 export async function fromVrm(file: File): Promise<Pick> {
   const name = file.name.replace(/\.vrm$/i, '') || 'VRM', key = uid(), map = new Map<string, Blob>([['model.vrm', file]])
   localModels.set(key, map)
-  await keep({ key, name, at: Date.now(), format: 'vrm' }, map)
-  return { name, persona: '', model: { type: 'files', key, format: 'vrm' } }
+  return { name, persona: '', model: { type: 'files', key, format: 'vrm' }, ...await keepHere({ key, name, at: Date.now(), format: 'vrm' }, map) }
 }
 
 /** a PNGTuber: its pictures by slot (bodies/png.ts: closed and open needed, blink and blink-open if there) */
@@ -113,8 +120,7 @@ export async function fromPngs(pics: Partial<Record<PngSlot, File>>, name: strin
   const key = uid(), map = new Map<string, Blob>([['name.txt', new Blob([name])]])
   for (const [slot, f] of Object.entries(pics)) if (f) map.set(`${slot}.png`, f)
   localModels.set(key, map)
-  await keep({ key, name, at: Date.now(), format: 'png' }, map)
-  return { name, persona: '', model: { type: 'files', key, format: 'png' } }
+  return { name, persona: '', model: { type: 'files', key, format: 'png' }, ...await keepHere({ key, name, at: Date.now(), format: 'png' }, map) }
 }
 
 /** a package kept from an earlier import */

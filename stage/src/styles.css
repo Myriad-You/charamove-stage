@@ -28,6 +28,8 @@
 html, body, #root { margin: 0; height: 100%; }
 body { background: var(--bg); color: var(--fg); font: 14px/22px var(--font); -webkit-font-smoothing: antialiased; overflow: hidden; }
 button, input, select, textarea { font: inherit; color: inherit; }
+/* Japanese lines break between phrases (フェイス／再生), not inside a word; one longer than its box still breaks */
+:lang(ja) { word-break: auto-phrase; line-break: strict; overflow-wrap: anywhere; }
 kbd { font: 12px var(--font); color: var(--fg-3); margin-left: auto; padding-left: 12px; }
 
 .app { position: fixed; inset: 0; }
@@ -129,7 +131,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent-soft); outli
 /* ---------------------------------------------------------------- left: add */
 .rail { position: absolute; left: 12px; top: 64px; z-index: var(--z-panel); width: 196px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 6px;
   background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
-.rail .tool { flex-direction: column; gap: 2px; border: 0; border-radius: 10px; padding: 9px 2px; width: auto; font-size: 12px; line-height: 16px; color: var(--fg-2); background: none; }
+.rail .tool { flex-direction: column; gap: 2px; border: 0; border-radius: 10px; padding: 9px 0; width: auto; font-size: 12px; line-height: 16px; color: var(--fg-2); background: none; }
 .rail .tool:hover:not(:disabled) { color: var(--fg); }
 .rail .tool.on { background: var(--accent-soft); color: var(--accent); }
 
@@ -382,6 +384,7 @@ a.get:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* 设置: a dialog in the middle over a dim stage (it is a place of its own, not a card by a button) */
 .scrim { position: fixed; inset: 0; background: rgb(20 18 15 / .28); z-index: var(--z-menu); }
 .popover.settings { left: 50%; top: 50%; transform: translate(-50%, -50%); width: 520px; max-width:calc(100vw - 32px); max-height: min(780px, calc(100vh - 64px)); overflow-y: auto; z-index: calc(var(--z-menu) + 1); }
+.popover.settings-loading { left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 10px; padding: 18px 22px; font-size: 14px; color: var(--fg-2); }
 .popover.settings section { margin-top: 14px; }
 .popover.settings section + section { border-top: 1px solid var(--line); padding-top: 14px; }
 .popover.settings h3 { font-size: 13px; font-weight: 600; margin: 0 0 8px; }
@@ -424,6 +427,19 @@ button.rec.live .rec-dot { background: #fff; animation: blink 1.2s ease-in-out i
 .crowd-notice p { margin: 0; display: flex; gap: 8px; max-width: 640px; padding: 8px 14px; background: var(--panel); border: 1px solid var(--line);
   border-radius: 12px; box-shadow: var(--shadow); font-size: 13px; line-height: 20px; color: var(--fg); pointer-events: auto; }
 .crowd-notice svg { flex: none; margin-top: 3px; color: var(--error); }
+/* the demo's three loading (shell/Overlays.tsx DemoLoading): the same place, while the start page that began it is gone */
+.demo-loading { position: absolute; top: 64px; display: flex; justify-content: center; pointer-events: none; z-index: var(--z-panel); }
+.demo-loading p { margin: 0; display: flex; align-items: center; gap: 8px; max-width: 640px; padding: 8px 14px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; box-shadow: var(--shadow); font-size: 13px; line-height: 20px; color: var(--fg); pointer-events: auto; }
+.demo-loading p.failed { padding-right: 6px; }
+.demo-loading p.failed > svg { flex: none; color: var(--error); }
+.demo-loading .icon { width: 24px; height: 24px; }
+/* a newer release of the desktop app (shell/UpdateNote.tsx): small, at the top of the stage beside the right panel */
+.update-note { position: absolute; top: 64px; display: flex; align-items: center; gap: 8px; max-width: 440px; padding: 4px 4px 4px 12px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); font-size: 13px; line-height: 20px; color: var(--fg); z-index: var(--z-panel); }
+.update-note > svg { flex: none; color: var(--accent); }
+.update-note a { color: var(--accent); text-decoration: none; white-space: nowrap; }
+.update-note a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .toast { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); background: var(--fg); color: #fff; border-radius: 10px; padding: 8px 14px;
   font-size: 13px; z-index: var(--z-toast); box-shadow: var(--shadow); }
 .help dl { margin: 0; }
@@ -473,6 +489,8 @@ button.wide { width: 100%; margin: 10px 0 4px; }
 /* the output window: nothing but the stage, on nothing */
 html.output, html.output body, .app.output { background: transparent; }
 html.output.clear .app.output { -webkit-app-region: drag; }
+/* a character's error (a GPU reset, too many characters) and its button stay in the editor, never on air */
+html.output .badge.err { display: none; }
 .output-wait { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 10px 16px; border-radius: 10px;
   background: rgb(255 255 255 / .9); color: var(--fg-2); font-size: 14px; }
 .num { font-variant-numeric: tabular-nums; }
@@ -571,7 +589,9 @@ button.link.get { padding: 0; font-size: 12px; }
 .blocked .chip { margin:8px 5px 0 0 }
 .panels-folded .solo-status { right:96px }
 
-.badge.err button { margin-left:10px;pointer-events:auto }
+/* its 重新加载 at the badge's own size (the badge is drawn in the stage's pixels, so a 13 px button shrank with the
+   zoom), on a line of its own */
+.badge.err button { display: flex; margin: 12px auto 0; padding: 8px 26px; font-size: inherit; line-height: 1.3; color: var(--fg); pointer-events: auto }
 
 .panels-folded .console { right:96px }
 .live-footer { position:sticky;bottom:-16px;background:var(--panel);padding:12px 0 0;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;z-index:1 }
@@ -846,6 +866,9 @@ button.account-cta:hover:not(:disabled) { background:#68549e;border-color:#68549
 
 .driver-choices .seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .driver-choices .seg button { padding: 6px 4px; min-width: 0; white-space: normal; text-wrap: balance; line-height: 1.4; }
+/* in Japanese each input is as wide as its name, in rows: a name like フェイストラッキング has no place to break */
+:lang(ja) .driver-choices .seg { display: flex; }
+:lang(ja) .driver-choices .seg button { white-space: nowrap; padding-inline: 8px; }
 .gamepad-panel { min-width: 0; }
 .section .gamepad-panel { padding: 12px 0; border: 0; }
 .pad-axis-preview { display: grid; gap: 5px; margin: 10px 0 14px; }
@@ -947,6 +970,7 @@ button.account-cta:hover:not(:disabled) { background:#68549e;border-color:#68549
 .tab-gate .big { font-size: 18px; font-weight: 600; margin: 0; }
 .tab-gate .hint { margin: 0; text-wrap: balance; }
 .tab-gate .warn { color: #a05a00; }
+.tab-gate .crash-detail { margin: 0; max-width: 100%; max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; font-size: 12px; color: var(--fg-2); }
 @media (max-width: 700px) { .site-ways { grid-template-columns: 1fr; } }
 /* a character card imported as the persona (CardImport.tsx): what came over, what didn't */
 .card-import { margin: 0 0 12px; }
