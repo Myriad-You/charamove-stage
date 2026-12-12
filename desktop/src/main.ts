@@ -5,7 +5,7 @@
 // (stageApp.ts). Global commands go to the editor; the site shell keeps its separate live windows, endpoint and tray.
 import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
-import { app, BrowserWindow, globalShortcut, Menu, safeStorage, type MenuItemConstructorOptions } from 'electron'
+import { app, BrowserWindow, globalShortcut, Menu, net, safeStorage, type MenuItemConstructorOptions } from 'electron'
 import { parseDo } from '#protocol/commands'
 import { APP, APP_ORIGIN, DEV, flag, LIVLIV_API, NAME, ORIGINS, STAGE_BUILT, STAGE_DIR, VERSION, WEBGL_CONTEXTS } from './config'
 import { applyHotkeys, defaultBindings, hotkeyState, stageBindings } from './hotkeys'
@@ -28,6 +28,7 @@ import { AiriGameHost } from './airiGameHost'
 import { VOICEBOX_URL, voiceboxClient } from './voicebox'
 import { secretsStore } from './secrets'
 import { realtimeSockets, type Socket } from './realtimeSocket'
+import { updateCheck } from './updates'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 
 // ---------------------------------------------------------------- global hotkeys
@@ -69,6 +70,12 @@ const secrets = APP === 'stage' ? secretsStore({
 }) : null
 // the keys open before the editor first loads (it reads them as it starts); every way of opening it waits for them
 const keysOpen = secrets ? app.whenReady().then(() => secrets.open()).catch(() => false) : Promise.resolve(false)
+// a newer release on GitHub, once a day (updates.ts), through the system's network settings (a proxy too). A packaged
+// app only: in development app.getVersion() is this folder's package.json (the site shell's 0.1.0), no release's
+const updates = APP === 'stage' && !DEV ? updateCheck({
+  fetch: (url, init) => net.fetch(url, init), version: VERSION, now: () => new Date(),
+  settings: () => settings().updates, update: (change) => update((s) => change(s.updates)), log: console.error,
+}) : null
 const openEditor = APP === 'stage' ? () => { void keysOpen.then(() => openMain()) } : openMain
 let api: LocalApi | null = null
 let apiError: string | null = null
@@ -160,6 +167,7 @@ else {
       ...(voicebox ? { voicebox } : {}),
       ...(secrets ? { secrets } : {}),
       ...(sockets ? { realtimeSockets: sockets } : {}),
+      ...(updates ? { updates } : {}),
       ...(motionInput ? { tracking: { get: () => motionInput.state(), set: async (value) => { update((s) => { s.trackingInput = value }); return motionInput.configure(value) } } } : {}),
       capabilities: () => (APP === 'stage' ? ['global-hotkeys', ...(api ? ['local-commands'] : [])] : capabilities()),
       ...(APP === 'stage' ? { stageApi: { get: stageApiState, set: async (enabled: boolean) => { update((s) => { s.stageApi.enabled = enabled }); await syncLocalApi(); return stageApiState() }, rotate: () => { update((s) => { s.token = randomBytes(16).toString('hex') }); return stageApiState() } } } : {}),

@@ -32,6 +32,8 @@ import { loadRealtime, realtimeCredentials } from './realtime'
 import { GOAL_TEMPLATE, GOALS, goalOf, goalOptions, optionsOf } from './shell/goals'
 import { recording } from './recording'
 import { askBeforeLeaving, wouldLose } from './leaving'
+import { watchAppUpdate } from './appUpdate'
+import { UpdateNote } from './shell/UpdateNote'
 import { NeedsModel, paidHearing, startGoal, startGoesOut } from './shell/start'
 import { endLive } from './shell/liveSetup'
 import { showCardPage } from './shell/cardPage'
@@ -132,6 +134,7 @@ export default function App() {
   useEffect(connectDesktop, [])
   // the desktop app asks before it closes or reloads mid-recording, mid-video or live (leaving.ts)
   useEffect(() => features.host === 'desktop' ? askBeforeLeaving(() => wouldLose(recording().phase, conversation())) : undefined, [])
+  useEffect(() => features.host === 'desktop' ? watchAppUpdate() : undefined, [])  // a newer release, the desktop app only (appUpdate.ts)
   useEffect(() => connectNeuro({ event: talk.externalEvent, dialogue: talk.externalDialogue, decide: talk.decideExternalAction, subscribeSpeech: talk.onSpeech }), [])
   const profilesKey = participants(scene).filter((character) => character.lines === 'ai' && !character.remote).map((character) => character.profileId ?? character.id).sort().join(',')
   useEffect(() => { const controller = new AbortController(); void talk.restore(controller.signal); return () => controller.abort() }, [profilesKey])
@@ -269,6 +272,7 @@ export default function App() {
       {show ? (phone ? <PhoneIntro onDemo={() => beginDemo()} /> : <ShowControls goal={goal} partner={partner} onStart={startNow} />) : <>
         <TopBar onTemplate={template} onGoal={(g) => void pickGoal(g, false, true)} />
         <CrowdNotice insets={insets} />
+        <UpdateNote insets={insets} />
         <Rail folded={leftFolded} onFold={foldLeft} />
         {((pop === 'start' && (scene.items.length > 0 || blankScene === scene.id)) || (narrow && !scene.items.length && !pop && blankScene !== scene.id)) && <div className="start-overlay"><StartPage onGoal={(g, p) => void pickGoal(g, p)} onTemplate={template} onAdd={() => ui.setPop('add')} onClose={() => ui.setPop(null)} /></div>}
         {bare ? <PanelTab onOpen={() => setBare(false)} /> : <Panel onFold={() => setBare(true)} onAccount={ui.openAccount} onVoice={(id) => ui.openModels('speech', false, null, id)} />}
