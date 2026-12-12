@@ -104,7 +104,7 @@ jobs:
           retention-days: 7
 
   # The Electron checks (npm run test:stage and the others in desktop/package.json) open real windows with the macOS
-  # Electron binary and stay local; here the shell's own unit tests.
+  # Electron binary and stay local; here the shell's own unit tests, and those of collab and neuro, which it bundles.
   desktop:
     name: desktop (build, unit tests)
     runs-on: ubuntu-24.04
@@ -120,6 +120,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: desktop/package-lock.json
+          cache-dependency-path: |
+            desktop/package-lock.json
+            collab/package-lock.json
+            neuro/package-lock.json
       - run: npm ci
       - run: npm test
+      - name: collab and neuro
+        working-directory: .
+        run: |
+          npm --prefix collab ci && npm --prefix collab test
+          npm --prefix neuro ci && npm --prefix neuro test && npm --prefix neuro run check
+
