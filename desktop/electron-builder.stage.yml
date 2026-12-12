@@ -56,8 +56,10 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   shortcutName: LivLiv Stage
-  language: "2052"
-  installerLanguages: [zh_CN, en_US]
+  # the version information is in English (1033). The installer speaks the system's language when it is one of these,
+  # Chinese for any Chinese, and else the first one: English, not Chinese, on a French or Korean Windows
+  language: "1033"
+  installerLanguages: [en_US, zh_CN, ja_JP]
   artifactName: LivLiv-Stage-Setup-${version}.${ext}
   # --delete-app-data also removes the settings folder by its own name (build/stage/installer.nsh)
   include: build/stage/installer.nsh
