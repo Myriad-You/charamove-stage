@@ -1,6 +1,7 @@
 // The main window: the website itself, as in a browser.
 import { BrowserWindow } from 'electron'
 import { APP, APP_ORIGIN, DEV, NAME } from './config'
+import { crashReload } from './crashReload'
 import { guard, webPreferences } from './security'
 import { openStage } from './stages'
 import { withChannel } from './urls'
@@ -37,6 +38,16 @@ export function openMain(): BrowserWindow {
   win.webContents.on('did-fail-load', (_e, code, _desc, url, isMain) => {
     if (isMain && code !== -3 && !url.startsWith('data:')) win.loadURL(offline(home))  // -3: aborted by a newer load
   })
+  // the editor's renderer went by itself (a crash, out of memory, killed): reloaded once, not again within a minute
+  // (crashReload.ts)
+  if (stage) {
+    const reload = crashReload()
+    win.webContents.on('render-process-gone', (_e, { reason, exitCode }) => {
+      const again = reload(reason, Date.now())
+      console.error(`[editor] its page went (${reason}, exit code ${exitCode})${again ? ': reloading it' : reason === 'clean-exit' ? '' : ': not reloaded, it went again within a minute'}`)
+      if (again && !win.isDestroyed()) win.webContents.reload()
+    })
+  }
   win.once('ready-to-show', () => win.show())
   win.on('closed', () => { if (main === win) main = null })
   win.loadURL(home)
