@@ -1,7 +1,7 @@
 {
   "name": "livliv-stage",
   "productName": "VTuber Stage",
-  "version": "1.0.0-preview.2",
+  "version": "1.0.0",
   "private": true,
   "license": "Apache-2.0",
   "homepage": "https://github.com/livliv-dev/vtuber-stage",

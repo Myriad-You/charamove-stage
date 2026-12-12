@@ -15,9 +15,9 @@
 
 <p align="center"><img src="media/demo.gif" alt="Ruri、Nana 和 Konatsu 在同一个舞台上聊天，带对话气泡" width="720"></p>
 
-## 1.0 预览版新功能
+## 1.0 新功能
 
-Stage 按「你来做什么」重新整理了一遍。[下载 1.0 预览版](https://github.com/livliv-dev/vtuber-stage/releases/tag/v1.0.0-preview)。
+Stage 按「你来做什么」重新整理了一遍。[下载 1.0](https://github.com/livliv-dev/vtuber-stage/releases/latest)。
 
 - **从目标开始**：**我来演**、**AI 来开播**、**和角色聊天**、**做一段视频**，每个目标只列它需要的准备，一个按钮开始
 - **本机免费的声音**：接入 [Voicebox](https://voicebox.sh)（桌面版）
@@ -34,7 +34,7 @@ AI 可以用你自己的模型密钥（OpenAI、通义千问、DeepSeek 等）�
 
 ## 试一试
 
-- **桌面版**（macOS、Windows）：[1.0 预览版](https://github.com/livliv-dev/vtuber-stage/releases/tag/v1.0.0-preview)，或[稳定版](https://github.com/livliv-dev/vtuber-stage/releases/latest)（[备用下载](https://downloads.livliv.ai/stage/index.html)）。
+- **桌面版**（macOS、Windows）：[下载 1.0](https://github.com/livliv-dev/vtuber-stage/releases/latest)（[备用下载](https://downloads.livliv.ai/stage/index.html)）。
   macOS 也可以用一行命令装稳定版，打开时不会被拦：`curl -fsSL https://livliv.ai/stage/install.sh | bash`
 - **在线（网页版，功能受限）**：[livliv.ai/stage](https://livliv.ai/stage)
 - **从源码运行**：见[开发](#开发)

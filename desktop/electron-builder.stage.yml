@@ -10,7 +10,7 @@ productName: VTuber Stage
 copyright: Copyright © 2026 LivLiv
 extraMetadata:
   name: livliv-stage-app
-  version: 1.0.0-preview.2  # the same as stage/package.json, which the About section shows
+  version: 1.0.0  # the same as stage/package.json, which the About section shows
   # Electron's app name stays the old one: the Keychain item (macOS) and keyring entry (Linux) that encrypt saved keys
   # are named after it, so a new name would lose them. People see productName above.
   productName: LivLiv Stage

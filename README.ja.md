@@ -15,9 +15,9 @@
 
 <p align="center"><img src="media/demo.gif" alt="Ruri、Nana、Konatsu がひとつのステージで会話する様子（吹き出し付き）" width="720"></p>
 
-## 1.0 プレビュー版の新機能
+## 1.0 の新機能
 
-Stage を「何をしたいか」から組み立て直しました。[1.0 プレビュー版をダウンロード](https://github.com/livliv-dev/vtuber-stage/releases/tag/v1.0.0-preview)。
+Stage を「何をしたいか」から組み立て直しました。[1.0 をダウンロード](https://github.com/livliv-dev/vtuber-stage/releases/latest)。
 
 - **やりたいことから始める**：**自分で演じる**、**AI が配信**、**キャラと話す**、**動画を作る**。必要な準備だけが表示され、ボタンひとつで開始
 - **このコンピューター上の無料の声**：[Voicebox](https://voicebox.sh) に対応（デスクトップ版）
@@ -34,7 +34,7 @@ AI は自分のモデルの API キー（OpenAI、Qwen、DeepSeek など）か�
 
 ## 試してみる
 
-- **デスクトップ版**（macOS、Windows）：[1.0 プレビュー版](https://github.com/livliv-dev/vtuber-stage/releases/tag/v1.0.0-preview)、または[安定版](https://github.com/livliv-dev/vtuber-stage/releases/latest)（[予備のダウンロード](https://downloads.livliv.ai/stage/index.html)）。
+- **デスクトップ版**（macOS、Windows）：[1.0 をダウンロード](https://github.com/livliv-dev/vtuber-stage/releases/latest)（[予備のダウンロード](https://downloads.livliv.ai/stage/index.html)）。
   macOS は 1 行で安定版をインストールでき、初回の確認は出ません：`curl -fsSL https://livliv.ai/stage/install.sh | bash`
 - **オンライン（Web版・機能制限あり）**：[livliv.ai/stage](https://livliv.ai/stage)
 - **ソースから**：[開発](#開発)を参照

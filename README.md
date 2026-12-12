@@ -15,9 +15,9 @@
 
 <p align="center"><img src="media/demo.gif" alt="Ruri, Nana and Konatsu talking on one stage, with a speech bubble" width="720"></p>
 
-## New in 1.0 Preview
+## New in 1.0
 
-Stage is reorganised around what you came to do. [Download the 1.0 Preview](https://github.com/livliv-dev/vtuber-stage/releases/tag/v1.0.0-preview).
+Stage is reorganised around what you came to do. [Download 1.0](https://github.com/livliv-dev/vtuber-stage/releases/latest).
 
 - **Start with a goal**: **I perform**, **AI goes live**, **Chat with a character** or **Make a video**. Each shows only what it needs, and one button starts it
 - **Free voices on your computer** with [Voicebox](https://voicebox.sh) (desktop app)
@@ -34,7 +34,7 @@ The AI runs on your own model key (OpenAI, Qwen, DeepSeek and more) or your LivL
 
 ## Try it
 
-- **Desktop app** (macOS, Windows): the [1.0 Preview](https://github.com/livliv-dev/vtuber-stage/releases/tag/v1.0.0-preview), or the [stable version](https://github.com/livliv-dev/vtuber-stage/releases/latest) ([backup download](https://downloads.livliv.ai/stage/index.html)).
+- **Desktop app** (macOS, Windows): [download 1.0](https://github.com/livliv-dev/vtuber-stage/releases/latest) ([backup download](https://downloads.livliv.ai/stage/index.html)).
   On macOS, one line installs the stable version with no first-open prompt: `curl -fsSL https://livliv.ai/stage/install.sh | bash`
 - **Online (Web, limited features)**: [livliv.ai/stage](https://livliv.ai/stage)
 - **From source**: see [Develop](#develop)
