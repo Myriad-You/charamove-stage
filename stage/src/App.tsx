@@ -217,7 +217,8 @@ export default function App() {
   }
   // after the demo, the same characters with a model of one's own: they talk among themselves (和角色聊天, you only
   // watching), and the checklist says what is still needed
-  const ownModel = () => { playDemo(false); store.setTalk({ goal: 'chat', audience: 'me', you: 'none' }); ui.setPop('checklist') }
+  // after the demo, a model of one's own: its form at once, then the checklist, where the same characters start
+  const ownModel = () => { playDemo(false); store.setTalk({ goal: 'chat', audience: 'me', you: 'none' }); ui.openModels('chat', false, 'checklist') }
   // a phone: a character chosen closes the cast sheet (its card opens instead)
   const selectedId = store.selected()
   useEffect(() => { if (selectedId) ui.set({ castOpen: false }) }, [selectedId])

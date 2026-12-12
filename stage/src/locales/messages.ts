@@ -4508,7 +4508,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "图片设置": {"zh-Hans": "图片设置", "zh-Hant": "圖片設定", "en": "Image settings", "ja": "画像設定"},
   "展开{0}": {"zh-Hans": "展开{0}", "zh-Hant": "展開{0}", "en": "Expand {0}", "ja": "{0}を開く"},
   "收起{0}": {"zh-Hans": "收起{0}", "zh-Hant": "收合{0}", "en": "Collapse {0}", "ja": "{0}を閉じる"},
-  "阿里云百炼": {"zh-Hans": "阿里云百炼", "zh-Hant": "阿里雲百煉", "en": "Alibaba Cloud Bailian", "ja": "Alibaba Cloud Model Studio（百炼）"},
+  "阿里云百炼": {"zh-Hans": "阿里云百炼", "zh-Hant": "阿里雲百煉", "en": "Alibaba Cloud Bailian", "ja": "Alibaba Cloud Model Studio"},
   "按角色自动分配": {"zh-Hans": "按角色自动分配", "zh-Hant": "按角色自動分配", "en": "Assign per character", "ja": "キャラクターごとに自動設定"},
   "让角色第一次开口": {"zh-Hans": "让角色第一次开口", "zh-Hant": "讓角色第一次開口", "en": "Meet your first characters", "ja": "キャラクターに会ってみよう"},
   "角色声音、动作与字幕": {"zh-Hans": "角色声音、动作与字幕", "zh-Hant": "角色聲音、動作與字幕", "en": "Voices, motion and captions", "ja": "声・動き・字幕を体験"},
