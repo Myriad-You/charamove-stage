@@ -184,6 +184,22 @@ try {
     await page.keyboard.press('Escape')
     report.badImport = 'a file that is not a character is refused in the add card, in words; nothing placed or kept'
   }
+  // a character this browser can't keep (its storage full): placed all the same, and the editor says it won't be there
+  // after a reload
+  {
+    const characters = () => page.evaluate(() => window.__stage.store.get().items.filter((i) => i.kind === 'character').map((i) => i.id))
+    const kept = () => page.evaluate(async () => (await (await import('/src/vault.ts')).kept()).length)
+    const [placed, keptBefore] = [await characters(), await kept()]
+    await page.evaluate(() => { const put = window.__put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (...args) { const request = put.apply(this, args); this.transaction.abort(); return request } })
+    if (!(await page.locator('.popover.add').isVisible())) await page.locator('.rail button.tool', { hasText: '角色' }).click()
+    await page.locator('.popover.add input[type=file][accept=".livliv,.zip,.vrm"]').setInputFiles({ name: 'unkept.vrm', mimeType: 'application/octet-stream', buffer: Buffer.from(vrm) })
+    await page.locator('.toast', { hasText: '已放到舞台上，但没能存进这台电脑（空间不够或是无痕窗口），重新加载后会不见' }).waitFor()
+    await page.evaluate(() => { IDBObjectStore.prototype.put = window.__put })
+    const now = await characters(), added = now.filter((id) => !placed.includes(id))
+    assert.equal(added.length, 1, 'placed'); assert.equal(await kept(), keptBefore, 'not kept')
+    await page.evaluate((id) => window.__stage.store.remove(id), added[0])
+    report.unkept = 'an import the browser can\'t keep is placed, and the editor says it is gone after a reload'
+  }
   // a picture slot of PNG 立绘 takes PNG, WebP or GIF: a JPEG dropped on one is refused there and then, in words
   {
     if (!(await page.locator('.popover.add').isVisible())) await page.locator('.rail button.tool', { hasText: '角色' }).click()

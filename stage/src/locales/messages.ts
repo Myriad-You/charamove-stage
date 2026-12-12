@@ -4849,6 +4849,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "已导入角色卡「{0}」": {"zh-Hans": "已导入角色卡「{0}」", "zh-Hant": "已匯入角色卡「{0}」", "en": "Imported character card \"{0}\"", "ja": "キャラクターカード「{0}」を読み込みました"},
   "已打开项目「{0}」": {"zh-Hans": "已打开项目「{0}」", "zh-Hant": "已開啟專案「{0}」", "en": "Opened project \"{0}\"", "ja": "プロジェクト「{0}」を開きました"},
   "已添加角色「{0}」": {"zh-Hans": "已添加角色「{0}」", "zh-Hant": "已新增角色「{0}」", "en": "Added character \"{0}\"", "ja": "キャラクター「{0}」を追加しました"},
+  "已放到舞台上，但没能存进这台电脑（空间不够或是无痕窗口），重新加载后会不见": {"zh-Hans": "已放到舞台上，但没能存进这台电脑（空间不够或是无痕窗口），重新加载后会不见", "zh-Hant": "已放到舞台上，但沒能存進這台電腦（空間不夠或是無痕視窗），重新加載後會不見", "en": "It's on the stage now, but couldn't be saved on this computer (storage full or a private window). It will be gone after a reload", "ja": "ステージには置きましたが、このパソコンに保存できませんでした（容量不足かプライベートウィンドウ）。再読み込みすると消えます"},
   "已添加图片「{0}」": {"zh-Hans": "已添加图片「{0}」", "zh-Hant": "已新增圖片「{0}」", "en": "Added image \"{0}\"", "ja": "画像「{0}」を追加しました"},
   "不支持拖入这个文件类型": {"zh-Hans": "不支持拖入这个文件类型", "zh-Hant": "不支援拖入這個檔案類型", "en": "This file type cannot be dropped onto the stage", "ja": "このファイル形式はステージにドロップできません"},
   "也可将 .vrm、.livliv、角色卡或图片直接拖到舞台上": {"zh-Hans": "也可将 .vrm、.livliv、角色卡或图片直接拖到舞台上", "zh-Hant": "也可將 .vrm、.livliv、角色卡或圖片直接拖到舞台上", "en": "Tip: you can also drop .vrm, .livliv, character cards, or images directly onto the stage", "ja": ".vrm・.livliv・キャラクターカード・画像はステージへ直接ドロップできます"},
