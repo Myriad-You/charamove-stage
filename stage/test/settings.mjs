@@ -143,6 +143,8 @@ try {
   assert.equal(await page.locator('.app.panels-folded.tools-folded').count(), 1)
   await page.getByRole('button', { name: '设置', exact: true }).click()
   await settings.getByRole('button', { name: '通用', exact: true }).click()
+  // 关于 links the third-party notices the build writes (vite.config.ts, scripts/thirdParty.ts)
+  assert.equal(await settings.locator('.about-links a', { hasText: '第三方许可' }).getAttribute('href'), '/licenses/THIRD-PARTY-NOTICES.txt')
   const readPreferences = () => page.evaluate(async () => ({
     quality: (await import('/src/quality.ts')).getQuality(),
     locale: document.documentElement.lang,

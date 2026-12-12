@@ -4266,6 +4266,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "项目源码": {"zh-Hans": "项目源码", "zh-Hant": "原始碼", "en": "Source code", "ja": "ソースコード"},
   "代码采用 Apache 2.0 许可，精选角色另有自己的许可。": {"zh-Hans": "代码采用 Apache 2.0 许可，精选角色另有自己的许可。", "zh-Hant": "程式碼採用 Apache 2.0 授權，精選角色另有自己的授權。", "en": "The code is under the Apache 2.0 license. The featured characters have their own license.", "ja": "コードは Apache 2.0 ライセンスです。厳選キャラクターには別のライセンスがあります。"},
   "角色许可": {"zh-Hans": "角色许可", "zh-Hant": "角色授權", "en": "Character license", "ja": "キャラクターのライセンス"},
+  "第三方许可": {"zh-Hans": "第三方许可", "zh-Hant": "第三方授權", "en": "Third-party licenses", "ja": "サードパーティーのライセンス"},
   "左右转头": {"zh-Hans": "左右转头", "zh-Hant": "左右轉頭", "en": "Head turn", "ja": "顔の左右"},
   "上下点头": {"zh-Hans": "上下点头", "zh-Hant": "上下點頭", "en": "Head pitch", "ja": "顔の上下"},
   "左右歪头": {"zh-Hans": "左右歪头", "zh-Hant": "左右歪頭", "en": "Head tilt", "ja": "首の傾き"},
