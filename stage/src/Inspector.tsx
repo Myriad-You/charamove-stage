@@ -34,6 +34,7 @@ import { readReactionSettings, type ReactionFeeling } from './reactions'
 import { showCardPage, useCardPage } from './shell/cardPage'
 import { CardImport } from './CardImport'
 import { CARD_LIMITS } from './characterCard'
+import { SITE } from './host'
 
 const settingsLabel = (item?: Item) => tr(item ? ({ character: '角色设置', subtitle: '字幕设置', text: '文字设置', image: '图片设置' })[item.kind] : '舞台设置')
 
@@ -151,7 +152,7 @@ function VoiceSection({ c, patch, onVoice }: { c: CharacterItem; patch: (p: Part
   return (
     <Section title={tr("声音")}>
       <Seg value={route as 'livliv' | 'api' | 'system'} set={(source) => { if (source === 'api' && !api) onVoice(c.id); else patch({ voice: { ...v, source } }) }} options={[
-        ...(livlivOn ? [{ id: 'livliv' as const, label: 'livliv.ai' }] : []),
+        ...(livlivOn ? [{ id: 'livliv' as const, label: SITE.name }] : []),
         { id: 'api' as const, label: tr("自己的服务"), title: api ? `${tr(speechProviderOf(speech).label)} · ${speech.model}` : undefined },
         { id: 'system' as const, label: tr("系统朗读") },
       ]} />

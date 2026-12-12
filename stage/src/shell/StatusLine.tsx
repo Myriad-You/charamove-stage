@@ -13,6 +13,7 @@ import { startGoesOut } from './start'
 import { demoFor } from '../demo'
 import { readiness } from './checks'
 import { useChecks } from './useChecks'
+import { SITE } from '../host'
 
 function ChecklistTag({ goal, partner, onChecklist }: { goal: Goal; partner: boolean; onChecklist: () => void }) {
   const { ready, of } = readiness(useChecks(goal, partner))
@@ -25,7 +26,7 @@ export function StatusLine({ goal, partner, onModel, onVoice, onAudience, onChec
   const options = optionsOf(scene.talk, goal, partner)
   // the demo stays on after it has played (for 再看一次); with livliv.ai's text on, that is the model you have
   const livliv = useLivLiv()
-  const model = brain.kind === 'demo' ? (livliv.text ? 'livliv.ai' : tr('演示')) : !brainReady(brain) ? null : brain.kind === 'livliv' ? 'livliv.ai' : brain.model
+  const model = brain.kind === 'demo' ? (livliv.text ? SITE.name : tr('演示')) : !brainReady(brain) ? null : brain.kind === 'livliv' ? SITE.name : brain.model
   // the demo's lines come with their own recorded voices
   const silent = brain.kind === 'demo' ? [] : ai.filter((c) => !c.muted && voiceRoute(c, speech) === 'none')
   // a conversation with the demo on is the demo: it counts its own lines
