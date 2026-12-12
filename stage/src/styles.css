@@ -129,7 +129,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent-soft); outli
 /* ---------------------------------------------------------------- left: add */
 .rail { position: absolute; left: 12px; top: 64px; z-index: var(--z-panel); width: 196px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 6px;
   background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
-.rail .tool { flex-direction: column; gap: 2px; border: 0; border-radius: 10px; padding: 9px 2px; width: auto; font-size: 12px; line-height: 16px; color: var(--fg-2); background: none; }
+.rail .tool { flex-direction: column; gap: 2px; border: 0; border-radius: 10px; padding: 9px 0; width: auto; font-size: 12px; line-height: 16px; color: var(--fg-2); background: none; }
 .rail .tool:hover:not(:disabled) { color: var(--fg); }
 .rail .tool.on { background: var(--accent-soft); color: var(--accent); }
 
