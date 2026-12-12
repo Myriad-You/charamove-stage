@@ -10,6 +10,7 @@ import { playDemo } from './brain'
 import { conversation, talk, useConversation } from './conversation'
 import { Panel, PanelTab } from './Inspector'
 import { characters, hadSaved, participants, store, useScene, type Goal } from './scene'
+import { controlSettings } from './workflow'
 import { Stage, type Insets, type MenuAt, type Zoom } from './Stage'
 import { OutputPanel } from './OutputPanel'
 import { connectDesktop } from './desktop'
@@ -190,6 +191,13 @@ export default function App() {
       await template(next === 'perform' && withPartner ? 'cohost' : GOAL_TEMPLATE[next])
       // the stage is named by what it is for
       store.set({ name: tr(GOALS.find((g) => g.id === next)!.label) })
+    } else if (next === 'perform' && !cast.some((c) => c.lines === 'me') && (!withPartner || cast.length > 1)) {
+      // 我来演 on a stage of AI characters: you perform one of them (the one picked, else the first; its card shows
+      // it, where another can be chosen), rather than a partner's checklist with no one for you to perform. With a
+      // partner asked for and one character on the stage, that one is the partner, and yours is added
+      const mine = cast.find((c) => c.id === store.selected()) ?? cast[0]
+      store.patch(mine.id, controlSettings('me'))
+      store.select(mine.id)
     }
     store.setTalk({ goal: next, ...goalOptions(next, withPartner) })
     // on a phone the character sheet would cover the stage the list is about
