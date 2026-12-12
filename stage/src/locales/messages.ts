@@ -3278,7 +3278,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
     "en": "Quota exhausted or too many requests",
     "ja": "利用枠の上限、またはリクエスト数の制限に達しました"
   },
-  "这家服务的余额不足，充值后再试": {"zh-Hans": "这家服务的余额不足，充值后再试", "zh-Hant": "這家服務的餘額不足，儲值後再試", "en": "Out of credit at this service; top it up and try again", "ja": "このサービスの残高が足りません。チャージしてからもう一度お試しください"},
+  "这家服务的余额不足，充值后再试": {"zh-Hans": "这家服务的余额不足，充值后再试", "zh-Hant": "這家服務的餘額不足，儲值後再試", "en": "Your balance at this service has run out. Top it up and try again.", "ja": "このサービスの残高が足りません。チャージしてからもう一度お試しください"},
   "这家服务暂时出问题了，稍后再试": {
     "zh-Hans": "这家服务暂时出问题了，稍后再试",
     "zh-Hant": "這家服務暫時出問題了，稍後再試",
