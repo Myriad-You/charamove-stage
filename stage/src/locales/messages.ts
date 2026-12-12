@@ -4399,6 +4399,8 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "跟随部位": {"zh-Hans": "跟随部位", "zh-Hant": "跟隨部位", "en": "Attach to", "ja": "追従する部位"},
   "头部": {"zh-Hans": "头部", "zh-Hant": "頭部", "en": "Head", "ja": "頭"},
   "身体": {"zh-Hans": "身体", "zh-Hant": "身體", "en": "Body", "ja": "体"},
+  "头顶": {"zh-Hans": "头顶", "zh-Hant": "頭頂", "en": "Top of head", "ja": "頭の上"},
+  "眼睛": {"zh-Hans": "眼睛", "zh-Hant": "眼睛", "en": "Eyes", "ja": "目"},
   "拖动图片，调整相对位置": {"zh-Hans": "拖动图片，调整相对位置", "zh-Hant": "拖動圖片，調整相對位置", "en": "Drag the image to adjust its position", "ja": "画像をドラッグして位置を調整"},
   "道具旋转": {"zh-Hans": "道具旋转", "zh-Hant": "道具旋轉", "en": "Prop rotation", "ja": "小物の回転"},
   "旋转": {"zh-Hans": "旋转", "zh-Hant": "旋轉", "en": "Rotation", "ja": "回転"},
