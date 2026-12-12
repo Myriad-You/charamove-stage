@@ -480,6 +480,8 @@ button.wide { width: 100%; margin: 10px 0 4px; }
 /* the output window: nothing but the stage, on nothing */
 html.output, html.output body, .app.output { background: transparent; }
 html.output.clear .app.output { -webkit-app-region: drag; }
+/* a character's error (a GPU reset, too many characters) and its button stay in the editor, never on air */
+html.output .badge.err { display: none; }
 .output-wait { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 10px 16px; border-radius: 10px;
   background: rgb(255 255 255 / .9); color: var(--fg-2); font-size: 14px; }
 .num { font-variant-numeric: tabular-nums; }

@@ -188,7 +188,23 @@ try {
   const output = await popup; output.on('pageerror', (e) => errors.push('output: ' + e.message))
   await output.waitForSelector('canvas.character'); await output.waitForTimeout(1000)
   assert.equal(await output.locator('canvas.character').count(), 3); assert.equal(await output.locator('.topbar').count(), 0)
-  await output.screenshot({ path: join(artifacts, 'output-three-formats.png'), omitBackground: true }); await output.close()
+  await output.waitForFunction(() => [...window.__stage.actors.values()].every((a) => a.status === 'ready'))
+  await output.screenshot({ path: join(artifacts, 'output-three-formats.png'), omitBackground: true })
+  // noopener: the output has a renderer of its own, and its WebGL contexts don't take the editor's. Chromium keeps 16
+  // live per renderer: 13 more in the output fit beside its own two, but not beside the editor's two as well
+  assert.equal(await output.evaluate(() => window.opener), null)
+  report.ownRenderer = await output.evaluate(() => {
+    window.__contexts = Array.from({ length: 13 }, () => { const c = document.createElement('canvas'); c.width = c.height = 8; const gl = c.getContext('webgl'); gl.clear(gl.COLOR_BUFFER_BIT); return gl })
+    return window.__contexts.filter((gl) => gl.isContextLost()).length
+  })
+  await output.waitForTimeout(500)
+  report.ownRenderer = { outputLost: await output.evaluate(() => [...window.__stage.actors.values()].filter((a) => a.player.contextLost).length + window.__contexts.filter((gl) => gl.isContextLost()).length), editorLost: await page.evaluate(() => [...window.__stage.actors.values()].filter((a) => a.player.contextLost).length) }
+  assert.deepEqual(report.ownRenderer, { outputLost: 0, editorLost: 0 })
+  // a GPU reset in the output: its badge and button stay off air (the editor shows its own, above)
+  await output.evaluate(() => { const a = [...window.__stage.actors.values()].find((a) => a.format !== 'png'); a.player.onContextLost() })
+  await output.locator('.badge.err').waitFor({ state: 'attached' })
+  assert.equal(await output.locator('.badge.err').isVisible(), false)
+  await output.close()
   await page.evaluate(async () => { await window.__stage.rec.start({ mic: false, talk: false }) })
   await page.waitForTimeout(1200)
   await page.evaluate(async () => { const a = [...window.__stage.actors.values()].find((a) => a.item.lines === 'ai'); await a.speak('录制测试', 'happy', 'nod') })
