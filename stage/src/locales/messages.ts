@@ -3049,6 +3049,8 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
     "en": "Reload",
     "ja": "再読み込み"
   },
+  "出了点问题，页面停了下来": {"zh-Hans": "出了点问题，页面停了下来", "zh-Hant": "出了點問題，頁面停了下來", "en": "Something went wrong and the page stopped", "ja": "問題が起きて、ページが止まりました"},
+  "重新加载就能继续。": {"zh-Hans": "重新加载就能继续。", "zh-Hant": "重新加載就能繼續。", "en": "Reload to carry on.", "ja": "再読み込みすると続けられます。"},
   "字幕 · 所有人": {
     "zh-Hans": "字幕 · 所有人",
     "zh-Hant": "字幕 · 所有人",

@@ -954,6 +954,7 @@ button.account-cta:hover:not(:disabled) { background:#68549e;border-color:#68549
 .tab-gate .big { font-size: 18px; font-weight: 600; margin: 0; }
 .tab-gate .hint { margin: 0; text-wrap: balance; }
 .tab-gate .warn { color: #a05a00; }
+.tab-gate .crash-detail { margin: 0; max-width: 100%; max-height: 160px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; text-align: left; font-size: 12px; color: var(--fg-2); }
 @media (max-width: 700px) { .site-ways { grid-template-columns: 1fr; } }
 /* a character card imported as the persona (CardImport.tsx): what came over, what didn't */
 .card-import { margin: 0 0 12px; }
