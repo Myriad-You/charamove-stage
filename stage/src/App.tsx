@@ -20,6 +20,7 @@ import { buildTemplate, TEMPLATES, type TemplateId } from './templates'
 import { demoFor } from './demo'
 import { connectNetworkTracking } from './networkTracking'
 import { connectAudienceActions } from './audienceControl'
+import { connectThrows } from './throws'
 import { tr, useLocale } from './i18n'
 import { features } from './core/platform'
 import { linkedAs, linkedId, openLinked } from './entry'
@@ -140,6 +141,7 @@ export default function App() {
   const profilesKey = participants(scene).filter((character) => character.lines === 'ai' && !character.remote).map((character) => character.profileId ?? character.id).sort().join(',')
   useEffect(() => { const controller = new AbortController(); void talk.restore(controller.signal); return () => controller.abort() }, [profilesKey])
   useEffect(connectAudienceActions, [])
+  useEffect(connectThrows, [])
   useEffect(connectNetworkTracking, [])
   useEffect(() => holdKey(), [])  // push to talk: hold `
   useEffect(connectCharacterKeys, [])  // 1-9 0 Q W E R T B (characterKeys.ts)

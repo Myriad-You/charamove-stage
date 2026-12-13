@@ -1,5 +1,6 @@
 import { tr } from './i18n'
 import { AudienceActions } from './AudienceActions'
+import { AudienceThrows } from './AudienceThrows'
 import { useState } from 'react'
 import { features } from './core/platform'
 import { blockUser, connectTwitch, disconnect, simulate, useChat } from './danmaku'
@@ -22,6 +23,7 @@ export function AudiencePanel({ heading = true }: { heading?: boolean }) {
       ? tr("B站、YouTube 等其他平台可通过「设置 → 通用 → 控制接口」转发弹幕")
       : tr("网页版目前支持直连 Twitch；B站、YouTube 等平台弹幕转发请使用桌面版")}</p>
     <AudienceActions />
+    <AudienceThrows />
     <details className="test-chat" open={testOpen} onToggle={(e) => setTestOpen(e.currentTarget.open)}><summary>{tr("试发一条弹幕")}</summary><div className="row spaced">
       <input value={test} placeholder={tr("模拟一条弹幕")} aria-label={tr("模拟一条弹幕")} onChange={(e) => setTest(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) send() }} />
       <button disabled={!test.trim()} onClick={send}>{tr("发送")}</button>
