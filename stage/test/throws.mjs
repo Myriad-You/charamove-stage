@@ -105,7 +105,7 @@ try {
   // the output window draws the same flight
   output = await context.newPage(); output.on('pageerror', (e) => errors.push(e.message)); await output.goto(origin + '/?output=1')
   await output.waitForFunction(() => window.__stage.actors.size === 2 && [...window.__stage.actors.values()].every((a) => a.status === 'ready'), null, { timeout: testTimeout(60000) })
-  await obsHint.waitFor({ state: 'detached' })
+  await obsHint.waitFor({ state: 'detached' }); await panel.getByText('输出窗口已打开', { exact: true }).waitFor()
   await panel.getByRole('button', { name: '投喂一个', exact: true }).click()
   const [mine] = await throws()
   await output.waitForFunction(async (id) => (await import('/src/throws.ts')).inAir().some((e) => e.f.id === id), mine.id)

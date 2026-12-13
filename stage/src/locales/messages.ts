@@ -4913,7 +4913,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "每份投喂几个（一次最多 {0} 个）": {"zh-Hans": "每份投喂几个（一次最多 {0} 个）", "zh-Hant": "每份投餵幾個（一次最多 {0} 個）", "en": "Per gifted sub (at most {0} at once)", "ja": "1 つあたりの個数（一度に最大 {0} 個）"},
   "弹幕口令": {"zh-Hans": "弹幕口令", "zh-Hant": "彈幕口令", "en": "Chat command", "ja": "コメントのコマンド"},
   "口令": {"zh-Hans": "口令", "zh-Hant": "口令", "en": "Command", "ja": "コマンド"},
-  "砸中以后": {"zh-Hans": "砸中以后", "zh-Hant": "砸中以後", "en": "On hit", "ja": "当たったら"},
+  "收到以后": {"zh-Hans": "收到以后", "zh-Hant": "收到以後", "en": "When it arrives", "ja": "届いたら"},
   "不动": {"zh-Hans": "不动", "zh-Hant": "不動", "en": "No move", "ja": "動かない"},
   "不换表情": {"zh-Hans": "不换表情", "zh-Hant": "不換表情", "en": "Keep expression", "ja": "表情はそのまま"},
   "不刷屏": {"zh-Hans": "不刷屏", "zh-Hant": "不洗版", "en": "Limits", "ja": "連投対策"},

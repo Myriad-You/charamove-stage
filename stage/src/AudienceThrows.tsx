@@ -25,7 +25,7 @@ export function AudienceThrows() {
   const [output, setOutput] = useState(outputOpen())
   const [, redraw] = useState(0)
   useEffect(() => onActors(() => redraw((n) => n + 1)), [])
-  useEffect(() => { const timer = setInterval(() => setOutput(outputOpen()), 1500); return () => clearInterval(timer) }, [])
+  useEffect(() => { const timer = setInterval(() => setOutput(outputOpen()), 500); return () => clearInterval(timer) }, [])
   const cast = participants(scene).filter((c) => !c.remote)
   const target = cast.find((c) => c.id === s.character) ?? cast[0]
   const actor = target && actors.get(target.id)
@@ -56,7 +56,7 @@ export function AudienceThrows() {
       {!cast.length ? <p className="hint warn">{tr('先添加角色')}</p> : <>
         {live.paused && <p className="hint warn" role="status">{tr('已暂停：不再投喂，点「继续」再开始')}</p>}
         {chat.status !== 'on' && <p className="hint warn">{tr('先连接 Twitch：连上以后才收得到 Cheer 和订阅')}</p>}
-        {!output && <p className="hint warn">{tr('OBS 里还看不到：输出窗口没开')} <button className="link" onClick={() => openOutput(scene.width, scene.height, scene.background === 'transparent')}>{tr('打开输出窗口')}</button></p>}
+        {output ? <p className="hint ok" role="status">{tr('输出窗口已打开')}</p> : <p className="hint warn">{tr('OBS 里还看不到：输出窗口没开')} <button className="link" onClick={() => openOutput(scene.width, scene.height, scene.background === 'transparent')}>{tr('打开输出窗口')}</button></p>}
         <h4>{tr('什么时候投喂')}</h4>
         <div className={chat.status === 'on' ? 'when' : 'when muted'}>
           <div className="audience-rule">
@@ -92,7 +92,7 @@ export function AudienceThrows() {
           const on = s.props.includes(id)
           return <button key={id} className={on ? 'on' : ''} aria-pressed={on} disabled={on && s.props.length === 1} onClick={() => set({ props: on ? s.props.filter((p) => p !== id) : PROP_IDS.filter((p) => p === id || s.props.includes(p)) })}><img src={propUrl(id)} alt="" />{propName(id)}</button>
         })}</div></div>
-        <h4>{tr('砸中以后')}</h4>
+        <h4>{tr('收到以后')}</h4>
         <div className="pair">
           <label className="field"><span>{tr('动作')}</span><select value={s.action} onChange={(e) => set({ action: HIT_ACTIONS.find((a) => a === e.target.value) ?? s.action })}>{HIT_ACTIONS.map((a) => <option key={a} value={a}>{MOVES[a]()}</option>)}</select></label>
           <label className="field"><span>{tr('表情')}</span><select value={hitExpression(s.expression, expressions.map((e) => e.id)) ?? ''} disabled={!expressions.length} onChange={(e) => set({ expression: e.target.value || null })}>
