@@ -46,10 +46,15 @@ export function AudienceThrows() {
   }
   return <details className="audience-throws" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
     <summary><PartyPopper size={14} />{name}{s.on && live.paused && <span className="chip warn">{tr('已暂停')}</span>}</summary>
-    <label className="switch spaced"><span>{tr('启用{0}', name)}</span><input type="checkbox" checked={s.on} onChange={(e) => { set({ on: e.target.checked }); if (e.target.checked) resumeThrows() }} /><i /></label>
+    {/* stop is beside the switch, where a streamer looks first when something goes wrong on air */}
+    <div className="throw-switch">
+      <label className="switch"><span>{tr('启用{0}', name)}</span><input type="checkbox" checked={s.on} onChange={(e) => { set({ on: e.target.checked }); if (e.target.checked) resumeThrows() }} /><i /></label>
+      {s.on && cast.length > 0 && (live.paused ? <button onClick={resumeThrows}>{tr('继续')}</button> : <button onClick={stopThrows}>{tr('停下')}</button>)}
+    </div>
     <p className="hint">{tr('观众 Cheer、订阅或发口令时，小道具会飞向角色，角色会有反应')}</p>
     {s.on && <>
       {!cast.length ? <p className="hint warn">{tr('先添加角色')}</p> : <>
+        {live.paused && <p className="hint warn" role="status">{tr('已暂停：不再投喂，点「继续」再开始')}</p>}
         {chat.status !== 'on' && <p className="hint warn">{tr('先连接 Twitch：连上以后才收得到 Cheer 和订阅')}</p>}
         {!output && <p className="hint warn">{tr('OBS 里还看不到：输出窗口没开')} <button className="link" onClick={() => openOutput(scene.width, scene.height, scene.background === 'transparent')}>{tr('打开输出窗口')}</button></p>}
         <h4>{tr('什么时候投喂')}</h4>
@@ -78,10 +83,8 @@ export function AudienceThrows() {
             </div>
           </div>
         </div>
-        {live.paused && <p className="hint warn" role="status">{tr('已暂停：不再投喂，点「继续」再开始')}</p>}
         <div className="throw-buttons">
           <button disabled={live.paused} onClick={() => test({ kind: 'manual' }, 'manual')}>{tr('投喂一个')}</button>
-          {live.paused ? <button onClick={resumeThrows}>{tr('继续')}</button> : <button onClick={stopThrows}>{tr('停下')}</button>}
         </div>
         {noteFor('manual')}
         <label className="field spaced"><span>{tr('投喂谁')}</span><select value={target?.id} onChange={(e) => set({ character: e.target.value })}>{cast.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>

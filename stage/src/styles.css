@@ -870,6 +870,8 @@ button.account-cta:hover:not(:disabled) { background:#68549e;border-color:#68549
 .audience-throws .pair { display: flex; gap: 10px; }
 .audience-throws .pair .field { flex: 1; min-width: 0; margin: 10px 0 0; }
 .audience-throws .pair .field input, .audience-throws .pair .field select { width: 100%; min-width: 0; }
+.audience-throws .throw-switch { display: flex; align-items: center; gap: 10px; }
+.audience-throws .throw-switch .switch { flex: 1; }
 .audience-throws .throw-buttons { display: flex; gap: 8px; margin-top: 12px; }
 .audience-throws .throw-buttons button { flex: 1; }
 .audience-throws .copy-help { margin-top: 14px; font-size: 12px; }
