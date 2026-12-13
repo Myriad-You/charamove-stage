@@ -102,7 +102,8 @@
 .status-line .st-tag.live { border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
 .status-line .scope-tag.private b, .status-line .scope-tag.private { color: var(--fg); }
 .status-line .scope-tag.public { color: var(--accent); }
-.st-tag.solo-checks { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: var(--z-panel); }
+/* 准备清单 with no AI: in the line under the stage (SoloStatus), beside 画面实时更新, not over it */
+.st-tag.solo-checks { flex: none; }
 
 /* ---------------------------------------------------------------- the character card's pages */
 .panel .card-pages { margin: 4px 0 6px; }
