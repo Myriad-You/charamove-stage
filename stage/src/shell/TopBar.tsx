@@ -77,7 +77,7 @@ export function TopBar({ onTemplate, onGoal }: { onTemplate: (id: TemplateId) =>
           )}
         </div>
         <button className={pop === 'mixer' ? 'icon on' : 'icon'} title={tr('调音台')} onClick={() => toggle('mixer')}><Volume2 size={16} /></button>
-        <button className={`live-room-button${pop === (roomInOptions ? 'start-options' : 'live') ? ' on' : ''}`} title={tr('直播间')} onClick={openRoom}><MessagesSquare size={15} />{tr('直播间')}</button>
+        <button className={`live-room-button${pop === (roomInOptions ? 'start-options' : 'live') ? ' on' : ''}`} title={tr('弹幕')} onClick={openRoom}><MessagesSquare size={15} />{tr('直播间')}</button>
         <RecordButton on={pop === 'record'} toggle={() => toggle('record')} />
         <button className="primary output-button" title={tr("输出到 OBS")} onClick={() => toggle('output')}><MonitorPlay size={15} />{narrow ? 'OBS' : tr("输出到 OBS")}</button>
         <span className="sep" />

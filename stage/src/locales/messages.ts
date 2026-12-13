@@ -4887,4 +4887,5 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "和 {0} 聊点什么…": {"zh-Hans": "和 {0} 聊点什么…", "zh-Hant": "和 {0} 聊點什麼…", "en": "Say something to {0}…", "ja": "{0} に話しかける…"},
   "直接跟 {0} 说一句话…": {"zh-Hans": "直接跟 {0} 说一句话…", "zh-Hant": "直接跟 {0} 說一句話…", "en": "Say hello to {0}…", "ja": "{0} に一言送ってみる…"},
   "登录即可在手机和角色聊天": {"zh-Hans": "登录即可在手机和角色聊天", "zh-Hant": "登入即可在手機和角色聊天", "en": "Sign in to chat on your phone", "ja": "ログインしてスマホでチャットする"},
+  "弹幕": {"zh-Hans":"弹幕","zh-Hant":"彈幕","en":"Chat","ja":"コメント"}
 }
