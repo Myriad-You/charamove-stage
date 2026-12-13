@@ -10,8 +10,16 @@ const ART: Record<PropId, string> = {
   pillow: svg(`<path d="M14 22Q10 11 22 14Q50 22 78 14Q90 11 86 22Q79 50 86 78Q90 89 78 86Q50 79 22 86Q10 89 14 78Q21 50 14 22Z" fill="#fde6ec" stroke="${INK}" stroke-width="4"/>
     <path d="M27 31Q50 37 73 31" fill="none" stroke="#f2a9bd" stroke-width="4"/><path d="M31 70Q50 64 69 70" fill="none" stroke="#f2a9bd" stroke-width="3" opacity=".7"/>
     <ellipse cx="34" cy="44" rx="7" ry="4" fill="#fff" opacity=".8" transform="rotate(-20 34 44)"/>`),
-  paper: svg(`<path d="M50 10L66 16L82 14L88 32L92 50L84 66L86 82L68 86L52 92L34 86L18 84L14 66L8 48L16 32L18 16L36 16Z" fill="#f7f4ed" stroke="#57514c" stroke-width="4"/>
-    <path d="M36 16L44 38L30 52L42 70L34 86M66 16L58 36L72 50L60 66L68 86M44 38L58 36M30 52L14 66M72 50L92 50M42 70L60 66" fill="none" stroke="#bdb5a8" stroke-width="2.5"/>`),
+  // crumpled notebook paper: ruled lines and a margin, bent by the crumple, so it reads as paper, not a stone
+  paper: svg(`<defs><clipPath id="p"><path d="M50 11Q62 9 70 16Q82 18 86 30Q93 40 89 52Q92 66 83 74Q78 87 64 87Q54 93 43 88Q28 90 20 79Q9 70 13 56Q7 43 15 33Q17 19 31 16Q39 9 50 11Z"/></clipPath></defs>
+    <path d="M50 11Q62 9 70 16Q82 18 86 30Q93 40 89 52Q92 66 83 74Q78 87 64 87Q54 93 43 88Q28 90 20 79Q9 70 13 56Q7 43 15 33Q17 19 31 16Q39 9 50 11Z" fill="#fffdf6"/>
+    <g clip-path="url(#p)" fill="none" stroke-width="2.5">
+      <path d="M6 30Q28 25 50 31T94 28M6 46Q28 41 50 47T94 44M6 62Q28 57 50 63T94 60M6 78Q28 73 50 79T94 76" stroke="#8fb8f2"/>
+      <path d="M30 6Q26 28 32 48T28 94" stroke="#f29a9a"/>
+      <path d="M40 20L48 39L37 55M63 22L56 41L69 57M48 39L56 41M37 55L52 69L67 71M52 69L47 86" stroke="#d6cdbd" stroke-width="2"/>
+    </g>
+    <path d="M50 11Q62 9 70 16Q82 18 86 30Q93 40 89 52Q92 66 83 74Q78 87 64 87Q54 93 43 88Q28 90 20 79Q9 70 13 56Q7 43 15 33Q17 19 31 16Q39 9 50 11Z" fill="none" stroke="${INK}" stroke-width="4"/>
+    <ellipse cx="35" cy="28" rx="8" ry="4.5" fill="#fff" opacity=".85" transform="rotate(-25 35 28)"/>`),
   ball: svg(`<defs><clipPath id="c"><circle cx="50" cy="50" r="38"/></clipPath></defs>
     <circle cx="50" cy="50" r="40" fill="#ffa64d"/>
     <g clip-path="url(#c)" fill="none" stroke-width="8"><path d="M8 40Q50 60 92 40" stroke="#fff3e0"/><path d="M10 68Q50 86 90 68" stroke="#5b8def"/></g>
