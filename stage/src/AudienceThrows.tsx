@@ -47,7 +47,7 @@ export function AudienceThrows() {
   return <details className="audience-throws" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
     <summary><PartyPopper size={14} />{name}{s.on && live.paused && <span className="chip warn">{tr('已暂停')}</span>}</summary>
     <label className="switch spaced"><span>{tr('启用{0}', name)}</span><input type="checkbox" checked={s.on} onChange={(e) => { set({ on: e.target.checked }); if (e.target.checked) resumeThrows() }} /><i /></label>
-    <p className="hint">{tr('观众 Cheer、订阅或发口令时，会有小道具飞向角色，砸中会有反应')}</p>
+    <p className="hint">{tr('观众 Cheer、订阅或发口令时，小道具会飞向角色，角色会有反应')}</p>
     {s.on && <>
       {!cast.length ? <p className="hint warn">{tr('先添加角色')}</p> : <>
         {chat.status !== 'on' && <p className="hint warn">{tr('先连接 Twitch：连上以后才收得到 Cheer 和订阅')}</p>}

@@ -4891,7 +4891,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   // 观众投喂, audience feeding (throws.ts, AudienceThrows.tsx): the feature's name is the first; the rest say 投喂 in their own words
   "观众投喂": {"zh-Hans": "观众投喂", "zh-Hant": "觀眾投餵", "en": "Audience feeding", "ja": "視聴者からの差し入れ"},
   "启用{0}": {"zh-Hans": "启用{0}", "zh-Hant": "啟用{0}", "en": "Turn on {0}", "ja": "{0}をオンにする"},
-  "观众 Cheer、订阅或发口令时，会有小道具飞向角色，砸中会有反应": {"zh-Hans": "观众 Cheer、订阅或发口令时，会有小道具飞向角色，砸中会有反应", "zh-Hant": "觀眾 Cheer、訂閱或發口令時，會有小道具飛向角色，砸中會有反應", "en": "When viewers cheer, subscribe or type a command, a small prop flies at your character, who reacts when hit", "ja": "視聴者の Cheer・サブスク・コマンドで、キャラクターに小さなアイテムが飛んでいき、当たるとリアクションします"},
+  "观众 Cheer、订阅或发口令时，小道具会飞向角色，角色会有反应": {"zh-Hans": "观众 Cheer、订阅或发口令时，小道具会飞向角色，角色会有反应", "zh-Hant": "觀眾 Cheer、訂閱或發口令時，小道具會飛向角色，角色會有反應", "en": "When viewers cheer, subscribe or type a command, small props fly to your character, who reacts", "ja": "視聴者の Cheer・サブスク・コマンドで、小さなアイテムがキャラクターに飛んでいき、キャラクターが反応します"},
   "先添加角色": {"zh-Hans": "先添加角色", "zh-Hant": "先新增角色", "en": "Add a character first", "ja": "先にキャラクターを追加してください"},
   "已暂停：不再投喂，点「继续」再开始": {"zh-Hans": "已暂停：不再投喂，点「继续」再开始", "zh-Hant": "已暫停：不再投餵，點「繼續」再開始", "en": "Paused: nothing is sent until you click Resume", "ja": "一時停止中：「再開」を押すまで送りません"},
   "先连接 Twitch：连上以后才收得到 Cheer 和订阅": {"zh-Hans": "先连接 Twitch：连上以后才收得到 Cheer 和订阅", "zh-Hant": "先連接 Twitch：連上以後才收得到 Cheer 和訂閱", "en": "Connect Twitch first: Cheers and subs arrive once connected", "ja": "先に Twitch に接続してください：接続すると Cheer やサブスクを受け取れます"},
