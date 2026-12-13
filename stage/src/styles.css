@@ -563,7 +563,8 @@ button.link.get { padding: 0; font-size: 12px; }
 .solo-status>span:first-child { display:flex;align-items:center;gap:7px;white-space:nowrap;color:var(--fg) }
 .live-dot { width:6px;height:6px;border-radius:50%;background:#639873 }
 .solo-mode .cast { bottom:84px }
-.live-settings { width:420px;right:328px;bottom:136px;max-height:calc(100vh - 208px);overflow:auto }
+/* 直播间 drops from the top bar at the right, over the side panel, not over the characters (the desktop's does the same) */
+.live-settings { width:420px;right:14px;top:62px;bottom:auto;max-height:calc(100vh - 208px);overflow:auto }
 .live-settings .section { padding:16px 18px }
 .popover.desktop-live-settings { top: 62px; right: 14px; bottom: auto; width: min(430px, calc(100vw - 28px)); max-height: calc(100dvh - 164px); }
 .desktop-live-settings .hint, .desktop-live-settings .field > span { overflow-wrap: anywhere; text-wrap: balance; }
@@ -607,7 +608,6 @@ button.link.get { padding: 0; font-size: 12px; }
   .seg.mode button { padding: 5px 8px; }
   .topbar .left { gap: 6px; }
   .solo-status { left: 232px; right: 316px; gap: 9px; }
-  .live-settings { right: 318px; }
   .console { left: 232px; right: 324px; }
   .talkbar .topic-zone { display: none; }
   .talkbar .model-btn { flex:none;max-width:40px;padding:5px 8px;gap:0 }
