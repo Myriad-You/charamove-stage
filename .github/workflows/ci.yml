@@ -49,7 +49,8 @@ jobs:
   stage-browser:
     name: stage browser (${{ matrix.group }}${{ matrix.round > 1 && format(', round {0}', matrix.round) || '' }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    # the live group takes about 26 minutes; room for a suite or two run once more
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
