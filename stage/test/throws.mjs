@@ -161,13 +161,22 @@ try {
     const scene = { ...emptyScene(), width: 320, height: 180, background: '#ffffff', items: [] }
     const f = aim(() => .5, 'v', 'star', [160, 60], 48, 320, 180)
     const take = { t0: 0, cuts: [], seconds: 1, tracks: new Map(), scenes: [{ t: 0, scene }], convs: [{ t: 0, lines: [], speaking: null }], clips: [], throws: [{ t: .1, f }, { t: .6, f: null }], mic: null, remote: [] }
-    const made = await renderTake(take, 'throws', () => {}, new AbortController().signal), reader = await (await import('/test/media.ts')).videoFrames(made.file)
-    const out = document.createElement('canvas'); out.width = 320; out.height = 180; const g = out.getContext('2d')
-    const yellow = async (at) => { g.drawImage(await reader.frame(at), 0, 0); const p = g.getImageData(0, 0, 320, 180).data; let n = 0; for (let i = 0; i < p.length; i += 4) if (p[i] > 200 && p[i + 1] > 160 && p[i + 2] < 120) n++; return n }
-    const counts = { before: await yellow(.05), flying: await yellow(.1 + f.fly / 2000), cleared: await yellow(.75) }
-    reader.close(); return counts
+    const made = await renderTake(take, 'throws', () => {}, new AbortController().signal), { everyFrame } = await import('/test/media.ts')
+    const out = document.createElement('canvas'); out.width = 320; out.height = 180; const g = out.getContext('2d', { willReadFrequently: true })
+    // each frame's yellow pixels, the frames read front to back as a player shows them
+    const frames = []
+    for await (const { t, canvas } of everyFrame(made.file)) {
+      g.clearRect(0, 0, 320, 180); g.drawImage(canvas, 0, 0); const p = g.getImageData(0, 0, 320, 180).data; let n = 0
+      for (let i = 0; i < p.length; i += 4) if (p[i] > 200 && p[i + 1] > 160 && p[i + 2] < 120) n++
+      frames.push([+t.toFixed(3), n])
+    }
+    const most = (from, to) => Math.max(0, ...frames.filter(([t]) => t >= from - 1e-3 && t < to - 1e-3).map(([, n]) => n))
+    return { frames: frames.length, before: most(0, .1), flying: most(.1, .6), cleared: most(.6, 2), yellow: frames, video: [...new Uint8Array(await made.file.arrayBuffer())] }
   })
-  assert.equal(report.video.before, 0); assert.ok(report.video.flying > 150, `a star in the video: ${report.video.flying}`); assert.equal(report.video.cleared, 0)
+  await writeFile(join(artifacts, 'throws.mp4'), new Uint8Array(report.video.video)); delete report.video.video
+  assert.equal(report.video.frames, 30, 'a frame for each thirtieth of the second')
+  assert.equal(report.video.before, 0); assert.ok(report.video.flying > 150, `a star in the video: ${report.video.flying}`); assert.equal(report.video.cleared, 0, `no star after the stop: ${JSON.stringify(report.video.yellow)}`)
+  delete report.video.yellow
   assert.deepEqual(errors, []); report.errors = errors; await writeFile(join(artifacts, 'results.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify(report, null, 2))
 } catch (error) { await page?.screenshot({ path: join(artifacts, 'failure.png') }).catch(() => {}); await writeFile(join(artifacts, 'failure.json'), JSON.stringify({ ...report, errors, error: error.stack }, null, 2)); console.error(error); console.error('artifacts', artifacts); process.exitCode = 1 }
 finally { await browser?.close(); server?.kill('SIGTERM') }

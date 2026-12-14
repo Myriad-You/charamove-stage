@@ -206,14 +206,21 @@ try {
   const out = (await send('Target.attachToTarget', { targetId: outId, flatten: true })).sessionId
   await until(out, "!!document.querySelector('canvas.character')")
   await evaluate(out, "(() => { window.got = 0; new BroadcastChannel('livliv-stage').onmessage = (e) => { if (e.data.t === 'pose') window.got++ } })()")
-  const count = async (label, ms) => { await evaluate(out, 'window.got = 0'); await sleep(ms); const poses = await evaluate(out, 'window.got'), editor = await evaluate(ed, 'document.visibilityState'); return { label, editor, poses, perSecond: +(poses / ms * 1000).toFixed(1) } }
+  // how many poses reach the output in `ms`, or (need) how long `need` of them take, at most `ms`: a runner that draws
+  // in software sends fewer a second, so a hidden editor is asked for its ten poses, not for a rate
+  const count = async (label, ms, need = Infinity) => {
+    await evaluate(out, 'window.got = 0'); const t = Date.now(); let poses = 0
+    while (Date.now() - t < ms && poses < need) { await sleep(250); poses = await evaluate(out, 'window.got') }
+    const took = Date.now() - t, editor = await evaluate(ed, 'document.visibilityState')
+    return { label, editor, poses, perSecond: +(poses / took * 1000).toFixed(1) }
+  }
   const hidden = [await count('editor in sight', testTimeout(3000))]
   const { targetId: tab } = await send('Target.createTarget', { url: 'about:blank', newWindow: false }); await send('Target.activateTarget', { targetId: tab }); await sleep(500)
-  hidden.push(await count('another tab in front', testTimeout(4000)))
+  hidden.push(await count('another tab in front', testTimeout(8000), 10))
   await send('Target.activateTarget', { targetId: editorId }); await sleep(500)
   const { windowId } = await send('Browser.getWindowForTarget', { targetId: editorId })
   await send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'minimized' } }); await sleep(500)
-  hidden.push(await count('editor window minimised', testTimeout(4000)))
+  hidden.push(await count('editor window minimised', testTimeout(8000), 10))
   await send('Browser.setWindowBounds', { windowId, bounds: { windowState: 'normal' } })
   ws.close()
   report.hiddenEditor = hidden; console.log(JSON.stringify(hidden))
