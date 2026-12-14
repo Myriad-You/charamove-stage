@@ -1,5 +1,6 @@
 import { tr } from './i18n'
 import { AudienceActions } from './AudienceActions'
+import { AudienceThrows } from './AudienceThrows'
 import { useState } from 'react'
 import { blockUser, connectTwitch, disconnect, simulate, useChat } from './danmaku'
 
@@ -19,6 +20,7 @@ export function AudiencePanel({ heading = true }: { heading?: boolean }) {
     {chat.status === 'error' && <p className="hint error">{tr(chat.error ?? '')}</p>}
     <p className="hint">{tr("目前只支持 Twitch，B站、YouTube 还不支持")}</p>
     <AudienceActions />
+    <AudienceThrows />
     <details className="test-chat" open={testOpen} onToggle={(e) => setTestOpen(e.currentTarget.open)}><summary>{tr("试发一条弹幕")}</summary><div className="row spaced">
       <input value={test} placeholder={tr("模拟一条弹幕")} aria-label={tr("模拟一条弹幕")} onChange={(e) => setTest(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) send() }} />
       <button disabled={!test.trim()} onClick={send}>{tr("发送")}</button>
