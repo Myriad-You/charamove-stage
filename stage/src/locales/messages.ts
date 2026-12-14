@@ -4867,8 +4867,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "没有找到匹配的角色": {"zh-Hans": "没有找到匹配的角色", "zh-Hant": "沒有找到符合的角色", "en": "No matching characters", "ja": "一致するキャラクターが見つかりません"},
   "查看全部": {"zh-Hans": "查看全部", "zh-Hant": "查看全部", "en": "Show all", "ja": "すべて表示"},
   "切换为「AI 来演」": {"zh-Hans": "切换为「AI 来演」", "zh-Hant": "切換為「AI 來演」", "en": "Switch to \"AI performs\"", "ja": "「AI が演じる」に切り替え"},
-  "B站、YouTube 等其他平台可通过「设置 → 通用 → 控制接口」转发弹幕": {"zh-Hans": "B站、YouTube 等其他平台可通过「设置 → 通用 → 控制接口」转发弹幕", "zh-Hant": "B站、YouTube 等其他平台可透過「設定 → 一般 → 外部控制 API」轉發彈幕", "en": "For YouTube, Bilibili, or other platforms, forward chat via Settings → General → External control API", "ja": "YouTube・Bilibili などのコメントは「設定 → 一般 → 外部制御API」から連携できます"},
-  "网页版目前支持直连 Twitch；B站、YouTube 等平台弹幕转发请使用桌面版": {"zh-Hans": "网页版目前支持直连 Twitch；B站、YouTube 等平台弹幕转发请使用桌面版", "zh-Hant": "網頁版目前支援直連 Twitch；B站、YouTube 等平台彈幕轉發請使用桌面版", "en": "The web version connects directly to Twitch; for YouTube, Bilibili, or other chat bridges, use the desktop app", "ja": "ウェブ版は Twitch に直接接続できます。YouTube・Bilibili などのコメント連携にはデスクトップ版をご利用ください"},
+  "目前只支持 Twitch，B站、YouTube 还不支持": {"zh-Hans":"目前只支持 Twitch，B站、YouTube 还不支持","zh-Hant":"目前只支援 Twitch，B站、YouTube 還不支援","en":"Twitch only for now: Bilibili and YouTube aren't supported yet","ja":"現在は Twitch のみ対応です（ビリビリ・YouTube は未対応）"},
   "有未保存的更改": {"zh-Hans": "有未保存的更改", "zh-Hant": "有未儲存的變更", "en": "Unsaved changes", "ja": "未保存の変更"},
   "流式逐句回复、工具读取记忆": {"zh-Hans": "流式逐句回复、工具读取记忆", "zh-Hant": "串流逐句回覆、工具讀取記憶", "en": "Streams sentence by sentence with memory tools", "ja": "文ごとのストリーミングと記憶ツールに対応"},
   "当前有 {0} 个 AI 角色：使用标准对话引擎": {"zh-Hans": "当前有 {0} 个 AI 角色：使用标准对话引擎", "zh-Hant": "目前有 {0} 個 AI 角色：使用標準對話引擎", "en": "{0} AI characters on stage: using the standard dialogue engine", "ja": "AI キャラクターが {0} 人のため標準エンジンを使用"},
@@ -4888,4 +4887,5 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "和 {0} 聊点什么…": {"zh-Hans": "和 {0} 聊点什么…", "zh-Hant": "和 {0} 聊點什麼…", "en": "Say something to {0}…", "ja": "{0} に話しかける…"},
   "直接跟 {0} 说一句话…": {"zh-Hans": "直接跟 {0} 说一句话…", "zh-Hant": "直接跟 {0} 說一句話…", "en": "Say hello to {0}…", "ja": "{0} に一言送ってみる…"},
   "登录即可在手机和角色聊天": {"zh-Hans": "登录即可在手机和角色聊天", "zh-Hant": "登入即可在手機和角色聊天", "en": "Sign in to chat on your phone", "ja": "ログインしてスマホでチャットする"},
+  "弹幕": {"zh-Hans":"弹幕","zh-Hant":"彈幕","en":"Chat","ja":"コメント"}
 }
