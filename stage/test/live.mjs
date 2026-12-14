@@ -128,9 +128,9 @@ try {
   // auto-away: once a face was seen, none for the set time dozes off, and a face back wakes it. The fake camera never
   // shows one; the built-in face replay loses its face for a moment in its loop
   await page.evaluate((id) => window.__stage.store.patch(id, { driver: 'replay', autoAway: 1 }), sena.id)
-  await page.waitForFunction((id) => window.__stage.actors.get(id).away, sena.id, { timeout: 40000 })
+  await page.waitForFunction((id) => window.__stage.actors.get(id).away, sena.id, { timeout: testTimeout(40000) })
   await page.locator('.solo-status', { hasText: '暂离中，按 B 回来' }).waitFor()
-  await page.waitForFunction((id) => !window.__stage.actors.get(id).away, sena.id, { timeout: 40000 })
+  await page.waitForFunction((id) => !window.__stage.actors.get(id).away, sena.id, { timeout: testTimeout(40000) })
   await page.evaluate((id) => window.__stage.store.patch(id, { driver: 'face', autoAway: 60 }), sena.id)
   await live(sena.id)
   report.autoAway = 'no face for autoAway seconds dozes off; a face back for a second wakes it'
