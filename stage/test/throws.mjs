@@ -16,7 +16,7 @@ const ROOM = 'room-id=1001'
 try {
   const port = await freePort(); server = await startVite({ port })
   browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] })
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } }); context.setDefaultTimeout(testTimeout(30000))
   await context.addInitScript(() => { localStorage.setItem('livliv-stage:coached', '1'); if (!localStorage.getItem('livliv-stage:locale')) localStorage.setItem('livliv-stage:locale', 'zh-Hans') })
   await context.route('**/*', (route) => ['127.0.0.1', 'localhost'].includes(new URL(route.request().url()).hostname) || /^(blob|data):/.test(route.request().url()) ? route.continue() : route.abort())
   await context.routeWebSocket(/irc-ws\.chat\.twitch\.tv/, (ws) => {
@@ -158,7 +158,10 @@ try {
   assert.deepEqual(report.recorded, ['flight'])
   report.video = await page.evaluate(async () => {
     const { renderTake } = await import('/src/render.ts'), { emptyScene } = await import('/src/scene.ts'), { aim } = await import('/src/throwPlan.ts')
-    const scene = { ...emptyScene(), width: 320, height: 180, background: '#ffffff', items: [] }
+    // a caption in the corner, as a stage has something on it: on the Linux runner's software canvas a frame of
+    // nothing but the background color reached the encoder as one of the five before it (CI 12-14, all 30 frames
+    // read back: from the stop on, 0.433–0.567 s over and over), a Chromium edge no stage meets and Macs never show
+    const scene = { ...emptyScene(), width: 320, height: 180, background: '#ffffff', items: [{ id: 'caption', kind: 'text', text: 'Throws', size: 20, color: '#1f2a44', bg: 'transparent', x: 8, y: 140, w: 120, h: 32 }] }
     const f = aim(() => .5, 'v', 'star', [160, 60], 48, 320, 180)
     const take = { t0: 0, cuts: [], seconds: 1, tracks: new Map(), scenes: [{ t: 0, scene }], convs: [{ t: 0, lines: [], speaking: null }], clips: [], throws: [{ t: .1, f }, { t: .6, f: null }], mic: null, remote: [] }
     const made = await renderTake(take, 'throws', () => {}, new AbortController().signal), { everyFrame } = await import('/test/media.ts')

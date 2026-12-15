@@ -26,7 +26,7 @@ try {
   const port = await freePort(); server = await startVite({ port, env: { VITE_STAGE_HOST: 'livliv' } })
   const origin = 'http://127.0.0.1:' + port
   browser = await chromium.launch({ args: FLAGS })
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['camera', 'microphone'] })
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['camera', 'microphone'] }); context.setDefaultTimeout(testTimeout(30000))
   // not in the output window's first, blank document: opened with noopener, it has no origin and no storage
   await context.addInitScript(() => { if (location.protocol === 'about:') return; if (!localStorage.getItem('livliv-stage:locale')) localStorage.setItem('livliv-stage:locale', 'zh-Hans'); localStorage.setItem('livliv-stage:coached', '1') })
   await context.route('**/*', async (route) => {
