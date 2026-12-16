@@ -13,46 +13,97 @@
 
 <p align="center">
   <a href="https://livliv.ai/stage"><img src="media/button-try-en.svg" alt="Try it in your browser — no key" height="44"></a>
-  <a href="https://github.com/livliv-dev/vtuber-stage/releases/latest"><img src="media/button-download-en.svg" alt="Download for macOS / Windows" height="44"></a>
+  <a href="https://github.com/livliv-dev/stage/releases/latest"><img src="media/button-download-en.svg" alt="Download for macOS / Windows" height="44"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/livliv-dev/stage/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/livliv-dev/stage?label=release&color=2f6fec"></a>
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-2f6fec"></a>
+  <img alt="macOS, Windows and the web" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Web-555">
+  <a href="https://discord.gg/ac5qF36T2H"><img alt="Discord" src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white"></a>
 </p>
 
 <p align="center"><b>English</b> · <a href="README.zh-CN.md">中文</a> · <a href="README.ja.md">日本語</a></p>
 
 <p align="center"><img src="media/demo.gif" alt="Ruri, Nana and Konatsu talking on one stage, with a speech bubble" width="720"></p>
 
-## New in 1.0
+## What are we making today?
 
-Stage is reorganised around what you came to do. [Download 1.0](https://github.com/livliv-dev/vtuber-stage/releases/latest).
+Stage 1.0 starts from what you came to do. Pick a goal: its checklist shows only what it still needs, each item with a
+**Test** button, and one button starts it.
 
-- **Start with a goal**: **I perform**, **AI goes live**, **Chat with a character** or **Make a video**. Each shows only what it needs, and one button starts it
-- **Free voices on your computer** with [Voicebox](https://voicebox.sh) (desktop app)
-- **Import character cards** from SillyTavern and AIRI
+| Goal | What happens |
+|---|---|
+| **I perform** | You play a character with your face and voice, with an AI partner if you like |
+| **AI goes live** | Your AI character streams on its own and answers your Twitch chat |
+| **Chat with a character** | Type or speak, and a character answers |
+| **Make a video** | A few characters talk while Stage records it |
 
-## Also in Stage
+Not sure yet? **Watch a demo first**: free, with nothing to set up.
 
-- Up to 30 characters on one stage (15 in a browser): LivLiv, VRM and PNGTuber, with 24 featured characters
-- Characters talk to each other and to your Twitch chat, with memory ([Project AIRI](https://github.com/moeru-ai/airi)) and realtime calls
-- Face tracking, OBS output, recording, games and the Neuro SDK
+<p align="center"><img src="media/start-en.jpg" alt="Stage 1.0's start page: I perform, AI goes live, Chat with a character, Make a video, and a demo" width="720"></p>
 
-The AI runs on your own model key (OpenAI, Qwen, DeepSeek and more), a [local model](#local-models-no-key) with no key, or your livliv.ai account.
+## A closer look
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="media/talk.jpg" alt="Ruri, Nana and Konatsu on stage, two of them speaking in bubbles">
+      <p><b>They talk to each other</b><br>Each has a persona and memories, looks at whoever it's talking to, and you can jump in any time.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="media/crowd.jpg" alt="Fifteen characters on one stage, one of them speaking">
+      <p><b>Up to 30 on one stage</b><br>15 in the browser. <b>Arrange characters</b> lines them up in one click, in any canvas shape.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="media/characters.jpg" alt="Add a character: import buttons and the featured characters">
+      <p><b>Bring your own</b><br>24 featured characters, or your own VRM, PNGTuber or <code>.livliv</code>. SillyTavern and AIRI character cards become personas. Drop any of them onto the stage.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="media/record-916.jpg" alt="A 9:16 stage of three with the Record panel open: 1080 × 1920, 30 fps, MP4">
+      <p><b>Record 16:9 or 9:16</b><br>An MP4 straight from the stage, or the stage alone in OBS, background and all or just the characters.</p>
+    </td>
+  </tr>
+</table>
+
+## Everything in it
+
+- **Any AI.** Your own key (OpenAI, Alibaba Cloud Bailian, DeepSeek, Kimi, Zhipu, SiliconFlow, OpenRouter or any
+  OpenAI-compatible service), a [local model](#local-models-no-key) with no key, or your livliv.ai account.
+  [Project AIRI](https://github.com/moeru-ai/airi) gives a one-on-one chat its memory.
+- **Voices.** OpenAI, Alibaba Cloud Bailian, SiliconFlow, Aniwaffle, Kokoro, or [Voicebox](https://voicebox.sh) for free voices on your
+  computer (desktop app). Push to talk, and realtime voice calls.
+- **Live.** Twitch chat, OBS output, face tracking with your camera, a gamepad, games and the Neuro SDK, and a friend on
+  stage with you. **AI goes live** rides out network blips and busy services.
+- **Make.** 16:9, 9:16, 1:1 and 4:3; speech bubbles and captions, text and images; templates; projects you save and open
+  again.
+- **In four languages:** English, 简体中文, 繁體中文 and 日本語.
 
 Questions, and how Stage differs from other AI VTuber projects: [FAQ](docs/faq.md).
 
-## Try it
+## Download
 
-- **Desktop app** (macOS, Windows): [download 1.0](https://github.com/livliv-dev/vtuber-stage/releases/latest) ([backup download](https://downloads.livliv.ai/stage/index.html))
-- **Online (Web, limited features)**: [livliv.ai/stage](https://livliv.ai/stage)
-- **From source**: see [Develop](#develop)
+| | |
+|---|---|
+| **macOS** · Apple silicon and Intel | [Download 1.0](https://github.com/livliv-dev/stage/releases/latest), or in Terminal: `curl -fsSL https://livliv.ai/stage/install.sh \| bash` |
+| **Windows** · x64 | [Download 1.0](https://github.com/livliv-dev/stage/releases/latest) |
+| **Web** · nothing to install, fewer features | [livliv.ai/stage](https://livliv.ai/stage) |
 
-The desktop app isn't signed yet, so the first time you open it:
+Also: a [backup download](https://downloads.livliv.ai/stage/index.html), and [running it from source](#develop).
+
+<details>
+<summary><b>Opening it the first time</b> (the desktop app isn't signed yet)</summary>
 
 - **macOS**: right-click the app and choose **Open**. On macOS 15 or later, try to open it once, then go to
-  **System Settings → Privacy & Security** and click **Open Anyway**. Or install it with one line, which skips this step:
-  `curl -fsSL https://livliv.ai/stage/install.sh | bash`
+  **System Settings → Privacy & Security** and click **Open Anyway**. The one-line install above skips this step.
 - **Windows**: if the browser holds the download back, choose **Keep**. When SmartScreen says "Windows protected your
   PC", click **More info → Run anyway**. If Smart App Control blocks it with no such button, use
   [livliv.ai/stage](https://livliv.ai/stage), or turn Smart App Control off in
   **Windows Security → App & browser control → Smart App Control settings**.
+
+</details>
 
 ## First steps
 
@@ -68,13 +119,6 @@ In the desktop app, a model on your own computer works with no key. Install [Oll
 [LM Studio](https://lmstudio.ai) works too: start its local server, choose **Other**, and enter `http://localhost:1234/v1`
 and the model's name. Add [Voicebox](https://voicebox.sh) for the voices, and nothing in the conversation leaves your
 computer. More, with Kokoro voices and the browser: [docs/local-models.md](docs/local-models.md).
-
-<p align="center"><img src="media/editor.jpg" alt="Stage 1.0: Sena, Nana and Kai on stage, Nana saying a line" width="720"></p>
-
-## Characters
-
-The featured characters have [their own licence](stage/public/characters/LICENSE.md). **Import** brings your own: a
-`.livliv` package from [livliv.ai](https://livliv.ai), a VRM, or a PNGTuber.
 
 ## Privacy
 
@@ -92,7 +136,7 @@ The featured characters have [their own licence](stage/public/characters/LICENSE
 We want the art of creating characters to belong to everyone.
 
 We're open-sourcing our AI tools for character creation, [the player and its playback protocol](https://github.com/livliv-dev/player),
-and [a stage where your characters can meet an audience](https://github.com/livliv-dev/vtuber-stage).
+and [a stage where your characters can meet an audience](https://github.com/livliv-dev/stage).
 
 Come say hello on [Discord](https://discord.gg/ac5qF36T2H) and follow us on [X (Twitter)](https://x.com/livliv_ai).
 
@@ -101,19 +145,26 @@ Come say hello on [Discord](https://discord.gg/ac5qF36T2H) and follow us on [X (
 Node.js 22.18 or later.
 
 ```sh
-git clone https://github.com/livliv-dev/vtuber-stage
-cd vtuber-stage
+git clone https://github.com/livliv-dev/stage
+cd stage
 npm --prefix stage ci && npm --prefix stage run dev            # the web app at http://127.0.0.1:5222
 npm --prefix desktop ci && npm --prefix desktop run stage:dev  # the desktop app (stage:mac, stage:win build installers)
 ```
 
 Tests: `npm --prefix stage run check && npm --prefix stage test`, `npm --prefix desktop test`, `npm --prefix collab test`;
-the browser checks are the `test:*` scripts in [stage/package.json](stage/package.json), and GitHub Actions runs all of these on every pull request.
-AI chat and memory: [docs/ai-conversations.md](docs/ai-conversations.md) (Chinese), real-time voice:
-[docs/realtime-voice.md](docs/realtime-voice.md) (Chinese), built-in AIRI: [docs/airi.md](docs/airi.md) (Chinese),
-the Neuro SDK bridge: [neuro/README.md](neuro/README.md), the local control API: [docs/stage-api.md](docs/stage-api.md)
-(Chinese), friend collab: [collab/README.md](collab/README.md) (Chinese). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md).
-Security reports: [SECURITY.md](SECURITY.md).
+the browser checks are the `test:*` scripts in [stage/package.json](stage/package.json), and GitHub Actions runs all of
+these on every pull request, with the Windows installer installed and started on a clean Windows.
+
+| Topic | Read |
+|---|---|
+| AI chat and memory | [docs/ai-conversations.md](docs/ai-conversations.md) (Chinese) |
+| Realtime voice | [docs/realtime-voice.md](docs/realtime-voice.md) (Chinese) |
+| Built-in AIRI | [docs/airi.md](docs/airi.md) (Chinese) |
+| The Neuro SDK bridge | [neuro/README.md](neuro/README.md) |
+| The local control API | [docs/stage-api.md](docs/stage-api.md) (Chinese) |
+| A friend on stage | [collab/README.md](collab/README.md) (Chinese) |
+
+Contributions: [CONTRIBUTING.md](CONTRIBUTING.md). Security reports: [SECURITY.md](SECURITY.md).
 
 ## License
 

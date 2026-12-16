@@ -13,47 +13,97 @@
 
 <p align="center">
   <a href="https://livliv.ai/stage"><img src="media/button-try-ja.svg" alt="ブラウザですぐ試す（キー不要）" height="44"></a>
-  <a href="https://github.com/livliv-dev/vtuber-stage/releases/latest"><img src="media/button-download-ja.svg" alt="デスクトップ版をダウンロード" height="44"></a>
+  <a href="https://github.com/livliv-dev/stage/releases/latest"><img src="media/button-download-ja.svg" alt="デスクトップ版をダウンロード" height="44"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/livliv-dev/stage/releases/latest"><img alt="最新リリース" src="https://img.shields.io/github/v/release/livliv-dev/stage?label=release&color=2f6fec"></a>
+  <a href="LICENSE"><img alt="ライセンス：Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-2f6fec"></a>
+  <img alt="macOS、Windows、Web" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Web-555">
+  <a href="https://discord.gg/ac5qF36T2H"><img alt="Discord" src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white"></a>
 </p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.zh-CN.md">中文</a> · <b>日本語</b></p>
 
 <p align="center"><img src="media/demo.gif" alt="Ruri、Nana、Konatsu がひとつのステージで会話する様子（吹き出し付き）" width="720"></p>
 
-## 1.0 の新機能
+## 今日は何をする？
 
-Stage を「何をしたいか」から組み立て直しました。[1.0 をダウンロード](https://github.com/livliv-dev/vtuber-stage/releases/latest)。
+Stage 1.0 は「何をしたいか」から始まります。やりたいことを選ぶと、準備リストにはまだ足りないものだけが並び、
+それぞれに **テスト** ボタンがあります。最後はボタンひとつで開始です。
 
-- **やりたいことから始める**：**自分で演じる**、**AI が配信**、**キャラと話す**、**動画を作る**。必要な準備だけが表示され、ボタンひとつで開始
-- **このコンピューター上の無料の声**：[Voicebox](https://voicebox.sh) に対応（デスクトップ版）
-- **キャラクターカードの読み込み**：SillyTavern と AIRI に対応
+| やりたいこと | どうなるか |
+|---|---|
+| **自分で演じる** | 顔と声でキャラクターを演じます。AI パートナーも加えられます |
+| **AI が配信** | AI キャラクターが自分で配信し、Twitch のコメントに応えます |
+| **キャラクターと話す** | 入力か声で話しかけると、キャラクターが答えます |
+| **動画を作る** | 何人かのキャラクターが話すあいだ、Stage が録画します |
 
-## そのほかの機能
+迷ったら **まずデモを見る**：無料で、設定もいりません。
 
-- ひとつのステージに最大 30 体（ブラウザでは 15 体）：LivLiv、VRM、PNGTuber。厳選キャラクター 24 体付き
-- キャラクター同士の掛け合い、Twitch コメントへの返事、記憶（[Project AIRI](https://github.com/moeru-ai/airi)）とリアルタイム通話
-- フェイストラッキング、OBS 出力、録画、ゲーム接続、Neuro SDK
+<p align="center"><img src="media/start-ja.jpg" alt="Stage 1.0 のスタート画面：自分で演じる、AI が配信、キャラクターと話す、動画を作る、そしてデモ" width="720"></p>
 
-AI は自分のモデルの API キー（OpenAI、Qwen、DeepSeek など）、キー不要の[ローカルモデル](#キー不要のローカルモデル)、または livliv.ai アカウントで動きます。
+## もっと見る
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="media/talk.jpg" alt="Ruri、Nana、Konatsu がステージに並び、2 人が吹き出しで話している">
+      <p><b>キャラクター同士で話す</b><br>それぞれにキャラクター設定と記憶があり、話す相手のほうを向きます。あなたもいつでも割り込めます。</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="media/crowd.jpg" alt="ひとつのステージに 15 人、そのうち 1 人が話している">
+      <p><b>ひとつのステージに最大 30 人</b><br>ブラウザでは 15 人。<b>キャラクターを自動配置</b> でワンクリックで並びます。どの画面比率でも。</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="media/characters.jpg" alt="キャラクターを追加：インポートのボタンと厳選キャラクター">
+      <p><b>自分のキャラクターも</b><br>厳選キャラクター 24 人のほか、自分の VRM、PNGTuber、<code>.livliv</code> も使えます。SillyTavern と AIRI のキャラクターカードはキャラクター設定になります。ステージにドロップするだけです。</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="media/record-916.jpg" alt="9:16 のステージに 3 人、録画パネルを開いたところ：1080 × 1920、30 fps、MP4">
+      <p><b>16:9 でも 9:16 でも録画</b><br>ステージからそのまま MP4 に。OBS にはステージだけを出力できます。背景ごとでも、キャラクターだけでも。</p>
+    </td>
+  </tr>
+</table>
+
+## できること
+
+- **どの AI でも。** 自分の API キー（OpenAI、Alibaba Cloud Model Studio、DeepSeek、Kimi、Zhipu、SiliconFlow、OpenRouter、
+  または OpenAI 互換のサービス）、キー不要の[ローカルモデル](#キー不要のローカルモデル)、または livliv.ai アカウント。
+  1 対 1 の会話では [Project AIRI](https://github.com/moeru-ai/airi) が記憶を受け持ちます。
+- **声。** OpenAI、Alibaba Cloud Model Studio、SiliconFlow、Aniwaffle、Kokoro、または [Voicebox](https://voicebox.sh)
+  でこのコンピューター上の無料の声（デスクトップ版）。押して話す、リアルタイム通話にも対応。
+- **配信。** Twitch のコメント、OBS 出力、カメラでのフェイストラッキング、ゲームパッド、ゲーム接続と Neuro SDK、
+  友だちと一緒にステージへ。**AI が配信** は、ネットワークの瞬断やサービスの混雑ですぐには止まりません。
+- **制作。** 16:9、9:16、1:1、4:3。吹き出しと字幕、テキストと画像。テンプレート。プロジェクトの保存と再読み込み。
+- **4 言語：** English、简体中文、繁體中文、日本語。
 
 よくある質問と、ほかの AI VTuber プロジェクトとの違い：[よくある質問](docs/faq.ja.md)。
 
-## 試してみる
+## ダウンロード
 
-- **デスクトップ版**（macOS、Windows）：[1.0 をダウンロード](https://github.com/livliv-dev/vtuber-stage/releases/latest)（[予備のダウンロード](https://downloads.livliv.ai/stage/index.html)）
-- **オンライン（Web版・機能制限あり）**：[livliv.ai/stage](https://livliv.ai/stage)
-- **ソースから**：[開発](#開発)を参照
+| | |
+|---|---|
+| **macOS** · Apple シリコンと Intel | [1.0 をダウンロード](https://github.com/livliv-dev/stage/releases/latest)、またはターミナルで：`curl -fsSL https://livliv.ai/stage/install.sh \| bash` |
+| **Windows** · x64 | [1.0 をダウンロード](https://github.com/livliv-dev/stage/releases/latest) |
+| **Web** · インストール不要、機能は少なめ | [livliv.ai/stage](https://livliv.ai/stage) |
 
-デスクトップ版はまだ署名していないので、初めて開くときは次のとおりです。
+[予備のダウンロード](https://downloads.livliv.ai/stage/index.html)もあります。[ソースから動かす](#開発)こともできます。
+
+<details>
+<summary><b>初めて開くとき</b>（デスクトップ版はまだ署名していません）</summary>
 
 - **macOS**：アプリを右クリックして「開く」を選びます。macOS 15 以降は、
   一度開こうとしてから「システム設定 → プライバシーとセキュリティ」で「このまま開く」をクリックします。
-  1 行でインストールすれば、この手順はいりません：
-  `curl -fsSL https://livliv.ai/stage/install.sh | bash`
+  上の 1 行でインストールすれば、この手順はいりません。
 - **Windows**：ブラウザがダウンロードを止めたら「保存」を選びます。SmartScreen の「Windows によって PC が保護されました」が出たら、
   「詳細情報 → 実行」をクリックします。スマート アプリ コントロールにブロックされてこのボタンがない場合は、
   [livliv.ai/stage](https://livliv.ai/stage) を使うか、「Windows セキュリティ → アプリとブラウザー コントロール →
   スマート アプリ コントロールの設定」でオフにしてください。
+
+</details>
 
 ## はじめの 3 ステップ
 
@@ -70,13 +120,6 @@ AI は自分のモデルの API キー（OpenAI、Qwen、DeepSeek など）、�
 `http://localhost:1234/v1` とモデル名を入力します。声も [Voicebox](https://voicebox.sh) にすれば、会話はこのコンピューターの外に出ません。
 Kokoro の声やブラウザでの使い方は [docs/local-models.ja.md](docs/local-models.ja.md) へ。
 
-<p align="center"><img src="media/editor.jpg" alt="Stage 1.0：Sena、Nana、Kai が同じステージに。Nana が話しているところ" width="720"></p>
-
-## キャラクター
-
-厳選キャラクターには[専用のライセンス](stage/public/characters/LICENSE.md)があります。自分のキャラクターは「インポート」から：
-[livliv.ai](https://livliv.ai) のモデルパッケージ（`.livliv`）、VRM、PNGTuber。
-
 ## プライバシー
 
 - **キー**：デスクトップ版は、キーと livliv.ai のログインをシステムの暗号化（macOS のキーチェーン、Windows の DPAPI）で保存します。
@@ -92,7 +135,7 @@ Kokoro の声やブラウザでの使い方は [docs/local-models.ja.md](docs/lo
 
 誰もが、思い描いたキャラクターをかたちにできるように。それが私たちの願いです。
 
-AI を使ったキャラクター制作のツール群、[プレイヤーとその再生プロトコル](https://github.com/livliv-dev/player)、そして[キャラクターをお披露目できる舞台](https://github.com/livliv-dev/vtuber-stage)をオープンソース化しています。
+AI を使ったキャラクター制作のツール群、[プレイヤーとその再生プロトコル](https://github.com/livliv-dev/player)、そして[キャラクターをお披露目できる舞台](https://github.com/livliv-dev/stage)をオープンソース化しています。
 
 ぜひ [Discord](https://discord.gg/ac5qF36T2H) に遊びに来てください。[X（Twitter）](https://x.com/livliv_ai) でも LivLiv をフォローしてもらえたらうれしいです。
 
@@ -101,19 +144,26 @@ AI を使ったキャラクター制作のツール群、[プレイヤーとそ�
 Node.js 22.18 以降が必要です。
 
 ```sh
-git clone https://github.com/livliv-dev/vtuber-stage
-cd vtuber-stage
+git clone https://github.com/livliv-dev/stage
+cd stage
 npm --prefix stage ci && npm --prefix stage run dev            # Web 版、http://127.0.0.1:5222
 npm --prefix desktop ci && npm --prefix desktop run stage:dev  # デスクトップ版（stage:mac と stage:win でインストーラーを作成）
 ```
 
 テスト：`npm --prefix stage run check && npm --prefix stage test`、`npm --prefix desktop test`、`npm --prefix collab test`。
-ブラウザのテストは [stage/package.json](stage/package.json) の `test:*` スクリプトです。プルリクエストごとに GitHub Actions がこれらを実行します。
-AI チャットと記憶は [docs/ai-conversations.md](docs/ai-conversations.md)（中国語）、リアルタイム通話は [docs/realtime-voice.md](docs/realtime-voice.md)（中国語）、
-内蔵の AIRI は [docs/airi.md](docs/airi.md)（中国語）、Neuro SDK ブリッジは [neuro/README.md](neuro/README.md)、
-ローカル制御 API は [docs/stage-api.md](docs/stage-api.md)（中国語）、フレンドコラボは [collab/README.md](collab/README.md)（中国語）にあります。
-コントリビュートは [CONTRIBUTING.md](CONTRIBUTING.md)、
-セキュリティの報告は [SECURITY.md](SECURITY.md) へ。
+ブラウザのテストは [stage/package.json](stage/package.json) の `test:*` スクリプトです。プルリクエストごとに GitHub Actions がこれらを実行し、
+Windows のインストーラーもまっさらな Windows にインストールして起動します。
+
+| トピック | ドキュメント |
+|---|---|
+| AI チャットと記憶 | [docs/ai-conversations.md](docs/ai-conversations.md)（中国語） |
+| リアルタイム通話 | [docs/realtime-voice.md](docs/realtime-voice.md)（中国語） |
+| 内蔵の AIRI | [docs/airi.md](docs/airi.md)（中国語） |
+| Neuro SDK ブリッジ | [neuro/README.md](neuro/README.md) |
+| ローカル制御 API | [docs/stage-api.md](docs/stage-api.md)（中国語） |
+| フレンドコラボ | [collab/README.md](collab/README.md)（中国語） |
+
+コントリビュートは [CONTRIBUTING.md](CONTRIBUTING.md)、セキュリティの報告は [SECURITY.md](SECURITY.md) へ。
 
 ## ライセンス
 
