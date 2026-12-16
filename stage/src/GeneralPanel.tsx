@@ -14,8 +14,8 @@ import { SITE } from './host'
 
 /** stage/package.json's version, set by vite.config.ts */
 declare const __STAGE_VERSION__: string
-const REPO = 'https://github.com/livliv-dev/vtuber-stage'
-const RELEASES = 'https://github.com/livliv-dev/vtuber-stage/releases/latest'
+const REPO = 'https://github.com/livliv-dev/stage'
+const RELEASES = 'https://github.com/livliv-dev/stage/releases/latest'
 
 export function GeneralPanel({ onDesktop, onResetLayout }: { onDesktop?: () => void; onResetLayout: () => void }) {
   const locale = useLocale(), quality = useQuality(), { scene } = useScene(), update = useAppUpdate()
