@@ -13,11 +13,11 @@
 
 <p align="center">
   <a href="https://livliv.ai/stage"><img src="media/button-try-en.svg" alt="Try it in your browser — no key" height="44"></a>
-  <a href="https://github.com/livliv-dev/vtuber-stage/releases/latest"><img src="media/button-download-en.svg" alt="Download for macOS / Windows" height="44"></a>
+  <a href="https://github.com/livliv-dev/stage/releases/latest"><img src="media/button-download-en.svg" alt="Download for macOS / Windows" height="44"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/livliv-dev/vtuber-stage/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/livliv-dev/vtuber-stage?label=release&color=2f6fec"></a>
+  <a href="https://github.com/livliv-dev/stage/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/livliv-dev/stage?label=release&color=2f6fec"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-2f6fec"></a>
   <img alt="macOS, Windows and the web" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Web-555">
   <a href="https://discord.gg/ac5qF36T2H"><img alt="Discord" src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white"></a>
@@ -87,8 +87,8 @@ Questions, and how Stage differs from other AI VTuber projects: [FAQ](docs/faq.m
 
 | | |
 |---|---|
-| **macOS** · Apple silicon and Intel | [Download 1.0](https://github.com/livliv-dev/vtuber-stage/releases/latest), or in Terminal: `curl -fsSL https://livliv.ai/stage/install.sh \| bash` |
-| **Windows** · x64 | [Download 1.0](https://github.com/livliv-dev/vtuber-stage/releases/latest) |
+| **macOS** · Apple silicon and Intel | [Download 1.0](https://github.com/livliv-dev/stage/releases/latest), or in Terminal: `curl -fsSL https://livliv.ai/stage/install.sh \| bash` |
+| **Windows** · x64 | [Download 1.0](https://github.com/livliv-dev/stage/releases/latest) |
 | **Web** · nothing to install, fewer features | [livliv.ai/stage](https://livliv.ai/stage) |
 
 Also: a [backup download](https://downloads.livliv.ai/stage/index.html), and [running it from source](#develop).
@@ -136,7 +136,7 @@ computer. More, with Kokoro voices and the browser: [docs/local-models.md](docs/
 We want the art of creating characters to belong to everyone.
 
 We're open-sourcing our AI tools for character creation, [the player and its playback protocol](https://github.com/livliv-dev/player),
-and [a stage where your characters can meet an audience](https://github.com/livliv-dev/vtuber-stage).
+and [a stage where your characters can meet an audience](https://github.com/livliv-dev/stage).
 
 Come say hello on [Discord](https://discord.gg/ac5qF36T2H) and follow us on [X (Twitter)](https://x.com/livliv_ai).
 
@@ -145,8 +145,8 @@ Come say hello on [Discord](https://discord.gg/ac5qF36T2H) and follow us on [X (
 Node.js 22.18 or later.
 
 ```sh
-git clone https://github.com/livliv-dev/vtuber-stage
-cd vtuber-stage
+git clone https://github.com/livliv-dev/stage
+cd stage
 npm --prefix stage ci && npm --prefix stage run dev            # the web app at http://127.0.0.1:5222
 npm --prefix desktop ci && npm --prefix desktop run stage:dev  # the desktop app (stage:mac, stage:win build installers)
 ```

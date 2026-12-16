@@ -13,11 +13,11 @@
 
 <p align="center">
   <a href="https://livliv.ai/stage"><img src="media/button-try-ja.svg" alt="ブラウザですぐ試す（キー不要）" height="44"></a>
-  <a href="https://github.com/livliv-dev/vtuber-stage/releases/latest"><img src="media/button-download-ja.svg" alt="デスクトップ版をダウンロード" height="44"></a>
+  <a href="https://github.com/livliv-dev/stage/releases/latest"><img src="media/button-download-ja.svg" alt="デスクトップ版をダウンロード" height="44"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/livliv-dev/vtuber-stage/releases/latest"><img alt="最新リリース" src="https://img.shields.io/github/v/release/livliv-dev/vtuber-stage?label=release&color=2f6fec"></a>
+  <a href="https://github.com/livliv-dev/stage/releases/latest"><img alt="最新リリース" src="https://img.shields.io/github/v/release/livliv-dev/stage?label=release&color=2f6fec"></a>
   <a href="LICENSE"><img alt="ライセンス：Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-2f6fec"></a>
   <img alt="macOS、Windows、Web" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Web-555">
   <a href="https://discord.gg/ac5qF36T2H"><img alt="Discord" src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white"></a>
@@ -86,8 +86,8 @@ Stage 1.0 は「何をしたいか」から始まります。やりたいこと�
 
 | | |
 |---|---|
-| **macOS** · Apple シリコンと Intel | [1.0 をダウンロード](https://github.com/livliv-dev/vtuber-stage/releases/latest)、またはターミナルで：`curl -fsSL https://livliv.ai/stage/install.sh \| bash` |
-| **Windows** · x64 | [1.0 をダウンロード](https://github.com/livliv-dev/vtuber-stage/releases/latest) |
+| **macOS** · Apple シリコンと Intel | [1.0 をダウンロード](https://github.com/livliv-dev/stage/releases/latest)、またはターミナルで：`curl -fsSL https://livliv.ai/stage/install.sh \| bash` |
+| **Windows** · x64 | [1.0 をダウンロード](https://github.com/livliv-dev/stage/releases/latest) |
 | **Web** · インストール不要、機能は少なめ | [livliv.ai/stage](https://livliv.ai/stage) |
 
 [予備のダウンロード](https://downloads.livliv.ai/stage/index.html)もあります。[ソースから動かす](#開発)こともできます。
@@ -135,7 +135,7 @@ Kokoro の声やブラウザでの使い方は [docs/local-models.ja.md](docs/lo
 
 誰もが、思い描いたキャラクターをかたちにできるように。それが私たちの願いです。
 
-AI を使ったキャラクター制作のツール群、[プレイヤーとその再生プロトコル](https://github.com/livliv-dev/player)、そして[キャラクターをお披露目できる舞台](https://github.com/livliv-dev/vtuber-stage)をオープンソース化しています。
+AI を使ったキャラクター制作のツール群、[プレイヤーとその再生プロトコル](https://github.com/livliv-dev/player)、そして[キャラクターをお披露目できる舞台](https://github.com/livliv-dev/stage)をオープンソース化しています。
 
 ぜひ [Discord](https://discord.gg/ac5qF36T2H) に遊びに来てください。[X（Twitter）](https://x.com/livliv_ai) でも LivLiv をフォローしてもらえたらうれしいです。
 
@@ -144,8 +144,8 @@ AI を使ったキャラクター制作のツール群、[プレイヤーとそ�
 Node.js 22.18 以降が必要です。
 
 ```sh
-git clone https://github.com/livliv-dev/vtuber-stage
-cd vtuber-stage
+git clone https://github.com/livliv-dev/stage
+cd stage
 npm --prefix stage ci && npm --prefix stage run dev            # Web 版、http://127.0.0.1:5222
 npm --prefix desktop ci && npm --prefix desktop run stage:dev  # デスクトップ版（stage:mac と stage:win でインストーラーを作成）
 ```

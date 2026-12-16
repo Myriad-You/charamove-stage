@@ -13,11 +13,11 @@
 
 <p align="center">
   <a href="https://livliv.ai/stage"><img src="media/button-try-zh.svg" alt="浏览器直接试，不用 key" height="44"></a>
-  <a href="https://github.com/livliv-dev/vtuber-stage/releases/latest"><img src="media/button-download-zh.svg" alt="下载桌面版（macOS / Windows）" height="44"></a>
+  <a href="https://github.com/livliv-dev/stage/releases/latest"><img src="media/button-download-zh.svg" alt="下载桌面版（macOS / Windows）" height="44"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/livliv-dev/vtuber-stage/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/livliv-dev/vtuber-stage?label=release&color=2f6fec"></a>
+  <a href="https://github.com/livliv-dev/stage/releases/latest"><img alt="最新版本" src="https://img.shields.io/github/v/release/livliv-dev/stage?label=release&color=2f6fec"></a>
   <a href="LICENSE"><img alt="许可：Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-2f6fec"></a>
   <img alt="macOS、Windows 和网页" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Web-555">
   <a href="https://discord.gg/ac5qF36T2H"><img alt="Discord" src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white"></a>
@@ -84,8 +84,8 @@ Stage 1.0 从「你来做什么」开始。选一个目标：准备清单只列�
 
 | | |
 |---|---|
-| **macOS** · Apple 芯片和 Intel | [下载 1.0](https://github.com/livliv-dev/vtuber-stage/releases/latest)，或在「终端」里：`curl -fsSL https://livliv.ai/stage/install.sh \| bash` |
-| **Windows** · x64 | [下载 1.0](https://github.com/livliv-dev/vtuber-stage/releases/latest) |
+| **macOS** · Apple 芯片和 Intel | [下载 1.0](https://github.com/livliv-dev/stage/releases/latest)，或在「终端」里：`curl -fsSL https://livliv.ai/stage/install.sh \| bash` |
+| **Windows** · x64 | [下载 1.0](https://github.com/livliv-dev/stage/releases/latest) |
 | **网页版** · 不用安装，功能少一些 | [livliv.ai/stage](https://livliv.ai/stage) |
 
 另有[备用下载](https://downloads.livliv.ai/stage/index.html)，也可以[从源码运行](#开发)。
@@ -130,7 +130,7 @@ Stage 1.0 从「你来做什么」开始。选一个目标：准备清单只列�
 
 我们希望，创造角色这件事能属于每一个人。
 
-我们正在开源 AI 角色创作工具链、[播放器与播放协议](https://github.com/livliv-dev/player)，还有[一方舞台，让你创作的角色与大家见面](https://github.com/livliv-dev/vtuber-stage)。
+我们正在开源 AI 角色创作工具链、[播放器与播放协议](https://github.com/livliv-dev/player)，还有[一方舞台，让你创作的角色与大家见面](https://github.com/livliv-dev/stage)。
 
 欢迎来 [Discord](https://discord.gg/ac5qF36T2H) 聊聊角色创作，也可以在 [X（Twitter）](https://x.com/livliv_ai) 上关注我们。
 
@@ -139,8 +139,8 @@ Stage 1.0 从「你来做什么」开始。选一个目标：准备清单只列�
 需要 Node.js 22.18 或更新版本。
 
 ```sh
-git clone https://github.com/livliv-dev/vtuber-stage
-cd vtuber-stage
+git clone https://github.com/livliv-dev/stage
+cd stage
 npm --prefix stage ci && npm --prefix stage run dev            # 网页版，http://127.0.0.1:5222
 npm --prefix desktop ci && npm --prefix desktop run stage:dev  # 桌面版（stage:mac、stage:win 打安装包）
 ```
