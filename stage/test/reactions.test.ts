@@ -197,41 +197,80 @@ test('missing expressions fall back to rich facial moves and rotate to avoid rep
   assert.deepEqual(s.events.filter((e) => e.kind === 'action').map((e) => e.value), ['tilt', 'skeptical', 'lean'])
 })
 
-test('repeated happy cues trade back-to-back static smiles for open-eyed moves until cooldown passes, and auto expressions request blink hand-over', () => {
-  const blinkOpts: unknown[] = []
-  let now = 0
-  const timers = new Map<number, { at: number; cb: () => void }>()
-  let seq = 0
-  const time: ReactionClock = {
-    now: () => now,
-    later: (cb, ms) => { const id = ++seq; timers.set(id, { at: now + ms, cb }); return id },
-    cancel: (id) => { if (typeof id === 'number') timers.delete(id) },
-  }
-  const acts: string[] = []
-  const exprs: (string | null)[] = []
+test('a minor happy beat keeps the smile already shown (longer) with a move; a strong one, or any other face, sets the face', () => {
+  const s = setup({ cooldownSeconds: 0 })
+  const exprs = () => s.events.filter((e) => e.kind === 'expression').map((e) => (e.value as unknown[])[0])
+  const acts = () => s.events.filter((e) => e.kind === 'action').map((e) => e.value)
+  assert.equal(s.director.react({ at: 0, feeling: 'happy' }), true)
+  assert.deepEqual(exprs(), ['smile'])
+  s.advance(1500)
+  assert.equal(s.director.react({ at: 0, feeling: 'happy', strength: 0.5 }), true)
+  assert.deepEqual(exprs(), ['smile'], 'not set again')
+  assert.deepEqual(acts(), ['perk'], 'a move instead')
+  s.advance(1500)  // 3 s: past the first cue's 1.8 s, the smile is still on (kept)
+  assert.deepEqual(exprs(), ['smile'])
+  assert.equal(s.director.react({ at: 0, feeling: 'happy', strength: 0.5 }), true)
+  assert.deepEqual(acts(), ['perk', 'wink'])
+  s.advance(1700)
+  assert.deepEqual(exprs(), ['smile'], 'still kept 1.7 s after the last beat')
+  s.advance(200)
+  assert.deepEqual(exprs(), ['smile', null], 'back to neutral 1.8 s after the last beat')
+  // a strong happy cue sets the smile even right after one
+  s.advance(500)
+  s.director.react({ at: 0, feeling: 'happy' })
+  s.advance(500)
+  s.director.react({ at: 0, feeling: 'happy' })
+  assert.deepEqual(exprs(), ['smile', null, 'smile', 'smile'])
+  // the review's case: happy, sad (strong), happy (strong) a second later: smiles at once
+  const t = setup()
+  t.director.play([{ at: 0, feeling: 'happy' }, { at: 0.25, feeling: 'sad' }, { at: 0.375, feeling: 'happy' }], 8)
+  t.advance(3000)
+  assert.deepEqual(t.events.filter((e) => e.kind === 'expression').map((e) => [(e.value as unknown[])[0], e.at]), [['smile', 0], [null, 1800], ['sad', 2000], ['smile', 3000]])
+})
+
+test('auto expressions request a blink hand-over, and so does going back to neutral', () => {
+  const opts: unknown[] = []
   const host: ReactionHost = {
-    settings: () => ({ enabled: true, intensity: 0.8, cooldownSeconds: 1 }),
-    canReact: () => true,
-    expressions: () => [{ id: 'smile', label: 'Smile' }],
-    expressionStrength: () => 0.8,
-    expression: (id, _w, opts) => { exprs.push(id); blinkOpts.push(opts); return true },
-    act: (a) => { acts.push(a) },
-    look: () => {},
+    settings: () => ({ enabled: true, intensity: 0.8, holdSeconds: 1 }), canReact: () => true,
+    expressions: () => [{ id: 'smile', label: 'Smile' }], expressionStrength: () => 0.8,
+    expression: (_id, _w, o) => { opts.push(o); return true }, act: () => {}, look: () => {},
   }
-  const d = new ReactionDirector(host, time)
-  assert.equal(d.react({ at: 0, feeling: 'happy' }), true)
-  assert.deepEqual(exprs, ['smile'])
-  assert.deepEqual(blinkOpts[0], { blink: true })
-  now = 2500
-  assert.equal(d.react({ at: 0, feeling: 'happy' }), true)
-  assert.deepEqual(exprs, ['smile'], 'second happy within 6s skips redundant smile patch')
-  assert.deepEqual(acts, ['perk'], 'uses lively open-eyed move instead')
-  now = 4500
-  assert.equal(d.react({ at: 0, feeling: 'happy' }), true)
-  assert.deepEqual(acts, ['perk', 'wink'], 'rotates to wink next')
-  now = 7000
-  assert.equal(d.react({ at: 0, feeling: 'happy' }), true)
-  assert.deepEqual(exprs, ['smile', 'smile'], 'smile is fresh again after cooldown')
+  let now = 0
+  const timers: (() => void)[] = []
+  const d = new ReactionDirector(host, { now: () => now, later: (cb) => { timers.push(cb); return timers.length }, cancel: () => {} })
+  d.react({ at: 0, feeling: 'happy' })
+  now = 2000
+  timers.shift()?.()
+  assert.deepEqual(opts, [{ blink: true }, { blink: true }])
+})
+
+test('a face that went back to neutral, or that the user took over, is no swap: the next minor face shows', () => {
+  const s = setup({ cooldownSeconds: 0, holdSeconds: 1.2 })
+  s.director.react({ at: 0, feeling: 'happy' })
+  s.advance(1500)  // the smile ended at 1.2 s
+  s.director.react({ at: 0, feeling: 'sad', strength: 0.55 })
+  assert.deepEqual(s.events.filter((e) => e.kind === 'expression').map((e) => (e.value as unknown[])[0]), ['smile', null, 'sad'])
+  const t = setup({ cooldownSeconds: 0 })
+  t.director.react({ at: 0, feeling: 'happy' })
+  t.director.manual(true); t.director.manual(false)  // the user set a face, then cleared it
+  t.advance(1000)
+  t.director.react({ at: 0, feeling: 'sad', strength: 0.55 })
+  assert.equal((t.events.at(-1)?.value as unknown[])[0], 'sad')
+})
+
+test('a feeling with four moves plays all four in turn, whatever plays in between', () => {
+  // a model with no expressions: every feeling is a move
+  const director = (acts: unknown[]) => new ReactionDirector({
+    settings: () => ({ enabled: true, intensity: 0.8, cooldownSeconds: 0 }), canReact: () => true,
+    expressions: () => [], expressionStrength: () => 0.5, expression: () => true, act: (a) => { acts.push(a) }, look: () => {},
+  }, { now: () => 0, later: () => 0, cancel: () => {} })
+  const both: unknown[] = [], d = director(both)
+  for (let i = 0; i < 8; i++) { d.react({ at: 0, feeling: 'happy' }); d.react({ at: 0, feeling: 'sad' }) }
+  assert.deepEqual(both.filter((_, i) => i % 2 === 0), ['perk', 'wink', 'lean', 'bounce', 'perk', 'wink', 'lean', 'bounce'])
+  assert.deepEqual(both.filter((_, i) => i % 2 === 1), ['droop', 'downcast', 'sigh', 'droop', 'downcast', 'sigh', 'droop', 'downcast'])
+  const proud: unknown[] = [], p = director(proud)
+  for (let i = 0; i < 4; i++) p.react({ at: 0, feeling: 'proud' })
+  assert.deepEqual(proud, ['smug', 'wink', 'perk', 'nod'])
 })
 
 test('rapid minor full-face swaps within debounce window degrade to subtle moves instead of hotkey-mashing', () => {

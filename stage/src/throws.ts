@@ -21,13 +21,10 @@ const queue = new ThrowQueue()
 let paused = false
 let pump = 0
 const anticipationTimers = new Set<number>()
-const gazeRestore = new Map<string, number>()
 
 function clearThrowTimers() {
   for (const t of anticipationTimers) clearTimeout(t)
   anticipationTimers.clear()
-  for (const t of gazeRestore.values()) clearTimeout(t)
-  gazeRestore.clear()
 }
 
 export type Note = { at: number; ok: boolean; text: string }
@@ -116,7 +113,8 @@ function launch(props: Flight['prop'][], id: string | null) {
   if (outputOpen()) post({ t: 'throw', flight: f, ago: 0 })
   recorders.forEach((r) => r(f, 0))
   flew()
-  // Brief anticipation glance toward the incoming prop ~250 ms before impact (only for autonomous/mic characters).
+  // Brief anticipation glance toward the incoming prop ~250 ms before impact (only for autonomous/mic characters), the
+  // eyes back where they were 650 ms after it lands
   const glanceAt = Math.max(0, f.fly - 250)
   const glanceTimer = window.setTimeout(() => {
     anticipationTimers.delete(glanceTimer)
@@ -125,7 +123,7 @@ function launch(props: Flight['prop'][], id: string | null) {
     if (!actor || actor.status !== 'ready' || actor.speaking) return
     if (actor.item.driver !== 'auto' && actor.item.driver !== 'mic') return
     const pos = flightAt(f, glanceAt)?.prop
-    if (pos) actor.look({ x: pos.x, y: pos.y })
+    if (pos) actor.glance({ x: pos.x, y: pos.y }, (f.fly - glanceAt + 650) / 1000)
   }, glanceAt)
   anticipationTimers.add(glanceTimer)
   const hitTimer = window.setTimeout(() => { anticipationTimers.delete(hitTimer); hit(f, c.id) }, f.fly)
@@ -139,18 +137,6 @@ function hit(f: Flight, id: string) {
   if (s.action !== 'none') actor.act(s.action, WEIGHT[f.prop])
   const expression = actor.format !== 'png' && hitExpression(s.expression, actor.player.expressions.map((e) => e.id))
   if (expression) actor.flashExpression(expression, 1.5)
-  if (!actor.speaking && (actor.item.driver === 'auto' || actor.item.driver === 'mic')) {
-    const prev = gazeRestore.get(id)
-    if (prev !== undefined) clearTimeout(prev)
-    const timer = window.setTimeout(() => {
-      gazeRestore.delete(id)
-      const a = actors.get(id)
-      if (a && a.status === 'ready' && !a.speaking && (a.item.driver === 'auto' || a.item.driver === 'mic')) {
-        a.look(a.item.gaze === 'free' ? 'free' : null)
-      }
-    }, 650)
-    gazeRestore.set(id, timer)
-  }
 }
 
 /** Stop: the air and the queue cleared, nothing thrown until resume() */

@@ -53,11 +53,18 @@ const FALLBACK_LOOK: Partial<Record<ReactionFeeling, 'camera' | 'away'>> = {
 }
 const SMILE_COOLDOWN_MS = 6000
 const EXPR_DEBOUNCE_MS = 1800
+/** a cue weaker than this is a minor beat: it may give way to a move instead of changing the whole face */
+const MINOR = 0.7
+/** how many moves back the rotation remembers (twice the biggest pool) */
+const MOVE_MEMORY = 8
+/** the pool's move played longest ago (one never played first, in the pool's order): each gets its turn, whatever
+ *  other feelings played in between */
 const pickMove = (feeling: ReactionFeeling | undefined, recent?: readonly ReactionMove[]): Exclude<ReactionMove, 'none'> | undefined => {
   const pool = feeling ? FEELING_MOVES[feeling] : undefined
   if (!pool?.length) return undefined
-  if (!recent?.length) return pool[0]
-  return pool.find((m) => !recent.includes(m)) ?? pool[0]
+  let pick = pool[0], at = Infinity
+  for (const m of pool) { const last = recent ? recent.lastIndexOf(m) : -1; if (last < at) { pick = m; at = last } }
+  return pick
 }
 const numberIn = (value: unknown, low: number, high: number): value is number => typeof value === 'number' && Number.isFinite(value) && value >= low && value <= high
 
@@ -177,6 +184,7 @@ export class ReactionDirector {
   manual(active: boolean) {
     this.manualExpression = active
     this.ownsExpression = false
+    this.forgetFace()
     this.clearExpiry()
     this.revision++
   }
@@ -194,13 +202,20 @@ export class ReactionDirector {
     if (!this.available || (!planned && now - lastAt < (settings.cooldownSeconds ?? 1.6) * 1000)) return false
     const mapped = cue.feeling ? settings.mapping?.[cue.feeling] : undefined
     const plan = planReaction({ ...cue, duration: cue.duration ?? settings.holdSeconds, expression: mapped ?? cue.expression }, this.host.expressions(), settings.intensity, this.host.expressionStrength(), this.recentMoves)
-    // Avoid back-to-back static smiles and rapid low-strength full-face swaps: keep live eyes + subtle moves on minor beats.
+    // Minor beats keep live eyes and play a move instead: one more of the smile already shown keeps it longer (not set
+    // again), and one right after another face doesn't swap the whole face again. A strong cue changes the face as before.
     let expr = plan.expression, action = plan.action
-    const repeatSmile = !phase && !mapped && !cue.expression && expr === 'smile' && now - this.lastSmileAt < SMILE_COOLDOWN_MS
-    const rapidMinorSwap = !phase && !mapped && !cue.expression && expr !== undefined && expr !== null && expr !== this.lastExprId && now - this.lastExprAt < EXPR_DEBOUNCE_MS && (cue.strength ?? 1) < 0.7
-    if (repeatSmile || rapidMinorSwap) {
+    const minor = !phase && !mapped && !cue.expression && (cue.strength ?? 1) < MINOR
+    const moreSmile = minor && expr === 'smile' && this.ownsExpression && this.lastExprId === 'smile' && now - this.lastSmileAt < SMILE_COOLDOWN_MS
+    const rapidMinorSwap = minor && expr !== undefined && expr !== null && expr !== this.lastExprId && now - this.lastExprAt < EXPR_DEBOUNCE_MS
+    if (moreSmile || rapidMinorSwap) {
       expr = undefined
       if (!action || action === 'none') action = pickMove(cue.feeling, this.recentMoves) ?? action
+    }
+    if (moreSmile) {
+      this.clearExpiry()
+      const revision = ++this.revision
+      this.expiry = this.time.later(() => this.clearOwned(revision), plan.duration * 1000)
     }
     const changed = expr !== undefined && this.host.expression(expr, plan.weight, { blink: true })
     if (changed) {
@@ -220,10 +235,10 @@ export class ReactionDirector {
     if (moved) {
       this.host.act(action as Exclude<ReactionMove, 'none'>, motion)
       this.recentMoves.push(action as Exclude<ReactionMove, 'none'>)
-      if (this.recentMoves.length > 2) this.recentMoves.shift()
+      if (this.recentMoves.length > MOVE_MEMORY) this.recentMoves.shift()
     }
     if (plan.look) this.host.look(plan.look)
-    if (changed || moved || plan.look) {
+    if (changed || moreSmile || moved || plan.look) {
       if (phase) this.lastPhaseAt = now
       else this.lastAt = now
       return true
@@ -270,9 +285,11 @@ export class ReactionDirector {
     if (revision !== this.revision || !this.ownsExpression || this.manualExpression) return
     this.host.expression(null, this.host.expressionStrength(), { blink: true })
     this.ownsExpression = false
-    this.lastExprId = null
+    this.forgetFace()
     this.expiry = null
   }
+  /** the face it set is gone (back to neutral, or the user's own): the next one is no swap and no repeat */
+  private forgetFace() { this.lastExprId = null; this.lastExprAt = -Infinity }
   private clearExpiry() { if (this.expiry !== null) { this.time.cancel(this.expiry); this.expiry = null } }
   private clearTimeline() { for (const timer of this.timers) this.time.cancel(timer); this.timers.clear() }
 }
