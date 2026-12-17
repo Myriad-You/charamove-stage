@@ -10,7 +10,7 @@ import { tr } from './i18n'
 import { isOutput, onMsg, outputOpen, post } from './link'
 import { participants, store, type CharacterItem } from './scene'
 import { WEIGHT } from './throwProps'
-import { aim, hitExpression, isCommand, lasts, paid, propsFor, readThrows, ThrowQueue, type Ask, type Flight } from './throwPlan'
+import { aim, flightAt, hitExpression, isCommand, lasts, paid, propsFor, readThrows, ThrowQueue, type Ask, type Flight } from './throwPlan'
 
 /** the feature's name, everywhere it is shown: renaming it is this one line (and its translations) */
 export const throwsName = () => tr('观众投喂')
@@ -20,6 +20,15 @@ const air = new Map<string, Live>()
 const queue = new ThrowQueue()
 let paused = false
 let pump = 0
+const anticipationTimers = new Set<number>()
+const gazeRestore = new Map<string, number>()
+
+function clearThrowTimers() {
+  for (const t of anticipationTimers) clearTimeout(t)
+  anticipationTimers.clear()
+  for (const t of gazeRestore.values()) clearTimeout(t)
+  gazeRestore.clear()
+}
 
 export type Note = { at: number; ok: boolean; text: string }
 let note: Note | null = null
@@ -107,7 +116,20 @@ function launch(props: Flight['prop'][], id: string | null) {
   if (outputOpen()) post({ t: 'throw', flight: f, ago: 0 })
   recorders.forEach((r) => r(f, 0))
   flew()
-  window.setTimeout(() => hit(f, c.id), f.fly)
+  // Brief anticipation glance toward the incoming prop ~250 ms before impact (only for autonomous/mic characters).
+  const glanceAt = Math.max(0, f.fly - 250)
+  const glanceTimer = window.setTimeout(() => {
+    anticipationTimers.delete(glanceTimer)
+    if (!air.has(f.id)) return
+    const actor = actors.get(c.id)
+    if (!actor || actor.status !== 'ready' || actor.speaking) return
+    if (actor.item.driver !== 'auto' && actor.item.driver !== 'mic') return
+    const pos = flightAt(f, glanceAt)?.prop
+    if (pos) actor.look({ x: pos.x, y: pos.y })
+  }, glanceAt)
+  anticipationTimers.add(glanceTimer)
+  const hitTimer = window.setTimeout(() => { anticipationTimers.delete(hitTimer); hit(f, c.id) }, f.fly)
+  anticipationTimers.add(hitTimer)
 }
 
 function hit(f: Flight, id: string) {
@@ -117,12 +139,24 @@ function hit(f: Flight, id: string) {
   if (s.action !== 'none') actor.act(s.action, WEIGHT[f.prop])
   const expression = actor.format !== 'png' && hitExpression(s.expression, actor.player.expressions.map((e) => e.id))
   if (expression) actor.flashExpression(expression, 1.5)
+  if (!actor.speaking && (actor.item.driver === 'auto' || actor.item.driver === 'mic')) {
+    const prev = gazeRestore.get(id)
+    if (prev !== undefined) clearTimeout(prev)
+    const timer = window.setTimeout(() => {
+      gazeRestore.delete(id)
+      const a = actors.get(id)
+      if (a && a.status === 'ready' && !a.speaking && (a.item.driver === 'auto' || a.item.driver === 'mic')) {
+        a.look(a.item.gaze === 'free' ? 'free' : null)
+      }
+    }, 650)
+    gazeRestore.set(id, timer)
+  }
 }
 
 /** Stop: the air and the queue cleared, nothing thrown until resume() */
 export function stopThrows() {
   paused = true
-  queue.clear(); stopPump()
+  queue.clear(); stopPump(); clearThrowTimers()
   clearAir()
   if (outputOpen()) post({ t: 'throws-clear' })
   recorders.forEach((r) => r(null, 0))
@@ -163,7 +197,7 @@ export function connectThrows() {
     const s = throwSettings()
     if (s.on && s.command.on && isCommand(m.text, s.command.word)) { if (m.from === 'test') tryThrow({ kind: 'command' }); else ask({ kind: 'command' }, m.user) }
   })
-  return () => { offEvent(); offChat(); queue.clear(); stopPump(); clearAir() }
+  return () => { offEvent(); offChat(); queue.clear(); stopPump(); clearThrowTimers(); clearAir() }
 }
 
 if (isOutput) onMsg((m) => {

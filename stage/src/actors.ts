@@ -1,5 +1,5 @@
 import { tr } from './i18n'
-import { LivLivError, type PlaybackPose } from '@livliv-dev/player'
+import { LivLivError, type ExpressionOptions, type PlaybackPose } from '@livliv-dev/player'
 import { refused } from './modelCheck'
 import { startFaceTracking, type FaceTracking } from '@livliv-dev/player/tracking'
 import { createSpeech, startLipSync, type LipSync, type LipSyncOptions, type Speech } from '@livliv-dev/player/voice'
@@ -115,7 +115,7 @@ export class Actor {
       canReact: () => !this.disposed && !isOutput && !this.item.remote && !this.item.hidden && this.status === 'ready' && (this.item.driver === 'auto' || this.item.driver === 'mic'),
       expressions: () => this.player.expressions,
       expressionStrength: () => this.item.tuning.expressionStrength,
-      expression: (id, weight) => this.applyExpression(id, weight),
+      expression: (id, weight, options) => this.applyExpression(id, weight, options),
       act: (action, strength) => this.player.act(action, strength),
       look: (direction) => {
         if (this.item.gaze !== 'people') return
@@ -173,21 +173,21 @@ export class Actor {
   get faceVideo() { return this.face?.video ?? null }
   get trackingSample() { return !isOutput && !this.item.remote ? this.player.parameterSample : null }
   get expression() { return this.expressionId }
-  setExpression(id: string | null, weight = this.item.tuning.expressionStrength) {
-    if (!this.applyExpression(id, weight)) return false
+  setExpression(id: string | null, weight = this.item.tuning.expressionStrength, options?: ExpressionOptions) {
+    if (!this.applyExpression(id, weight, options)) return false
     this.reactions.manual(id !== null)
     return true
   }
-  private applyExpression(id: string | null, weight = this.item.tuning.expressionStrength) {
-    const applied = this.player.setExpression(id, weight)
+  private applyExpression(id: string | null, weight = this.item.tuning.expressionStrength, options?: ExpressionOptions) {
+    const applied = this.player.setExpression(id, weight, options)
     if (applied) { clearTimeout(this.expressionExpiry); this.expressionExpiry = 0; this.expressionId = id; this.expressionRevision++; changed() }
     return applied
   }
-  pulseExpression(id: string, seconds: number, weight?: number) {
-    if (!this.setExpression(id, weight)) return false
+  pulseExpression(id: string, seconds: number, weight?: number, options?: ExpressionOptions) {
+    if (!this.setExpression(id, weight, options)) return false
     const revision = this.expressionRevision
     this.expressionExpiry = window.setTimeout(() => {
-      if (!this.disposed && this.expressionRevision === revision) this.setExpression(null)
+      if (!this.disposed && this.expressionRevision === revision) this.setExpression(null, undefined, { blink: true })
     }, seconds * 1000)
     return true
   }
@@ -195,13 +195,13 @@ export class Actor {
    *  stays. Hits in a row keep the first one's way back */
   flashExpression(id: string, seconds: number) {
     const back = this.flash && this.expressionId === this.flash.id ? this.flash.back : this.expressionId
-    if (!this.applyExpression(id)) return false
+    if (!this.applyExpression(id, undefined, { speed: 2.5 })) return false
     const revision = this.expressionRevision
     this.flash = { id, back }
     this.expressionExpiry = window.setTimeout(() => {
       if (this.disposed || this.expressionRevision !== revision) return
       this.flash = null
-      this.applyExpression(back)
+      this.applyExpression(back, undefined, { blink: true })
     }, seconds * 1000)
     return true
   }

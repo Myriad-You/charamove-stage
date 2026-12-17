@@ -182,3 +182,69 @@ test('zero gesture strength leaves expression reactions available without playin
   assert.equal(s.director.react({ at: 0, feeling: 'happy', action: 'hop' }), true)
   assert.deepEqual(s.events.map(event => event.kind), ['expression'])
 })
+
+test('missing expressions fall back to rich facial moves and rotate to avoid repetition', () => {
+  assert.equal(planReaction({ at: 0, feeling: 'surprised' }, [], 0.8, 0.5).action, 'gasp')
+  assert.equal(planReaction({ at: 0, feeling: 'angry' }, [], 0.8, 0.5).action, 'glare')
+  assert.equal(planReaction({ at: 0, feeling: 'proud' }, [], 0.8, 0.5).action, 'smug')
+  assert.deepEqual(readReactionCues([{ at: 0.2, action: 'wink' }, { at: 0.6, action: 'flinch' }, { at: 0.9, action: 'backflip' }]), [
+    { at: 0.2, action: 'wink' }, { at: 0.6, action: 'flinch' },
+  ])
+  const s = setup({ cooldownSeconds: 0 })
+  assert.equal(s.director.react({ at: 0, feeling: 'curious' }), true)
+  assert.equal(s.director.react({ at: 0, feeling: 'curious' }), true)
+  assert.equal(s.director.react({ at: 0, feeling: 'curious' }), true)
+  assert.deepEqual(s.events.filter((e) => e.kind === 'action').map((e) => e.value), ['tilt', 'skeptical', 'lean'])
+})
+
+test('repeated happy cues trade back-to-back static smiles for open-eyed moves until cooldown passes, and auto expressions request blink hand-over', () => {
+  const blinkOpts: unknown[] = []
+  let now = 0
+  const timers = new Map<number, { at: number; cb: () => void }>()
+  let seq = 0
+  const time: ReactionClock = {
+    now: () => now,
+    later: (cb, ms) => { const id = ++seq; timers.set(id, { at: now + ms, cb }); return id },
+    cancel: (id) => { if (typeof id === 'number') timers.delete(id) },
+  }
+  const acts: string[] = []
+  const exprs: (string | null)[] = []
+  const host: ReactionHost = {
+    settings: () => ({ enabled: true, intensity: 0.8, cooldownSeconds: 1 }),
+    canReact: () => true,
+    expressions: () => [{ id: 'smile', label: 'Smile' }],
+    expressionStrength: () => 0.8,
+    expression: (id, _w, opts) => { exprs.push(id); blinkOpts.push(opts); return true },
+    act: (a) => { acts.push(a) },
+    look: () => {},
+  }
+  const d = new ReactionDirector(host, time)
+  assert.equal(d.react({ at: 0, feeling: 'happy' }), true)
+  assert.deepEqual(exprs, ['smile'])
+  assert.deepEqual(blinkOpts[0], { blink: true })
+  now = 2500
+  assert.equal(d.react({ at: 0, feeling: 'happy' }), true)
+  assert.deepEqual(exprs, ['smile'], 'second happy within 6s skips redundant smile patch')
+  assert.deepEqual(acts, ['perk'], 'uses lively open-eyed move instead')
+  now = 4500
+  assert.equal(d.react({ at: 0, feeling: 'happy' }), true)
+  assert.deepEqual(acts, ['perk', 'wink'], 'rotates to wink next')
+  now = 7000
+  assert.equal(d.react({ at: 0, feeling: 'happy' }), true)
+  assert.deepEqual(exprs, ['smile', 'smile'], 'smile is fresh again after cooldown')
+})
+
+test('rapid minor full-face swaps within debounce window degrade to subtle moves instead of hotkey-mashing', () => {
+  const s = setup({ cooldownSeconds: 0 })
+  assert.equal(s.director.react({ at: 0, feeling: 'happy' }), true)
+  assert.deepEqual(s.events.map((e) => [e.kind, e.value]), [['expression', ['smile', 0.4]]])
+  s.advance(600)
+  // Minor low-strength cue 600ms later should NOT mash a full-face swap to sad; plays subtle move instead
+  assert.equal(s.director.react({ at: 0, feeling: 'sad', strength: 0.5 }, true), true)
+  assert.deepEqual(s.events.at(-1)?.kind, 'action')
+  assert.equal(s.events.at(-1)?.value, 'droop')
+  // Strong emotional turn (>= 0.7) or waiting past 1.8s still switches full-face cleanly
+  s.advance(1300)
+  assert.equal(s.director.react({ at: 0, feeling: 'sad', strength: 0.8 }, true), true)
+  assert.deepEqual(s.events.at(-1)?.value, ['sad', 0.32000000000000006])
+})
