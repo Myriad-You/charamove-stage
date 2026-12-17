@@ -1505,7 +1505,8 @@
    "group": "head",
    "depth": 0,
    "role": "expr",
-   "expression": "angry"
+   "expression": "angry",
+   "brows": "redrawn"
   },
   {
    "id": "expr_sad",
