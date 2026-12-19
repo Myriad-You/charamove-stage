@@ -59,7 +59,7 @@ Not sure yet? **Watch a demo first**: free, with nothing to set up.
   <tr>
     <td width="50%" valign="top">
       <img src="media/characters.jpg" alt="Add a character: import buttons and the featured characters">
-      <p><b>Bring your own</b><br>24 featured characters, or your own VRM, PNGTuber or <code>.livliv</code>. SillyTavern and AIRI character cards become personas. Drop any of them onto the stage.</p>
+      <p><b>Bring your own</b><br>24 featured characters, or your own VRM, PNGTuber, <code>.livliv</code> or Myriad figure. SillyTavern and AIRI character cards become personas. Drop any of them onto the stage.</p>
     </td>
     <td width="50%" valign="top">
       <img src="media/record-916.jpg" alt="A 9:16 stage of three with the Record panel open: 1080 × 1920, 30 fps, MP4">
