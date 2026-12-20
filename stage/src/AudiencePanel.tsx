@@ -2,20 +2,21 @@ import { tr } from './i18n'
 import { AudienceActions } from './AudienceActions'
 import { AudienceThrows } from './AudienceThrows'
 import { useState } from 'react'
-import { blockUser, connectTwitch, disconnect, simulate, useChat } from './danmaku'
+import { SOURCES } from './chat/sources'
+import { blockUser, connect, disconnect, simulate, useChat } from './danmaku'
 
 export function AudiencePanel({ heading = true }: { heading?: boolean }) {
-  const chat = useChat()
+  const chat = useChat(), source = SOURCES[chat.source]
   const [channel, setChannel] = useState(chat.channel), [test, setTest] = useState('')
   const [testOpen, setTestOpen] = useState(chat.status !== 'on')
   const send = () => { if (test.trim()) { simulate(tr("测试观众"), test); setTest('') } }
   return <section className="section audience-panel">
     {heading && <h3>{tr("观众弹幕")}</h3>}
     <div className="row">
-      <input value={channel} placeholder={tr("Twitch 频道名")} aria-label={tr("Twitch 频道名")} onChange={(e) => setChannel(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') connectTwitch(channel) }} />
-      {chat.status === 'on' || chat.status === 'connecting' ? <button onClick={disconnect}>{tr("断开")}</button> : <button disabled={!channel.trim()} onClick={() => connectTwitch(channel)}>{tr("连接")}</button>}
+      <input value={channel} placeholder={tr(source.ask)} aria-label={tr(source.ask)} onChange={(e) => setChannel(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') connect(chat.source, channel) }} />
+      {chat.status === 'on' || chat.status === 'connecting' ? <button onClick={disconnect}>{tr("断开")}</button> : <button disabled={!channel.trim()} onClick={() => connect(chat.source, channel)}>{tr("连接")}</button>}
     </div>
-    {chat.status === 'on' && <p className="hint ok">{tr("已连接 twitch.tv/")}{chat.channel} {tr("· 只读取公开聊天")}</p>}
+    {chat.status === 'on' && <p className="hint ok">{tr('已连接 {0}', source.address(chat.channel))} {tr("· 只读取公开聊天")}</p>}
     {chat.status === 'connecting' && <p className="hint">{chat.error || tr("正在连接…")}</p>}
     {chat.status === 'error' && <p className="hint error">{tr(chat.error ?? '')}</p>}
     <p className="hint">{tr("目前只支持 Twitch，B站、YouTube 还不支持")}</p>
