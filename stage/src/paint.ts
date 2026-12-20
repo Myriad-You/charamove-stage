@@ -14,7 +14,7 @@ import { estimate } from './speech'
 /** a transparent stage records as green screen: a video has no transparency */
 export const GREEN = '#00b140'
 const FG = '#1f1d1a'
-const font = () => getComputedStyle(document.documentElement).getPropertyValue('--font').trim() || 'system-ui, sans-serif'
+export const font = () => getComputedStyle(document.documentElement).getPropertyValue('--font').trim() || 'system-ui, sans-serif'
 
 /** the pictures a take shows (its image items, a picture background), loaded before drawing. One that can't be had
  *  (gone from this browser, or not loading) is left out of the video: `missing` counts them */

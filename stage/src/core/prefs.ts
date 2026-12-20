@@ -31,6 +31,7 @@ export const PREFS = {
   'livliv-stage:shots': { group: 'scenes', about: 'the scenes of the project' },
   'livliv-stage:recent-livliv-voices': { group: 'characters', about: 'LivLiv voices picked lately' },
   'livliv-stage:tracking-presets': { group: 'characters', about: 'saved motion presets' },
+  'livliv-stage:goals': { group: 'audience', about: 'how far each goal bar on the stage is' },
   'livliv-stage:blocked-viewers': { group: 'audience', about: 'viewers whose messages are never answered' },
   'livliv-stage:live-setup': { group: 'audience', about: 'live session limits and idle warm-up cadence' },
   'livliv-stage:person': { group: 'collab', about: 'your name in 好友联播' },

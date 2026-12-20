@@ -1,3 +1,4 @@
+import { WIDGETS, type WidgetType } from './widgets'
 import { PRODUCT } from './core/product'
 import { modelFiles } from '@livliv-dev/player'
 import { archivePath, packFiles, PROJECT_LIMIT, unpackFiles } from './archive'
@@ -151,6 +152,7 @@ function sceneFrom(value: unknown, packed: boolean): Scene {
     } else if (item.kind === 'image') { if (typeof item.url !== 'string' || typeof item.name !== 'string' || (packed && !text(item.asset))) throw bad() }
     else if (item.kind === 'text') { if (typeof item.text !== 'string' || !Number.isFinite(item.size)) throw bad() }
     else if (item.kind === 'subtitle') { if (typeof item.of !== 'string' || !Number.isFinite(item.size)) throw bad() }
+    else if (item.kind === 'widget') { if (!WIDGETS.includes(item.type as WidgetType)) throw bad() }
     else throw bad()
   }
   validateAttachments(value)
