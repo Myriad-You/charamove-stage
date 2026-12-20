@@ -11,8 +11,9 @@
 /** the settings whose key is kept here, and the sign-in kept whole, by their names in the page's storage
  *  (stage/src/core/prefs.ts) */
 export const KEYED = new Set(['livliv-stage:brain', 'livliv-stage:brain-api', 'livliv-stage:speech', 'livliv-stage:realtime', 'livliv-stage:session'])
-/** the app's own, kept in the same file and never given to the page (bilibili.ts: the streamer's Bilibili sign-in) */
-export const OWN = new Set(['bilibili'])
+/** the app's own, kept in the same file and never given to the page (bilibili.ts: the streamer's Bilibili sign-in;
+ *  obs.ts: OBS's password) */
+export const OWN = new Set(['bilibili', 'obs'])
 const MAX = 4096
 
 /** Electron's safeStorage, the asynchronous calls (and, on Linux, which password store it found) */

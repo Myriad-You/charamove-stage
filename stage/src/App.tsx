@@ -13,6 +13,7 @@ import { characters, hadSaved, participants, store, useScene, type Goal } from '
 import { controlSettings } from './workflow'
 import { Stage, type Insets, type MenuAt, type Zoom } from './Stage'
 import { OutputPanel } from './OutputPanel'
+import { watchObs } from './obs'
 import { connectDesktop } from './desktop'
 import { ageGate, refresh, setAge, watchSiteCards } from './livliv'
 import { cancel as pttCancel, holdKey } from './ptt'
@@ -136,6 +137,7 @@ export default function App() {
   useEffect(connectDesktop, [])
   // the desktop app asks before it closes or reloads mid-recording, mid-video or live (leaving.ts)
   useEffect(() => features.host === 'desktop' ? askBeforeLeaving(() => wouldLose(recording().phase, conversation())) : undefined, [])
+  useEffect(() => watchObs(), [])  // OBS beside the stage, the desktop app only (obs.ts)
   useEffect(() => features.host === 'desktop' ? watchAppUpdate() : undefined, [])  // a newer release, the desktop app only (appUpdate.ts)
   useEffect(() => connectNeuro({ event: talk.externalEvent, dialogue: talk.externalDialogue, decide: talk.decideExternalAction, subscribeSpeech: talk.onSpeech }), [])
   const profilesKey = participants(scene).filter((character) => character.lines === 'ai' && !character.remote).map((character) => character.profileId ?? character.id).sort().join(',')
