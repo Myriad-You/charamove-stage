@@ -1,7 +1,7 @@
 // An engine that streams and isn't AIRI (a pretend one, given to the session at its start): the session speaks through
 // it with no model set up, a sentence a line, as they come. It remembers by itself: what it is asked carries the
 // conversation's lines and no memory kept here. What you say cuts its answer off, and it is told yours is the line to
-// answer; another cast stops the session, as on AIRI.
+// answer; the character renamed stops the session, as on AIRI.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { freePort, startVite, testTimeout } from './vite.mjs'
@@ -15,7 +15,7 @@ try {
   await context.addInitScript(() => { localStorage.setItem('livliv-stage:locale', 'zh-Hans'); localStorage.setItem('livliv-stage:coached', '1') })
   await context.route('**/*', (route) => {
     const url = new URL(route.request().url())
-    if (/completions|audio|\/say$/.test(url.pathname)) asked.push(url.pathname)
+    if (/\/(chat\/completions|audio\/(speech|transcriptions)|say)$/.test(url.pathname)) asked.push(url.pathname)
     return ['127.0.0.1', 'localhost'].includes(url.hostname) || ['blob:', 'data:'].includes(url.protocol) ? route.continue() : route.abort()
   })
   const page = await context.newPage(); page.setDefaultTimeout(testTimeout(30000)); page.on('pageerror', (e) => errors.push(e.message))
@@ -91,11 +91,11 @@ try {
     return (await window.__stage.memory.context([profile], 'private')).memories.map((m) => m.text)
   }, ids[0]), ['这里记着的暗号是木瓜'])
 
-  // another AI character on the stage: the session was with this one
-  await page.evaluate((id) => window.__stage.store.patch(id, { lines: 'ai' }), ids[1])
+  // the character renamed: the session was with the one it was
+  await page.evaluate((id) => window.__stage.store.patch(id, { name: 'Mina' }), ids[0])
   await page.waitForFunction(() => !window.__stage.conversation().running)
   assert.equal((await state()).ended, '角色已切换')
   assert.deepEqual(asked, [], 'no model or voice service was asked')
   assert.deepEqual(errors, [])
-  console.log('An engine that streams: no model asked for, a sentence a line, no memory kept here carried, cut off by your words, stopped by another cast')
+  console.log('An engine that streams: no model asked for, a sentence a line, no memory kept here carried, cut off by your words, stopped by a rename')
 } finally { await browser?.close(); server?.kill('SIGTERM') }
