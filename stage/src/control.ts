@@ -2,7 +2,7 @@ import type { StageCommand, StageResult } from '../../protocol/src/stageCommands
 import { ACTION_IDS } from '../../protocol/src/commands'
 import { mixer } from './mixer'
 import { actors, type Actor } from './actors'
-import { formatOf } from './bodies'
+import { can, formatOf } from './bodies'
 import { conversation, talk } from './conversation'
 import { getLocale } from './i18n'
 import { cancel as cancelPtt, canHear, pttState, togglePtt } from './ptt'
@@ -21,7 +21,7 @@ export function stageState() {
       return { id: c.id, name: c.name, format: formatOf(c.model), remote: !!c.remote, hidden: !!c.hidden, muted: c.muted, volume: c.tuning.volume, driver: c.driver,
         parameters: actor?.status === 'ready' ? { ...actor.lastPose.params } : null, view: actor?.status === 'ready' ? { ...actor.lastPose.view } : null,
         status: c.hidden ? 'hidden' : actor?.status ?? 'loading', expression: actor?.expression ?? null, input: actor?.inputPhase ?? 'idle',
-        expressions: actor && actor.format !== 'png' ? actor.player.expressions.map((e) => ({ id: e.id, name: e.labels?.[getLocale()] ?? e.labels?.en ?? e.label })) : [], actions: c.remote ? [] : [...ACTION_IDS] }
+        expressions: actor && can(actor.format).expressions ? actor.player.expressions.map((e) => ({ id: e.id, name: e.labels?.[getLocale()] ?? e.labels?.en ?? e.label })) : [], actions: c.remote ? [] : [...ACTION_IDS] }
     }),
   }
 }
@@ -64,7 +64,7 @@ function trigger(a: Actor, id: string, how: 'down' | 'up' | 'press') {
 /** a move; shy also shows the character's own shy face for as long, when it has one and no expression is showing */
 function move(a: Actor, id: Exclude<(typeof ACTION_IDS)[number], 'away'>) {
   a.act(id)
-  const shy = id === 'shy' && !a.expression && a.format !== 'png' && a.player.expressions.find((x) => x.id === 'shy' || [x.label, ...Object.values(x.labels ?? {})].some((l) => /害羞|shy|照れ/i.test(l)))
+  const shy = id === 'shy' && !a.expression && can(a.format).expressions && a.player.expressions.find((x) => x.id === 'shy' || [x.label, ...Object.values(x.labels ?? {})].some((l) => /害羞|shy|照れ/i.test(l)))
   if (shy) a.pulseExpression(shy.id, 2.4)
 }
 
@@ -118,7 +118,7 @@ export function performStageCommand(cmd: StageCommand | KeyCommand): StageResult
   const actor = actors.get(target.id)
   if (!actor || actor.status !== 'ready') return { ok: false, status: 409, error: 'This avatar is not loaded' }
   if (cmd.do === 'expr') {
-    if (actor.format === 'png') return { ok: false, status: 409, error: 'This PNG avatar has no expression images' }
+    if (!can(actor.format).expressions) return { ok: false, status: 409, error: 'This PNG avatar has no expression images' }
     const id = /^\d+$/.test(cmd.id) ? actor.player.expressions[Number(cmd.id) - 1]?.id : cmd.id
     if (!id || !actor.player.expressions.some((e) => e.id === id)) return { ok: false, status: 404, error: 'Expression not found' }
     if (cmd.duration !== undefined) actor.pulseExpression(id, cmd.duration, cmd.weight)

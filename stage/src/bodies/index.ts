@@ -1,18 +1,21 @@
 import { pixelRatio } from '../quality'
 import { getLocale, tr } from '../i18n'
 import { Player, type PlayerOptions } from '@livliv-dev/player'
-import { BodyPlayer } from '@livliv-dev/player/body'
+import { BodyPlayer, type Body } from '@livliv-dev/player/body'
 import { PngBody } from '@livliv-dev/player/png'
 import { VrmBody } from '@livliv-dev/player/vrm'
 import { FigureBody } from './figure'
 import { localModels, type ModelRef } from '../scene'
 import { files as keptFiles } from '../vault'
-export type Format = 'livliv' | 'vrm' | 'png' | 'figure'
+import type { Format } from './formats'
+export { can, type Format } from './formats'
 export const formatOf = (ref: ModelRef): Format => ref.type === 'files' ? ref.format ?? 'livliv' : 'livliv'
 export type StagePlayer = Player | BodyPlayer
+/** what draws each format but Stage's own, which the Player draws itself */
+const BODIES = { png: () => new PngBody(), vrm: () => new VrmBody(), figure: () => new FigureBody() } satisfies Record<Exclude<Format, 'livliv'>, () => Body>
 export function makePlayer(canvas: HTMLCanvasElement, format: Format, options: PlayerOptions = {}): StagePlayer {
   const o = { followPointer: false as const, maxPixelRatio: pixelRatio(), lang: getLocale(), ...options }
-  return format === 'livliv' ? new Player(canvas, o) : new BodyPlayer(canvas, format === 'png' ? new PngBody() : format === 'figure' ? new FigureBody() : new VrmBody(), o)
+  return format === 'livliv' ? new Player(canvas, o) : new BodyPlayer(canvas, BODIES[format](), o)
 }
 export async function sourceOf(ref: ModelRef): Promise<string | Map<string, Blob>> {
   if (ref.type === 'url') return ref.url

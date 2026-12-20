@@ -4,7 +4,7 @@ import { refused } from './modelCheck'
 import { startFaceTracking, type FaceTracking } from '@livliv-dev/player/tracking'
 import { createSpeech, startLipSync, type LipSync, type LipSyncOptions, type Speech } from '@livliv-dev/player/voice'
 import { onQuality, pixelRatio } from './quality'
-import { formatOf, makePlayer, setPixelated, sourceOf, type Format, type StagePlayer } from './bodies'
+import { can, formatOf, makePlayer, setPixelated, sourceOf, type Format, type StagePlayer } from './bodies'
 import { busGain, onMixer } from './mixer'
 import { startInputTracking, type InputTracking } from './inputTracking'
 import { networkSource } from './networkTracking'
@@ -552,7 +552,7 @@ export class Actor {
     this.disposed = true; this.driverRun++
     clearTimeout(this.expressionExpiry); this.silence(); this.offInputs(); this.offQuality(); this.offMixer(); this.stopDriver?.()
     this.micStream?.getTracks().forEach((t) => t.stop())
-    const live = this.format !== 'png' && !this.player.contextLost  // a PNGTuber draws in 2D
+    const live = can(this.format).webgl && !this.player.contextLost
     this.voice.dispose(); this.player.dispose({ release: true })
     if (actors.get(this.item.id) === this) actors.delete(this.item.id)
     changed()

@@ -7,6 +7,7 @@
 import { ACTION_IDS } from '../../protocol/src/commands'
 import { actors, type Actor } from './actors'
 import { commandTarget, modeOf, performStageCommand, type KeyCommand } from './control'
+import { can } from './bodies/formats'
 import { participants, store } from './scene'
 
 /** the moves on Q W E R T, in the site's order (B is away) */
@@ -15,7 +16,7 @@ export const MOVE_KEYS = { q: 'nod', w: 'shake', e: 'tilt', r: 'hop', t: 'shy' }
 /** each expression's number key: its own (model.json's hotkey), else the digits left over, in order (VRM, PNG and
  *  models without). The Player keeps the hotkeys on its puppet but doesn't list them (0.4.0) */
 export function keysOf(a: Actor): { id: string; key: string }[] {
-  if (a.format === 'png' || a.status !== 'ready') return []
+  if (!can(a.format).expressions || a.status !== 'ready') return []
   const own = new Map<string, string>()
   const model = (a.player as unknown as { puppet?: { model?: { expressions?: { id: string; key?: string }[] } } }).puppet?.model
   for (const x of model?.expressions ?? []) if (typeof x.key === 'string' && /^[1-9]$/.test(x.key) && ![...own.values()].includes(x.key)) own.set(x.id, x.key)

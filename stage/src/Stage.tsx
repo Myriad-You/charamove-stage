@@ -9,7 +9,7 @@ import { tr } from './i18n'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
 import { ArrowDown, ArrowUp, Copy, FlipHorizontal2, Lock, LockOpen, Minus, Plus, Trash, EyeOff } from 'lucide-react'
 import { AssetImage, imageBackground, usePicture } from './assets'
-import { formatOf } from './bodies'
+import { can, formatOf } from './bodies'
 import { Actor, actors, crowdedOut, onActors, refused } from './actors'
 import { crowd, onLend, onRetry, useCrowded, useLent } from './contexts'
 import { talk, useConversation } from './conversation'
@@ -356,11 +356,11 @@ function CharacterView({ item }: { item: CharacterItem }) {
   const crowded = useCrowded(), lent = useLent(), [parked, setParked] = useState(false)
   const hiddenPark = !!item.hidden && (parked || crowded.size > 0)
   useEffect(() => setParked(hiddenPark), [hiddenPark])
-  const park = hiddenPark || (lent && format !== 'png')  // a PNGTuber draws in 2D
+  const park = hiddenPark || (lent && can(format).webgl)
   const still = useRef<HTMLCanvasElement | null>(null)
   useEffect(() => onLend(() => {
     const a = actor.current
-    if (a && a.format !== 'png' && a.status === 'ready' && !a.player.contextLost) still.current = stillOf(a.player.canvas, () => a.player.resize())
+    if (a && can(a.format).webgl && a.status === 'ready' && !a.player.contextLost) still.current = stillOf(a.player.canvas, () => a.player.resize())
   }), [])
   useEffect(() => onRetry(item.id, () => setRevision((n) => n + 1)), [item.id])
   useEffect(() => () => crowd(item.id, false), [item.id])
@@ -381,7 +381,7 @@ function CharacterView({ item }: { item: CharacterItem }) {
   useEffect(() => { void actor.current?.sync(item) }, [item])
   const a = actor.current ?? actors.get(item.id)
   return <>
-    <canvas key={format + revision + (park ? ' parked' : '')} ref={canvas} style={{ imageRendering: item.tuning.pixelated && format === 'png' ? 'pixelated' : undefined }} className={`character${item.mirror ? ' flip' : ''}${item.shadow ? ' shadow' : ''}`} />
+    <canvas key={format + revision + (park ? ' parked' : '')} ref={canvas} style={{ imageRendering: item.tuning.pixelated && can(format).pixelated ? 'pixelated' : undefined }} className={`character${item.mirror ? ' flip' : ''}${item.shadow ? ' shadow' : ''}`} />
     {a?.status === 'loading' && <span className="badge">{tr("载入中…")}</span>}
     {(error || a?.status === 'error') && <span className="badge err">{crowded.has(item.id) ? tr("角色太多，这个角色显示不出来") : error || a?.error}<button onClick={() => setRevision((n) => n + 1)}>{tr("重新加载")}</button></span>}
     {a?.status === 'ready' && a.error && <span className="badge err">{tr(a.error ?? '')}</span>}
