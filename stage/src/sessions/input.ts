@@ -6,7 +6,7 @@ import { participants, store, type CharacterItem } from '../scene'
 import type { Line } from '../core/lines'
 import type { YourLine } from './inbox'
 import { deliver } from './performance'
-import type { Run } from './run'
+import { current, type Run } from './run'
 import { picked } from './speakers'
 import { conversation, set } from './state'
 
@@ -27,10 +27,11 @@ export async function consumeInput(run: Run, { line, kind }: YourLine, signal: A
   } else await yours(run, line, signal, scope)
 }
 
-/** 记住…: saved in the scope the line was said in; not at all if an output switched the session since */
+/** 记住…: saved in the scope the line was said in; not at all if an output switched the session since, or on an engine
+ *  that remembers by itself (it is given the line) */
 export async function rememberLine(line: Line, target?: CharacterItem, scope = conversation().scope) {
   const remembered = line.text.match(/^(?:请)?记住(?:这件事)?[：:，,\s]*(.+)$/s)?.[1] ?? line.text.match(/^remember\s+(.+)$/is)?.[1]
-  if (!remembered || (loadBrainConfig().kind === 'demo' && conversation().mode !== 'realtime') || conversation().scope !== scope) return
+  if (!remembered || current()?.engine?.caps.ownMemory || (loadBrainConfig().kind === 'demo' && conversation().mode !== 'realtime') || conversation().scope !== scope) return
   const character = target ?? participants(store.get()).find((candidate) => candidate.id === picked() && candidate.lines === 'ai')
     ?? participants(store.get()).find((candidate) => candidate.lines === 'ai' && !candidate.remote)
   if (character) await memory.remember({ profileId: character.profileId ?? character.id, scope, text: remembered.trim(), sourceSessionId: conversation().sessionId, sourceLineIds: [line.id] })

@@ -7,19 +7,25 @@ import { chooseEngine } from '../brains/select'
 import { features } from '../core/platform'
 import { participants, store, type CharacterItem } from '../scene'
 import { castKey } from './context'
-import { current, type Run } from './run'
+import { current, type AiriBinding, type Run } from './run'
 import { set } from './state'
 
-/** binds the session to AIRI with this model and character; the function returned unbinds it */
-export function bindAiri(run: Run, model: ModelConfig, actor: CharacterItem, windowId = '') {
-  run.airi = { model: { ...model }, actorId: actor.id, windowId }
-  const offCast = store.subscribe(() => {
+/** binds the session to this character: another cast, or it renamed, played by you or a friend's, stops the session with
+ *  `ended`; the function returned stops watching */
+export function bindActor(run: Run, actor: CharacterItem, ended: string, airi?: AiriBinding) {
+  run.bound = { actorId: actor.id, ...(airi ? { airi } : {}) }
+  return store.subscribe(() => {
     if (current() !== run || run.signal.aborted) return
     const cast = participants(store.get()).filter((character) => character.lines === 'ai')
     if (cast.length === 1 && cast[0].id === actor.id && !cast[0].remote && cast[0].name === actor.name && run.boundProfiles === castKey()) return
     run.controller.abort()
-    set({ ended: tr('角色已切换，本次 AIRI 会话已停止') })
+    set({ ended })
   })
+}
+
+/** binds the session to AIRI with this model and character; the function returned unbinds it */
+export function bindAiri(run: Run, model: ModelConfig, actor: CharacterItem, windowId = '') {
+  const offCast = bindActor(run, actor, tr('角色已切换，本次 AIRI 会话已停止'), { model: { ...model }, actorId: actor.id, windowId })
   const offText = model.provider === LIVLIV ? onBrain(() => {
     if (current() !== run || run.signal.aborted || livlivNow().text) return
     run.controller.abort()
