@@ -21,6 +21,9 @@ export type LineAhead = { started(): void; dropped(): void }
  *  stops it, the viewer's message it answers, and the line with its voice when made */
 export type Ahead = { who: CharacterItem; after: string; topic: string; ctl: AbortController; chat: Chat | null; made: Promise<unknown> }
 
+/** the session is bound to one character (an engine that streams speaks for one): only it answers, what you say cuts
+ *  into its turn, and a change of the cast stops the session. airi: what it has besides when it runs on AIRI */
+export type Bound = { actorId: string; airi?: AiriBinding }
 /** the session runs on AIRI: its model, the character it is bound to, a window it sees, a game it plays */
 export type AiriBinding = { model: ModelConfig; actorId: string; windowId: string; game?: AiriGameConnection }
 
@@ -33,12 +36,15 @@ export class Run {
   single = false
   /** the 直播间's options while one runs */
   liveOptions: LiveOptions | null = null
-  /** the engine chosen when it started (AIRI, when chooseEngine chose it: brains/engines); null: each turn runs on the
-   *  brain set up at that moment (a model of one's own, LivLiv's points, the demo), so a model changed mid-session
-   *  answers the next line */
+  /** the engine chosen when it started (AIRI, when chooseEngine chose it: brains/engines; or another given); null: each
+   *  turn runs on the brain set up at that moment (a model of one's own, LivLiv's points, the demo), so a model changed
+   *  mid-session answers the next line */
   engine: Engine | null = null
-  /** the session runs on AIRI (sessions/airiBinding.ts) */
-  airi: AiriBinding | null = null
+  /** the one character it is bound to (sessions/airiBinding.ts); null: any of the cast speaks */
+  bound: Bound | null = null
+  /** what it has of AIRI, when it runs on it (part of `bound`) */
+  get airi() { return this.bound?.airi ?? null }
+  set airi(airi: AiriBinding | null) { this.bound = airi && { actorId: airi.actorId, airi } }
   /** the AI cast the session started with (its profiles): a change stops it */
   boundProfiles = ''
   /** what it may spend, settled when it started (sessions/spend.ts) */

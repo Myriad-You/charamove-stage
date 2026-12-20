@@ -9,7 +9,8 @@ import { freely, picked, takePick } from '../speakers'
 import type { Env, Policy } from '../runner'
 
 export function chatPolicy(run: Run, env: Env, setup: { until: number; close(): void }): Policy {
-  // your line answered next; your last line is what it answers (AIRI); a word of its own after a quiet while, once
+  // your line answered next; your last line is what it answers (an engine that streams); a word of its own after a
+  // quiet while, once
   let requested = false, replyToOwner = false, lastReply = 0, nudges = 0
   return {
     kind: 'chat', waitsWhileHeld: true,
@@ -18,7 +19,7 @@ export function chatPolicy(run: Run, env: Env, setup: { until: number; close(): 
     limits: { until: setup.until, timeUp: 'cut', generations: { again: true } },
     heard(n) { if (n) { requested = true; replyToOwner = true; nudges = 0 } },
     next() {
-      run.event = env.state().scope === 'public' && !(run.airi && replyToOwner) ? env.inbox.take(['external', 'game'])?.event ?? null : null
+      run.event = env.state().scope === 'public' && !(run.bound && replyToOwner) ? env.inbox.take(['external', 'game'])?.event ?? null : null
       if (run.event) requested = true
       if (picked()) requested = true
       if (!requested) {

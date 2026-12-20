@@ -121,12 +121,12 @@ export interface Policy {
 }
 
 /** a session takes over: the one running stops, a line the last one made ahead is given up, and this one runs: on AIRI
- *  with `airi`'s model when chooseEngine chose it, else each turn on the brain set up then */
-export function handOver(run: Run, env: Env, airi: ModelConfig | null = null) {
+ *  with this model when chooseEngine chose it, on the engine given, else each turn on the brain set up then */
+export function handOver(run: Run, env: Env, on: ModelConfig | Engine | null = null) {
   current()?.controller.abort()
   env.letGo(lastBegun())
   begin(run); env.follow(run)
-  run.engine = airi ? env.engine(airi) : null
+  run.engine = on && ('caps' in on ? on : env.engine(on))
 }
 
 /** the switch to the public record, if one is under way, done */
@@ -221,7 +221,7 @@ export async function runSession(policy: Policy, run: Run, env: Env) {
     stopClock()
     await policy.close?.()
     if (finish(run)) {
-      run.liveOptions = null; run.airi = null; run.event = null
+      run.liveOptions = null; run.bound = null; run.event = null
       if (policy.ended.silence !== 'none') env.silence(policy.ended.silence)
       env.set({ running: false, paused: false, thinking: null, ...policy.ended.reset })
       env.lookAround()

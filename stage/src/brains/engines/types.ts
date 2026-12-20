@@ -57,11 +57,12 @@ export type TurnRequest = {
 export type Utterance = Reply
 
 export interface Engine {
-  id: 'openai' | 'demo' | 'airi'
+  id: string
   /** stream: the answer comes a sentence at a time, each said as it comes; vision: it sees a game's frame or a window;
-   *  tools: it plays a game; multiCast: it can speak for any of several AI characters; memories: the most memories a
-   *  turn carries, when it is capped */
-  caps: { stream: boolean; vision: boolean; tools: boolean; multiCast: boolean; memories?: number }
+   *  tools: it plays a game; multiCast: it can speak for any of several AI characters (one that streams speaks for the
+   *  one its session is bound to: sessions/run.ts Bound); memories: the most memories a turn carries, when it is capped;
+   *  ownMemory: it remembers by itself, so a turn carries the conversation's lines but no memories or summary kept here */
+  caps: { stream: boolean; vision: boolean; tools: boolean; multiCast: boolean; memories?: number; ownMemory?: boolean }
   /** the character's answer, a line at a time; ending it early (return) gives up the rest */
   reply(request: TurnRequest, signal: AbortSignal): AsyncIterable<Utterance>
   /** a game action for the character (games, the Neuro bridge), or null when none fits */

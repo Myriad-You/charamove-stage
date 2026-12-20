@@ -75,9 +75,9 @@ export function startDuet(once: boolean) {
 export async function startChat(chosen: MemoryScope = conversation().chatScope, target?: string, firstInput?: ChatInput) {
   const scope = sessionScope(chosen)
   if (conversation().running) {
-    const state = conversation(), airi = current()?.airi
-    if ((state.mode === 'chat' || (state.mode === 'live' && airi)) && state.scope === scope
-      && (!airi || (state.sessionId && (!target || airi.actorId === target)))) return
+    const state = conversation(), bound = current()?.bound
+    if ((state.mode === 'chat' || (state.mode === 'live' && bound)) && state.scope === scope
+      && (!bound || (state.sessionId && (!target || bound.actorId === target)))) return
     throw new Error(tr('请先停止当前会话'))
   }
   const config = loadBrainConfig()
@@ -110,7 +110,7 @@ export async function startChat(chosen: MemoryScope = conversation().chatScope, 
   } catch (error) {
     unbind()
     if (finish(run)) {
-      run.airi = null
+      run.bound = null
       set({ running: false, engine: undefined, error: signal.aborted ? '' : error instanceof Error ? error.message : String(error) })
     }
     throw error

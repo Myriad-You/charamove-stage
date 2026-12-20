@@ -58,7 +58,7 @@ jobs:
         round: ${{ fromJSON(inputs.rounds == '5' && '[1, 2, 3, 4, 5]' || (inputs.rounds == '3' || contains(github.head_ref, 'release-')) && '[1, 2, 3]' || '[1]') }}
         include:
           - group: conversation
-            suites: chat memory demo-history demo-load lifecycle privacy start no-model points say-once recording-scope model-switch app-livliv livliv-switch livliv-free airi-web
+            suites: chat memory demo-history demo-load lifecycle privacy start no-model points say-once stream-engine recording-scope model-switch app-livliv livliv-switch livliv-free airi-web
           - group: voice
             suites: handsfree voice-setup realtime journey goals voicebox-dropout
           - group: editor
