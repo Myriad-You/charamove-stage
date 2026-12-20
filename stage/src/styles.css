@@ -997,8 +997,10 @@ button.account-cta:hover:not(:disabled) { background:#68549e;border-color:#68549
 .card-import-result p + p { margin-top: 4px; }
 .card-import-result .link { margin-top: 6px; display: inline-flex; align-items: center; gap: 4px; }
 .audience-panel .chat-sources { margin-bottom: 8px; }
-.bilibili-account { margin: 8px 0 12px; }
-.bilibili-account .row { align-items: center; justify-content: space-between; }
-.bilibili-account .row .hint { margin: 0; min-width: 0; overflow-wrap: anywhere; }
-.bilibili-account > button, .bilibili-account > .row { margin-top: 6px; }
+.bilibili-account, .chat-setup { margin: 8px 0 12px; }
+.bilibili-account .row, .chat-setup .row { align-items: center; justify-content: space-between; }
+.bilibili-account .row .hint, .chat-setup .row .hint { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.bilibili-account > button, .bilibili-account > .row, .chat-setup > button, .chat-setup > .row { margin-top: 6px; }
 .bilibili-code { display: block; width: 180px; height: 180px; margin: 4px auto 0; border: 1px solid var(--line); border-radius: 10px; }
+.chat-setup .row .hint { flex: 1; }
+.chat-setup .row .link { flex: none; }

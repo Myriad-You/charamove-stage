@@ -15,7 +15,7 @@ export type ChatSocket = {
   on(event: 'message', listener: (data: unknown, binary: boolean) => void): void
   on(event: 'close', listener: () => void): void
   on(event: 'error', listener: (error: Error) => void): void
-  send(data: Buffer): void
+  send(data: Buffer | string): void
   terminate(): void
 }
 type Owner = {

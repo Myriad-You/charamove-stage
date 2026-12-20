@@ -59,7 +59,7 @@ function fields(data: Buffer): Map<number, number | Buffer> | null {
 }
 
 /** 金瓜子, what paid gifts are priced in, to a 电池 */
-const COINS = 100
+export const COINS = 100
 type Gift = { user: string; coins: number; id: string }
 /** a gift in the older JSON, or in the newer protobuf, whose fields Bilibili doesn't publish: read as they were seen
  *  (2 and 15.2.1 the giver, 10 the gift: 5, 6 and 7 its price in 金瓜子 one way or another, 8 the currency) */
@@ -73,13 +73,21 @@ function gift(data: Json): Gift | null {
   return { user: text(all, 2) || text(inner(inner(all, 15), 2), 1), coins: text(what, 8) === 'gold' ? Math.max(0, ...prices) : 0, id: '' }
 }
 
+export type Viewer = Extract<BilibiliRoomEvent, { type: 'said' | 'paid' | 'guard' }>
+/** something paid, by its price in 电池: none when it was free */
+export function paid(user: string, batteries: number, id: string): Viewer[] {
+  const whole = Math.floor(batteries)
+  return user && whole >= 1 && Number.isSafeInteger(whole) ? [{ type: 'paid', user, batteries: whole, ...(id ? { id } : {}) }] : []
+}
+/** a paid message (醒目留言): its words, and its price in yuan */
+export function superChat(user: string, text: string, yuan: number, number: string): Viewer[] {
+  const id = number && 'sc-' + number
+  return user ? [...(text ? [{ type: 'said' as const, user, text, ...(id ? { id } : {}) }] : []), ...paid(user, yuan * 10, id)] : []
+}
+
 /** what a chat message says, in the editor's words: none for what isn't a viewer's line or gift, and for a free gift */
-export function read(body: Buffer): BilibiliRoomEvent[] {
+export function read(body: Buffer): Viewer[] {
   const message = json(body), data = object(message?.data)
-  const paid = (user: string, batteries: number, id: string): BilibiliRoomEvent[] => {
-    const whole = Math.floor(batteries)
-    return user && whole >= 1 && Number.isSafeInteger(whole) ? [{ type: 'paid', user, batteries: whole, ...(id ? { id } : {}) }] : []
-  }
   switch (string(message?.cmd).split(':')[0]) {
     case 'DANMU_MSG': {
       const info = Array.isArray(message!.info) ? message!.info as unknown[] : [], meta = Array.isArray(info[0]) ? info[0] as unknown[] : []
@@ -87,10 +95,7 @@ export function read(body: Buffer): BilibiliRoomEvent[] {
       const id = string(json(string(object(meta[15])?.extra))?.id_str)
       return text && user ? [{ type: 'said', user, text, ...(id ? { id } : {}) }] : []
     }
-    case 'SUPER_CHAT_MESSAGE': {
-      const user = string(object(data?.user_info)?.uname), text = string(data?.message), id = data?.id ? 'sc-' + String(data.id) : ''
-      return user ? [...(text ? [{ type: 'said' as const, user, text, ...(id ? { id } : {}) }] : []), ...paid(user, Number(data?.price) * 10, id)] : []
-    }
+    case 'SUPER_CHAT_MESSAGE': return superChat(string(object(data?.user_info)?.uname), string(data?.message), Number(data?.price), data?.id ? String(data.id) : '')
     case 'SEND_GIFT': case 'SEND_GIFT_V2': {
       const given = data && gift(data)
       return given ? paid(given.user, given.coins / COINS, given.id && 'gift-' + given.id) : []

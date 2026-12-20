@@ -19,6 +19,7 @@ import type { VoiceboxClient } from './voicebox'
 import type { SecretsStore } from './secrets'
 import type { RealtimeSockets } from './realtimeSocket'
 import type { BilibiliHost } from './bilibili'
+import type { BlivechatHost } from './blivechat'
 import type { UpdateCheck } from './updates'
 
 export type IpcDeps = {
@@ -31,6 +32,7 @@ export type IpcDeps = {
   secrets?: SecretsStore
   realtimeSockets?: RealtimeSockets
   bilibili?: BilibiliHost
+  blivechat?: BlivechatHost
   updates?: UpdateCheck
   capabilities: () => string[]
   local: () => { port: number; commandUrl: string } | null
@@ -81,6 +83,21 @@ export function registerIpc(deps: IpcDeps) {
     if (op === 'open') return bilibili.open(event.sender, id, room)
     if (op === 'close') return bilibili.close(id)
     throw new Error('Unknown Bilibili operation')
+  })
+  // blivechat, whose plugin Stage is (blivechat.ts): the Stage editor only; its folder is picked in the system's dialog
+  handle('livliv:blivechat', async (event, op, id) => {
+    const blivechat = deps.blivechat
+    if (!blivechat || APP !== 'stage' || event.sender !== mainContents()) throw new Error('Stage editor only')
+    if (op === 'get') return blivechat.state()
+    if (op === 'choose') {
+      const window = BrowserWindow.fromWebContents(event.sender)
+      const { filePaths } = window ? await dialog.showOpenDialog(window, { properties: ['openDirectory'] }) : { filePaths: [] }
+      return filePaths[0] ? blivechat.choose(filePaths[0]) : blivechat.state()
+    }
+    if (op === 'remove') return blivechat.remove()
+    if (op === 'open') return blivechat.open(event.sender, id)
+    if (op === 'close') return blivechat.close(id)
+    throw new Error('Unknown blivechat operation')
   })
   // a newer release on GitHub (updates.ts): the Stage editor only; null in a development run, which never checks
   handle('livliv:updates', (event, op, value) => {

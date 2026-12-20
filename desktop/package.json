@@ -32,6 +32,7 @@
     "test:airi-stage": "npm run build && npm run stage:web-dev && STAGE_TEST_RESOURCES=\"$PWD/../stage/dist-dev\" node test/airi-stage.mjs",
     "test:keys-stage": "npm run build && npm run stage:web-dev && STAGE_TEST_RESOURCES=\"$PWD/../stage/dist-dev\" node test/keys-stage.mjs",
     "test:bilibili-stage": "npm run build && npm run stage:web-dev && STAGE_TEST_RESOURCES=\"$PWD/../stage/dist-dev\" node test/bilibili-stage.mjs",
+    "test:blivechat-stage": "npm run build && npm run stage:web-dev && STAGE_TEST_RESOURCES=\"$PWD/../stage/dist-dev\" node test/blivechat-stage.mjs",
     "test:voicebox-stage": "npm run build && npm run stage:web-dev && STAGE_TEST_RESOURCES=\"$PWD/../stage/dist-dev\" node test/voicebox-stage.mjs",
     "test:airi-native-games": "npm run build && npm run stage:web-dev && STAGE_TEST_RESOURCES=\"$PWD/../stage/dist-dev\" node test/airi-native-games.mjs",
     "test:handsfree-stage": "npm run build && npm run stage:web && node test/handsfree-stage.mjs",

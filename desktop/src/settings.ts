@@ -30,6 +30,8 @@ export type Settings = {
   stage: { clickThrough: ClickMode; alwaysOnTop: boolean; bounds: Record<string, Rect> }
   /** LivLiv Stage's check for a newer release, once a day (updates.ts) */
   updates: UpdateSettings
+  /** the blivechat folder Stage's plugin was put in, or '' (blivechat.ts) */
+  blivechat: string
 }
 
 const FORMAT = 2
@@ -42,6 +44,7 @@ const DEFAULTS = (): Settings => ({
   hotkeys: APP === 'stage' ? { enabled: false, prefix: stagePrefix(), bindings: null } : { enabled: true, prefix: 'Control+Alt', bindings: null },
   stage: { clickThrough: 'alpha', alwaysOnTop: true, bounds: {} },
   updates: defaultUpdates(),
+  blivechat: '',
 })
 
 const file = () => join(app.getPath('userData'), 'settings.json')
@@ -73,6 +76,7 @@ function merge(saved: Record<string, unknown>): Settings {
       bounds: Object.fromEntries(Object.entries(o<Record<string, unknown>>(st.bounds)).filter((e): e is [string, Rect] => isRect(e[1])).slice(-50)),
     },
     updates: readUpdates(saved.updates),
+    blivechat: typeof saved.blivechat === 'string' ? saved.blivechat : '',
   }
 }
 

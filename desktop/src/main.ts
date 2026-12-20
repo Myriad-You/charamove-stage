@@ -29,6 +29,7 @@ import { VOICEBOX_URL, voiceboxClient } from './voicebox'
 import { secretsStore } from './secrets'
 import { realtimeSockets, type Socket } from './realtimeSocket'
 import { bilibiliHost, type ChatSocket } from './bilibili'
+import { blivechatHost } from './blivechat'
 import { updateCheck } from './updates'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 
@@ -75,6 +76,10 @@ const bilibili = APP === 'stage' ? bilibiliHost({
   fetch: (url, init) => fetch(bilibiliAt(url), init),
   connect: (url, options) => new SocketClient(bilibiliAt(url), { ...options, handshakeTimeout: 15_000 }) as unknown as ChatSocket,
   load: () => secrets?.own('bilibili') ?? null, save: async (text) => (await secrets?.setOwn('bilibili', text)) ?? false,
+}) : null
+const blivechat = APP === 'stage' ? blivechatHost({
+  fetch, connect: (url, options) => new SocketClient(url, { ...options, handshakeTimeout: 5_000 }) as unknown as ChatSocket,
+  load: () => settings().blivechat, save: (folder) => update((s) => { s.blivechat = folder }), about: { name: NAME, version: VERSION, platform: process.platform },
 }) : null
 // the keys open before the editor first loads (it reads them as it starts); every way of opening it waits for them
 const keysOpen = secrets ? app.whenReady().then(() => secrets.open()).catch(() => false) : Promise.resolve(false)
@@ -176,6 +181,7 @@ else {
       ...(secrets ? { secrets } : {}),
       ...(sockets ? { realtimeSockets: sockets } : {}),
       ...(bilibili ? { bilibili } : {}),
+      ...(blivechat ? { blivechat } : {}),
       ...(updates ? { updates } : {}),
       ...(motionInput ? { tracking: { get: () => motionInput.state(), set: async (value) => { update((s) => { s.trackingInput = value }); return motionInput.configure(value) } } } : {}),
       capabilities: () => (APP === 'stage' ? ['global-hotkeys', ...(api ? ['local-commands'] : [])] : capabilities()),

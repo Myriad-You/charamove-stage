@@ -75,7 +75,7 @@ Stage 1.0 は「何をしたいか」から始まります。やりたいこと�
   1 対 1 の会話では [Project AIRI](https://github.com/moeru-ai/airi) が記憶を受け持ちます。
 - **声。** OpenAI、Alibaba Cloud Model Studio、SiliconFlow、Aniwaffle、Kokoro、または [Voicebox](https://voicebox.sh)
   でこのコンピューター上の無料の声（デスクトップ版）。押して話す、リアルタイム通話にも対応。
-- **配信。** Twitch のコメント、bilibili のコメント（デスクトップ版）、OBS 出力、カメラでのフェイストラッキング、ゲームパッド、ゲーム接続と Neuro SDK、
+- **配信。** Twitch のコメント、bilibili のコメント（デスクトップ版。直接、または [blivechat](https://github.com/xfgryujk/blivechat) 経由）、OBS 出力、カメラでのフェイストラッキング、ゲームパッド、ゲーム接続と Neuro SDK、
   友だちと一緒にステージへ。**AI が配信** は、ネットワークの瞬断やサービスの混雑ですぐには止まりません。
 - **制作。** 16:9、9:16、1:1、4:3。吹き出しと字幕、テキストと画像。テンプレート。プロジェクトの保存と再読み込み。
 - **4 言語：** English、简体中文、繁體中文、日本語。

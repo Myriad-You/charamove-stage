@@ -58,7 +58,7 @@ Stage 是为「多个角色同台」做的。下表根据各项目自己的 READ
 | 多个 AI 角色互相聊天 | 能，一个舞台最多 30 个（浏览器里 15 个） | 文档未提及（在角色之间切换） | 能，群聊 | 文档未提及 |
 | 不填自己的 key，在浏览器里试 | 能，[livliv.ai/stage](https://livliv.ai/stage) | 能，需登录，用 AIRI 的额度 | 没有官方在线版（网页版需自己部署） | 有演示站（据 v2.78.0 发布说明） |
 | Ollama / LM Studio | 都支持 | 都支持 | 都支持 | 都支持 |
-| 读取的直播弹幕 | Twitch、B 站（桌面版，用的是 B 站网页版的接口） | 文档未提及（支持 Discord、Telegram 等） | B 站（实验性） | YouTube |
+| 读取的直播弹幕 | Twitch、B 站（桌面版，用的是 B 站网页版的接口，或经 blivechat） | 文档未提及（支持 Discord、Telegram 等） | B 站（实验性） | YouTube |
 | 应用内录视频 | 能，16:9 或 9:16 | 文档未提及 | 文档未提及 | 文档未提及 |
 | 桌面应用 | macOS、Windows | Windows、macOS、Linux（还有 Android、iOS） | Windows、macOS | 没有安装包（自己运行的网页应用） |
 | 代码许可 | Apache-2.0 | MIT | 服务端 MIT；网页端和桌面端用它自己的许可 | 它自己的许可，商用需付费授权 |
