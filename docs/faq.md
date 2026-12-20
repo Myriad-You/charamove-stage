@@ -62,7 +62,7 @@ it.
 | Several AI characters talking with each other | Yes, up to 30 on one stage (15 in a browser) | Not in its docs (you switch between characters) | Yes, group chat | Not in its docs |
 | Try it in a browser without your own key | Yes, [livliv.ai/stage](https://livliv.ai/stage) | Yes, signed in, with AIRI's credits | No hosted version (you host the web version) | A demo site, per its v2.78.0 release notes |
 | Ollama / LM Studio | Both | Both | Both | Both |
-| Live chat it reads | Twitch | Not in its docs (Discord, Telegram and others) | Bilibili (experimental) | YouTube |
+| Live chat it reads | Twitch, Bilibili (desktop app, through its web page's interface) | Not in its docs (Discord, Telegram and others) | Bilibili (experimental) | YouTube |
 | Records video in the app | Yes, 16:9 or 9:16 | Not in its docs | Not in its docs | Not in its docs |
 | Desktop app | macOS, Windows | Windows, macOS, Linux (and Android, iOS) | Windows, macOS | None packaged (a web app you run) |
 | Code licence | Apache-2.0 | MIT | Server MIT; web and desktop clients under their own licence | Its own licence; commercial use needs a paid licence |

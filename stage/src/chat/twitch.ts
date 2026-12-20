@@ -88,6 +88,13 @@ export const twitch: ChatSource = {
   key: 'livliv-stage:twitch',
   ask: 'Twitch 频道名',
   wrong: '频道名不对：请输入 twitch.tv/ 后面的频道名',
+  giving: {
+    about: '观众 Cheer、订阅或发口令时，小道具会飞向角色，角色会有反应',
+    first: '先连接 Twitch：连上以后才收得到 Cheer 和订阅',
+    cheer: { name: 'Cheer（Bits）', each: '每多少 Bits', rule: 'Cheer 每 {0} Bits 投喂 {1} 个', tried: '模拟 {0} Bits Cheer：已投喂 {1} 个' },
+    sub: { name: '订阅 / 续订', rule: '订阅投喂 {0} 个', tried: '模拟一次订阅：已投喂 {0} 个' },
+    gift: { name: '送订阅', rule: '送订阅每份投喂 {0} 个', tried: '模拟送 {0} 份订阅：已投喂 {1} 个' },
+  },
   address: (channel) => `twitch.tv/${channel}`,
   room(typed) {
     const name = typed.trim().toLowerCase().replace(/^#|^https?:\/\/(www\.)?twitch\.tv\//, '').replace(/\/.*$/, '')

@@ -13,6 +13,9 @@
 //                                        (the Stage editor only; secrets.ts)
 //   voicebox.profiles() / speak(id, line, language) / transcribe(id, wav, language) / cancel(id)   Voicebox on this
 //                                        computer (the Stage editor only; results, never thrown: voicebox.ts)
+//   bilibili.get() / login() / cancelLogin() / signOut() / open(id, room) / close(id)   a Bilibili live room's chat and
+//                                        the streamer's sign-in there, which stays in the app (the Stage editor only;
+//                                        bilibili.ts)
 //   updates.get() / set(check) / dismiss(version)   a newer release on GitHub, checked at most once a day (the Stage
 //                                        editor only; null in a development run: updates.ts)
 // The page's side and this one share one description of all this, the protocol package's DesktopApi: what is given here
@@ -28,6 +31,7 @@ import type { DesktopApi, DesktopInfo } from '#protocol/bridge'
 import type { UpdateNote } from '#protocol/bridge'
 import type { CmdBody } from '#protocol/commands'
 import type { RealtimeSocketEvent } from '#protocol/realtime'
+import type { BilibiliRoomEvent, BilibiliState } from '#protocol/bilibili'
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 
 const info = ipcRenderer.sendSync('livliv:info') as DesktopInfo | null
@@ -96,6 +100,25 @@ if (info) {
           const listener = (_event: IpcRendererEvent, id: string, value: RealtimeSocketEvent) => callback(id, value)
           ipcRenderer.on('livliv:realtime-socket-event', listener)
           return () => { ipcRenderer.removeListener('livliv:realtime-socket-event', listener) }
+        },
+      },
+      // a Bilibili live room's chat, read by the app signed in as the streamer (bilibili.ts)
+      bilibili: {
+        get: (): Promise<BilibiliState> => invoke('livliv:bilibili', 'get'),
+        login: (): Promise<BilibiliState> => invoke('livliv:bilibili', 'login'),
+        cancelLogin: (): Promise<BilibiliState> => invoke('livliv:bilibili', 'cancel-login'),
+        signOut: (): Promise<BilibiliState> => invoke('livliv:bilibili', 'sign-out'),
+        onState: (callback: (state: BilibiliState) => void) => {
+          const listener = (_event: IpcRendererEvent, state: BilibiliState) => callback(state)
+          ipcRenderer.on('livliv:bilibili-state', listener)
+          return () => { ipcRenderer.removeListener('livliv:bilibili-state', listener) }
+        },
+        open: (id: string, room: string): Promise<boolean> => invoke('livliv:bilibili', 'open', id, room),
+        close: (id: string): Promise<void> => invoke('livliv:bilibili', 'close', id),
+        onRoom: (callback: (id: string, event: BilibiliRoomEvent) => void) => {
+          const listener = (_event: IpcRendererEvent, id: string, value: BilibiliRoomEvent) => callback(id, value)
+          ipcRenderer.on('livliv:bilibili-room', listener)
+          return () => { ipcRenderer.removeListener('livliv:bilibili-room', listener) }
         },
       },
       voicebox: {

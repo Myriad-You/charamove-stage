@@ -23,6 +23,8 @@ export const PREFS = {
   'livliv-stage:speech': { group: 'connections', about: 'the speech API and its key' },
   'livliv-stage:realtime': { group: 'connections', about: 'the realtime call\'s provider and key' },
   'livliv-stage:twitch': { group: 'connections', about: 'the Twitch channel read' },
+  'livliv-stage:bilibili': { group: 'connections', about: 'the Bilibili live room read (desktop)' },
+  'livliv-stage:chat-source': { group: 'connections', about: 'the platform whose live chat was chosen last' },
   'livliv-stage:session': { group: 'account', about: 'the livliv.ai sign-in (desktop and self-hosted)' },
   'livliv-stage:keys-cleared': { group: 'connections', about: 'keys and the sign-in cleared here whose encrypted copy (desktop) is not yet deleted' },
   'livliv-stage:scene': { group: 'scenes', about: 'the stage being edited' },

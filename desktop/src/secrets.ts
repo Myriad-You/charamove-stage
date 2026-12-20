@@ -11,6 +11,8 @@
 /** the settings whose key is kept here, and the sign-in kept whole, by their names in the page's storage
  *  (stage/src/core/prefs.ts) */
 export const KEYED = new Set(['livliv-stage:brain', 'livliv-stage:brain-api', 'livliv-stage:speech', 'livliv-stage:realtime', 'livliv-stage:session'])
+/** the app's own, kept in the same file and never given to the page (bilibili.ts: the streamer's Bilibili sign-in) */
+export const OWN = new Set(['bilibili'])
 const MAX = 4096
 
 /** Electron's safeStorage, the asynchronous calls (and, on Linux, which password store it found) */
@@ -49,6 +51,15 @@ export function secretsStore({ encryption, platform, read, write }: SecretsDeps)
     saving = done.then(() => undefined)
     return done
   }
+  /** kept (an empty one removed): true once it is written to the file */
+  async function put(store: Record<string, string>, name: string, value: string): Promise<boolean> {
+    lost = lost.filter((n) => n !== name)
+    if ((store[name] ?? '') === value && (written[name] ?? '') === value) return true
+    if (value) store[name] = value
+    else delete store[name]
+    return save()
+  }
+  const ofPage = (store: Record<string, string>) => Object.fromEntries(Object.entries(store).filter(([name]) => KEYED.has(name)))
   return {
     /** as the app starts, before the editor loads: whether the store is in use (system encryption works) */
     async open(): Promise<boolean> {
@@ -64,7 +75,7 @@ export function secretsStore({ encryption, platform, read, write }: SecretsDeps)
       const stored = saved && typeof saved === 'object' && (saved as { values?: unknown }).values
       if (stored && typeof stored === 'object') {
         for (const [name, data] of Object.entries(stored as Record<string, unknown>)) {
-          if (!KEYED.has(name) || typeof data !== 'string') continue
+          if (!(KEYED.has(name) || OWN.has(name)) || typeof data !== 'string') continue
           try {
             const { result, shouldReEncrypt } = await encryption.decryptStringAsync(Buffer.from(data, 'base64'))
             opened[name] = result
@@ -78,17 +89,16 @@ export function secretsStore({ encryption, platform, read, write }: SecretsDeps)
     },
     /** every key kept, by setting, and those that couldn't be decrypted; null when there is no store */
     all(): { keys: Record<string, string>; lost: string[] } | null {
-      return values ? { keys: { ...values }, lost: [...lost] } : null
+      return values ? { keys: ofPage(values), lost: lost.filter((name) => KEYED.has(name)) } : null
     },
     /** a setting's key kept (an empty one removed): true once it is written to the file, false when it can't be */
     async set(name: unknown, value: unknown): Promise<boolean> {
       if (!values || typeof name !== 'string' || !KEYED.has(name) || typeof value !== 'string' || value.length > MAX) return false
-      lost = lost.filter((n) => n !== name)
-      if ((values[name] ?? '') === value && (written[name] ?? '') === value) return true
-      if (value) values[name] = value
-      else delete values[name]
-      return save()
+      return put(values, name, value)
     },
+    /** one of the app's own, or null; and one kept: false when it can't be */
+    own: (name: string): string | null => (OWN.has(name) && values?.[name]) || null,
+    async setOwn(name: string, value: string): Promise<boolean> { return !!values && OWN.has(name) && value.length <= MAX ? put(values, name, value) : false },
     /** keys still being written (the app waits for them before it quits) */
     pending: () => pending > 0,
     /** done when every key saved so far is written */

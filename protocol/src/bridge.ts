@@ -9,6 +9,7 @@ import type { CollabConfig, CollabState } from './collab'
 import type { AiriGameConfig, AiriGameConnection, AiriGameEvent, AiriGameMessage, AiriGameSnapshot } from './airiGame'
 import type { VoiceboxProfile, VoiceboxResult } from './voicebox'
 import type { RealtimeSocketEvent } from './realtime'
+import type { BilibiliRoomEvent, BilibiliState } from './bilibili'
 
 /** a global hotkey: the keys and the command they send */
 export type Binding = { accelerator: string; do: string }
@@ -61,6 +62,16 @@ export type DesktopApi = DesktopInfo & {
     send(id: string, data: string): Promise<boolean>
     close(id: string): Promise<void>
     onEvent(callback: (id: string, event: RealtimeSocketEvent) => void): () => void
+  }
+  /** a Bilibili live room's chat and the streamer's sign-in there: the app keeps the sign-in, the page gets its name */
+  bilibili?: {
+    get(): Promise<BilibiliState>
+    login(): Promise<BilibiliState>; cancelLogin(): Promise<BilibiliState>; signOut(): Promise<BilibiliState>
+    onState(callback: (state: BilibiliState) => void): () => void
+    /** reads a room's chat, in place of the one read now; what comes in goes to onRoom under this id */
+    open(id: string, room: string): Promise<boolean>
+    close(id: string): Promise<void>
+    onRoom(callback: (id: string, event: BilibiliRoomEvent) => void): () => void
   }
   onMotion?(callback: (event: MotionEvent) => void): () => void
   /** a newer release on GitHub, checked at most once a day; null in a development run, which never checks */

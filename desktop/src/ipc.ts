@@ -18,6 +18,7 @@ import { readAiriGameConfig } from '#protocol/airiGame'
 import type { VoiceboxClient } from './voicebox'
 import type { SecretsStore } from './secrets'
 import type { RealtimeSockets } from './realtimeSocket'
+import type { BilibiliHost } from './bilibili'
 import type { UpdateCheck } from './updates'
 
 export type IpcDeps = {
@@ -29,6 +30,7 @@ export type IpcDeps = {
   voicebox?: VoiceboxClient
   secrets?: SecretsStore
   realtimeSockets?: RealtimeSockets
+  bilibili?: BilibiliHost
   updates?: UpdateCheck
   capabilities: () => string[]
   local: () => { port: number; commandUrl: string } | null
@@ -66,6 +68,19 @@ export function registerIpc(deps: IpcDeps) {
     if (op === 'send') return sockets.send(id, a)
     if (op === 'close') { sockets.close(id); return true }
     return false
+  })
+  // Bilibili's live chat and the streamer's sign-in there (bilibili.ts): the Stage editor only; the page gets the name
+  // and the chat, never the sign-in
+  handle('livliv:bilibili', (event, op, id, room) => {
+    const bilibili = deps.bilibili
+    if (!bilibili || APP !== 'stage' || event.sender !== mainContents()) throw new Error('Stage editor only')
+    if (op === 'get') return bilibili.state(event.sender)
+    if (op === 'login') return bilibili.login(event.sender)
+    if (op === 'cancel-login') return bilibili.cancelLogin()
+    if (op === 'sign-out') return bilibili.signOut()
+    if (op === 'open') return bilibili.open(event.sender, id, room)
+    if (op === 'close') return bilibili.close(id)
+    throw new Error('Unknown Bilibili operation')
   })
   // a newer release on GitHub (updates.ts): the Stage editor only; null in a development run, which never checks
   handle('livliv:updates', (event, op, value) => {

@@ -5,17 +5,19 @@ import { LANGUAGES } from '../src/i18n'
 import { PREFS } from '../src/core/prefs'
 import { SOURCES, SOURCE_IDS, type SourceId } from '../src/chat/sources'
 import type { ChatSink, ChatSource, GivenBody } from '../src/chat/source'
+import type { BilibiliRoomEvent } from '../../protocol/src/bilibili'
 
 const kept = new Map<string, string>()
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => kept.set(key, value) } })
-const { connect, disconnect, chatState, blockUser, onChat, onAudienceMessage, onAudienceEvent } = await import('../src/danmaku')
+const { chooseSource, connect, disconnect, chatState, blockUser, onChat, onAudienceMessage, onAudienceEvent } = await import('../src/danmaku')
 
 test('each source keeps its room under a listed preference and has its words in every language', () => {
   assert.ok(SOURCE_IDS.length > 0)
   for (const id of SOURCE_IDS) {
     const source: ChatSource = SOURCES[id]
     assert.ok(source.key in PREFS, source.key)
-    for (const text of [source.ask, source.wrong]) assert.ok(LANGUAGES.every((l) => messages[text]?.[l.id]), text)
+    const { giving: { about, first, cheer, sub, gift } } = source
+    for (const text of [source.ask, source.wrong, about, first, ...Object.values(cheer), ...Object.values(sub), ...Object.values(gift ?? {})]) assert.ok(LANGUAGES.every((l) => messages[text]?.[l.id]), text)
   }
 })
 
@@ -23,7 +25,7 @@ test('a source of another platform needs nothing of danmaku.ts: cleaning, repeat
   const opened: { room: string; sink: ChatSink; closed: boolean }[] = []
   const id = 'elsewhere' as SourceId, sources = SOURCES as Record<string, ChatSource>
   sources[id] = {
-    name: 'Elsewhere', key: 'elsewhere-room', ask: 'room', wrong: 'no such room', address: (room) => `elsewhere.example/${room}`,
+    name: 'Elsewhere', key: 'elsewhere-room', ask: 'room', wrong: 'no such room', giving: SOURCES.twitch.giving, address: (room) => `elsewhere.example/${room}`,
     room: (typed) => /^\d+$/.test(typed) ? typed : null,
     open(room, sink) { const it = { room, sink, closed: false }; opened.push(it); return () => { it.closed = true } },
   }
@@ -49,6 +51,9 @@ test('a source of another platform needs nothing of danmaku.ts: cleaning, repeat
     sink.retrying('back soon'); assert.deepEqual([chatState().status, chatState().error], ['connecting', 'back soon'])
     sink.on(); assert.deepEqual([chatState().status, chatState().error], ['on', ''])
 
+    // no such room: left, said, and not tried again
+    sink.failed('no such room here'); assert.deepEqual([chatState().status, chatState().error, opened[0].closed], ['error', 'no such room here', true])
+
     connect(id, '43')
     assert.deepEqual(opened.map((o) => o.closed), [true, false], 'the room read before is left first')
     disconnect()
@@ -56,4 +61,36 @@ test('a source of another platform needs nothing of danmaku.ts: cleaning, repeat
   } finally {
     offs.forEach((off) => off()); blockUser('Bob'); delete sources[id]; disconnect()
   }
+})
+
+test('the platform chosen is remembered with its room, and can\'t be changed while a room is read', () => {
+  kept.set('livliv-stage:bilibili', '6')
+  chooseSource('bilibili'); assert.deepEqual([chatState().source, chatState().channel, kept.get('livliv-stage:chat-source')], ['bilibili', '6', 'bilibili'])
+  const sources = SOURCES as Record<string, ChatSource>, real = sources.bilibili
+  sources.bilibili = { ...real, open: () => () => {} }
+  try { connect('bilibili', '6'); chooseSource('twitch'); assert.equal(chatState().source, 'bilibili') } finally { sources.bilibili = real; disconnect() }
+  chooseSource('twitch'); assert.equal(chatState().source, 'twitch')
+})
+
+test('Bilibili is read through the desktop app: its events in the editor\'s words, and its own room only', async () => {
+  connect('bilibili', '6'); assert.deepEqual([chatState().status, SOURCES.bilibili.missing!()], ['error', 'B站弹幕只有桌面版能读'], 'in a browser')
+  type Tell = (id: string, event: BilibiliRoomEvent) => void
+  const opened: [string, string][] = [], closed: string[] = []
+  let tell: Tell = () => {}, answer = true
+  const bilibili = { open: async (id: string, room: string) => { opened.push([id, room]); return answer }, close: async (id: string) => { closed.push(id) }, onRoom: (f: Tell) => { tell = f; return () => {} } }
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { livlivDesktop: { bilibili } } })
+  const said: string[] = [], given: GivenBody[] = [], offs = [onAudienceMessage((c) => said.push(c.text)), onAudienceEvent((e) => given.push(e))]
+  try {
+    assert.equal(SOURCES.bilibili.missing!(), null)
+    connect('bilibili', 'https://live.bilibili.com/6'); const [id, room] = opened[0]; assert.equal(room, '6')
+    tell('another', { type: 'on' }); assert.equal(chatState().status, 'connecting')
+    tell(id, { type: 'on' }); assert.equal(chatState().status, 'on')
+    tell(id, { type: 'said', user: 'Ana', text: '你好', id: 'b1' }); tell(id, { type: 'said', user: 'Ana', text: '你好', id: 'b1' })
+    tell(id, { type: 'paid', user: 'Ana', batteries: 300, id: 'b2' }); tell(id, { type: 'guard', user: 'Ana' })
+    assert.deepEqual(said, ['你好']); assert.deepEqual(given.map((g) => g.kind === 'cheer' ? g.bits : g.kind), [300, 'sub'])
+    tell(id, { type: 'retrying', why: 'limited' }); assert.deepEqual([chatState().status, chatState().error], ['connecting', 'B站暂时限制了访问，正在重试'])
+    tell(id, { type: 'no-room' }); assert.equal(chatState().status, 'error'); assert.deepEqual(closed, [id])
+    tell(id, { type: 'on' }); assert.equal(chatState().status, 'error', 'nothing after it is closed')
+    answer = false; connect('bilibili', '6'); await new Promise((resolve) => setImmediate(resolve)); assert.equal(chatState().status, 'error')
+  } finally { offs.forEach((off) => off()); disconnect(); Reflect.deleteProperty(globalThis, 'window') }
 })

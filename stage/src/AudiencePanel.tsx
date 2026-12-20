@@ -2,24 +2,29 @@ import { tr } from './i18n'
 import { AudienceActions } from './AudienceActions'
 import { AudienceThrows } from './AudienceThrows'
 import { useState } from 'react'
-import { SOURCES } from './chat/sources'
-import { blockUser, connect, disconnect, simulate, useChat } from './danmaku'
+import { BilibiliAccount } from './BilibiliAccount'
+import type { ChatSource } from './chat/source'
+import { SOURCE_IDS, SOURCES } from './chat/sources'
+import { blockUser, chatState, chooseSource, connect, disconnect, simulate, useChat } from './danmaku'
 
 export function AudiencePanel({ heading = true }: { heading?: boolean }) {
-  const chat = useChat(), source = SOURCES[chat.source]
+  const chat = useChat(), source: ChatSource = SOURCES[chat.source], missing = source.missing?.() ?? null
+  const busy = chat.status === 'on' || chat.status === 'connecting'
   const [channel, setChannel] = useState(chat.channel), [test, setTest] = useState('')
   const [testOpen, setTestOpen] = useState(chat.status !== 'on')
   const send = () => { if (test.trim()) { simulate(tr("测试观众"), test); setTest('') } }
   return <section className="section audience-panel">
     {heading && <h3>{tr("观众弹幕")}</h3>}
+    <div className="seg chat-sources" role="group" aria-label={tr('直播平台')}>{SOURCE_IDS.map((id) => <button key={id} className={id === chat.source ? 'on' : ''} aria-pressed={id === chat.source} disabled={busy && id !== chat.source} title={busy && id !== chat.source ? tr('先断开再换平台') : ''} onClick={() => { chooseSource(id); setChannel(chatState().channel) }}>{SOURCES[id].name}</button>)}</div>
     <div className="row">
-      <input value={channel} placeholder={tr(source.ask)} aria-label={tr(source.ask)} onChange={(e) => setChannel(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') connect(chat.source, channel) }} />
-      {chat.status === 'on' || chat.status === 'connecting' ? <button onClick={disconnect}>{tr("断开")}</button> : <button disabled={!channel.trim()} onClick={() => connect(chat.source, channel)}>{tr("连接")}</button>}
+      <input value={channel} placeholder={tr(source.ask)} aria-label={tr(source.ask)} onChange={(e) => setChannel(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !missing) connect(chat.source, channel) }} />
+      {busy ? <button onClick={disconnect}>{tr("断开")}</button> : <button disabled={!channel.trim() || !!missing} onClick={() => connect(chat.source, channel)}>{tr("连接")}</button>}
     </div>
     {chat.status === 'on' && <p className="hint ok">{tr('已连接 {0}', source.address(chat.channel))} {tr("· 只读取公开聊天")}</p>}
     {chat.status === 'connecting' && <p className="hint">{chat.error || tr("正在连接…")}</p>}
     {chat.status === 'error' && <p className="hint error">{tr(chat.error ?? '')}</p>}
-    <p className="hint">{tr("目前只支持 Twitch，B站、YouTube 还不支持")}</p>
+    {missing && <p className="hint warn">{tr(missing)}</p>}
+    {chat.source === 'bilibili' && <BilibiliAccount />}
     <AudienceActions />
     <AudienceThrows />
     <details className="test-chat" open={testOpen} onToggle={(e) => setTestOpen(e.currentTarget.open)}><summary>{tr("试发一条弹幕")}</summary><div className="row spaced">
