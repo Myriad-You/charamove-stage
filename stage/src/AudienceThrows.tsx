@@ -4,8 +4,7 @@
 import { useEffect, useState } from 'react'
 import { PartyPopper } from 'lucide-react'
 import { actors, onActors } from './actors'
-import type { GivingWords } from './chat/source'
-import { SOURCES } from './chat/sources'
+import { givingOf, inWords } from './chat/words'
 import { useChat } from './danmaku'
 import { getLocale, tr } from './i18n'
 import { openOutput, outputOpen } from './link'
@@ -22,7 +21,7 @@ function Count({ label, value, min = 1, max = VOLLEY, set }: { label: string; va
 }
 
 export function AudienceThrows() {
-  const { scene } = useScene(), s = readThrows(scene.talk.throws), live = useThrows(), chat = useChat(), name = throwsName(), words: GivingWords = SOURCES[chat.source].giving, { gift } = words
+  const { scene } = useScene(), s = readThrows(scene.talk.throws), live = useThrows(), chat = useChat(), name = throwsName(), words = givingOf(chat.rooms, chat.source), gift = words.map((w) => w.gift).find((g) => g !== null)
   const [open, setOpen] = useState(s.on)
   const [word, setWord] = useState(s.command.word), [copied, setCopied] = useState(false)
   const [output, setOutput] = useState(outputOpen())
@@ -40,8 +39,8 @@ export function AudienceThrows() {
   const noteFor = (row: string) => asked === row && live.note && !live.paused ? <p className={'hint ' + (live.note.ok ? 'ok' : 'error')} role="status">{live.note.text}</p> : null
   const copy = () => {
     const parts = [
-      s.cheer.on && tr(words.cheer.rule, s.cheer.bits, s.cheer.count),
-      s.sub.on && tr(words.sub.rule, s.sub.count),
+      s.cheer.on && inWords(words, (w) => w.cheer.rule, s.cheer.bits, s.cheer.count),
+      s.sub.on && inWords(words, (w) => w.sub.rule, s.sub.count),
       gift && s.gift.on && tr(gift.rule, s.gift.count),
       s.command.on && tr('发 {0} 投喂 {1} 个（每人 {2} 秒 1 次）', s.command.word, s.command.count, s.perViewer),
     ].filter(Boolean)
@@ -54,21 +53,21 @@ export function AudienceThrows() {
       <label className="switch"><span>{tr('启用{0}', name)}</span><input type="checkbox" checked={s.on} onChange={(e) => { set({ on: e.target.checked }); if (e.target.checked) resumeThrows() }} /><i /></label>
       {s.on && cast.length > 0 && (live.paused ? <button onClick={resumeThrows}>{tr('继续')}</button> : <button onClick={stopThrows}>{tr('停下')}</button>)}
     </div>
-    <p className="hint">{tr(words.about)}</p>
+    {words.map((w) => <p className="hint" key={w.about}>{tr(w.about)}</p>)}
     {s.on && <>
       {!cast.length ? <p className="hint warn">{tr('先添加角色')}</p> : <>
         {live.paused && <p className="hint warn" role="status">{tr('已暂停：不再投喂，点「继续」再开始')}</p>}
-        {chat.status !== 'on' && <p className="hint warn">{tr(words.first)}</p>}
+        {chat.status !== 'on' && <p className="hint warn">{tr(words[0].first)}</p>}
         {output ? <p className="hint ok" role="status">{tr('输出窗口已打开')}</p> : <p className="hint warn">{tr('OBS 里还看不到：输出窗口没开')} <button className="link" onClick={() => openOutput(scene.width, scene.height, scene.background === 'transparent')}>{tr('打开输出窗口')}</button></p>}
         <h4>{tr('什么时候投喂')}</h4>
         <div className={chat.status === 'on' ? 'when' : 'when muted'}>
           <div className="audience-rule">
-            <div className="audience-rule-head"><label className="switch"><span>{tr(words.cheer.name)}</span><input type="checkbox" checked={s.cheer.on} onChange={(e) => set({ cheer: { ...s.cheer, on: e.target.checked } })} /><i /></label><button disabled={!s.cheer.on || live.paused} onClick={() => test({ kind: 'cheer', bits: s.cheer.bits }, 'cheer', (n) => tr(words.cheer.tried, s.cheer.bits, n))}>{tr('试一下')}</button></div>
+            <div className="audience-rule-head"><label className="switch"><span>{inWords(words, (w) => w.cheer.name)}</span><input type="checkbox" checked={s.cheer.on} onChange={(e) => set({ cheer: { ...s.cheer, on: e.target.checked } })} /><i /></label><button disabled={!s.cheer.on || live.paused} onClick={() => test({ kind: 'cheer', bits: s.cheer.bits }, 'cheer', (n) => tr(words[0].cheer.tried, s.cheer.bits, n))}>{tr('试一下')}</button></div>
             {noteFor('cheer')}
-            <div className="pair"><Count label={tr(words.cheer.each)} value={s.cheer.bits} max={100_000} set={(bits) => set({ cheer: { ...s.cheer, bits } })} /><Count label={tr('投喂几个')} value={s.cheer.count} set={(count) => set({ cheer: { ...s.cheer, count } })} /></div>
+            <div className="pair"><Count label={inWords(words, (w) => w.cheer.each)} value={s.cheer.bits} max={100_000} set={(bits) => set({ cheer: { ...s.cheer, bits } })} /><Count label={tr('投喂几个')} value={s.cheer.count} set={(count) => set({ cheer: { ...s.cheer, count } })} /></div>
           </div>
           <div className="audience-rule">
-            <div className="audience-rule-head"><label className="switch"><span>{tr(words.sub.name)}</span><input type="checkbox" checked={s.sub.on} onChange={(e) => set({ sub: { ...s.sub, on: e.target.checked } })} /><i /></label><button disabled={!s.sub.on || live.paused} onClick={() => test({ kind: 'sub' }, 'sub', (n) => tr(words.sub.tried, n))}>{tr('试一下')}</button></div>
+            <div className="audience-rule-head"><label className="switch"><span>{inWords(words, (w) => w.sub.name)}</span><input type="checkbox" checked={s.sub.on} onChange={(e) => set({ sub: { ...s.sub, on: e.target.checked } })} /><i /></label><button disabled={!s.sub.on || live.paused} onClick={() => test({ kind: 'sub' }, 'sub', (n) => tr(words[0].sub.tried, n))}>{tr('试一下')}</button></div>
             {noteFor('sub')}
             <Count label={tr('投喂几个')} value={s.sub.count} set={(count) => set({ sub: { ...s.sub, count } })} />
           </div>

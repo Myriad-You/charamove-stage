@@ -23,10 +23,10 @@ test('links, bot commands and empty text are ignored; text truncates by Unicode 
 test('failed Twitch connections retry after 2, 4, 8 … seconds, at most a minute apart, and never give up; manual disconnect cancels a pending retry', (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   connectTwitch('https://twitch.tv/test_channel')
-  assert.equal(chatState().channel, 'test_channel')
+  assert.equal(chatState().rooms.twitch.channel, 'test_channel')
   for (const delay of [2000, 4000, 8000, 16000, 32000, 60000, 60000, 60000]) {
     Socket.all.at(-1)!.close()
-    assert.deepEqual([chatState().status, chatState().error], ['connecting', tr('连接中断，') + delay / 1000 + tr(' 秒后重试')])
+    assert.deepEqual([chatState().status, chatState().rooms.twitch.error], ['connecting', tr('连接中断，') + delay / 1000 + tr(' 秒后重试')])
     const count = Socket.all.length
     t.mock.timers.tick(delay - 1); assert.equal(Socket.all.length, count)
     t.mock.timers.tick(1); assert.equal(Socket.all.length, count + 1)
