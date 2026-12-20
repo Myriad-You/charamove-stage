@@ -1570,12 +1570,6 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
     "en": "Connect",
     "ja": "接続"
   },
-  "已连接 twitch.tv/": {
-    "zh-Hans": "已连接 twitch.tv/",
-    "zh-Hant": "已連接 twitch.tv/",
-    "en": "Connected to twitch.tv/",
-    "ja": "twitch.tv/ に接続中："
-  },
   "· 只读取公开聊天": {
     "zh-Hans": "· 只读取公开聊天",
     "zh-Hant": "· 只讀取公開聊天",
