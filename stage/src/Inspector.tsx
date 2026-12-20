@@ -35,6 +35,7 @@ import { showCardPage, useCardPage } from './shell/cardPage'
 import { CardImport } from './CardImport'
 import { CARD_LIMITS } from './characterCard'
 import { SITE } from './host'
+import { can } from './bodies/formats'
 
 const settingsLabel = (item?: Item) => tr(item ? ({ character: '角色设置', subtitle: '字幕设置', text: '文字设置', image: '图片设置' })[item.kind] : '舞台设置')
 
@@ -216,7 +217,7 @@ function ReactionSection({ c, patch }: { c: CharacterItem; patch: (value: Partia
       <details className="advanced reaction-details"><summary>{tr('调整表情与节奏')}</summary>
         <Slider label={tr('反应强度')} value={settings.intensity} min={0} max={1} step={0.1} show={`${Math.round(settings.intensity * 100)}%`} set={(intensity) => patch({ reactions: { ...settings, intensity } })} />
         <Slider label={tr('小动作幅度')} value={settings.motion ?? 0.85} min={0} max={1} step={0.05} show={`${Math.round((settings.motion ?? 0.85) * 100)}%`} set={(motion) => patch({ reactions: { ...settings, motion } })} />
-        {a?.format !== 'png' && a?.status === 'ready' && (Object.entries({ happy: '开心', shy: '害羞', angry: '生气', sad: '难过', surprised: '惊讶', curious: '好奇', confused: '疑惑', amused: '好笑', proud: '得意', thoughtful: '思考' }) as [ReactionFeeling, string][]).map(([feeling, label]) => <label className="field" key={feeling}><span>{tr(label)}</span><select aria-label={tr('{0}时的表情', tr(label))} value={a.player.expressions.some((expression) => expression.id === settings.mapping?.[feeling]) ? settings.mapping?.[feeling] : ''} onChange={(event) => patch({ reactions: { ...settings, mapping: { ...settings.mapping, [feeling]: event.target.value } } })}><option value="">{tr('自动选择')}</option>{a.player.expressions.map((expression) => <option key={expression.id} value={expression.id}>{expression.labels?.[getLocale()] ?? expression.label}</option>)}</select></label>)}
+        {a?.status === 'ready' && can(a.format).expressions && (Object.entries({ happy: '开心', shy: '害羞', angry: '生气', sad: '难过', surprised: '惊讶', curious: '好奇', confused: '疑惑', amused: '好笑', proud: '得意', thoughtful: '思考' }) as [ReactionFeeling, string][]).map(([feeling, label]) => <label className="field" key={feeling}><span>{tr(label)}</span><select aria-label={tr('{0}时的表情', tr(label))} value={a.player.expressions.some((expression) => expression.id === settings.mapping?.[feeling]) ? settings.mapping?.[feeling] : ''} onChange={(event) => patch({ reactions: { ...settings, mapping: { ...settings.mapping, [feeling]: event.target.value } } })}><option value="">{tr('自动选择')}</option>{a.player.expressions.map((expression) => <option key={expression.id} value={expression.id}>{expression.labels?.[getLocale()] ?? expression.label}</option>)}</select></label>)}
         <Slider label={tr('默认保持时间')} value={settings.holdSeconds ?? 1.8} min={0.2} max={8} step={0.2} show={tr('{0} 秒', (settings.holdSeconds ?? 1.8).toFixed(1))} set={(holdSeconds) => patch({ reactions: { ...settings, holdSeconds } })} />
         <Slider label={tr('反应间隔')} value={settings.cooldownSeconds ?? 1.6} min={0} max={8} step={0.2} show={tr('{0} 秒', (settings.cooldownSeconds ?? 1.6).toFixed(1))} set={(cooldownSeconds) => patch({ reactions: { ...settings, cooldownSeconds } })} />
       </details>
@@ -310,9 +311,9 @@ function CharacterPanel({ c, patch, onAccount, onVoice }: { c: CharacterItem; pa
       {talkMotion && <Slider label={tr("说话时的动作")} value={c.talk} min={0} max={1.5} step={0.05} show={`${Math.round(c.talk * 100)}%`} set={(t) => patch({ talk: t })} />}
       {!tracked && c.driver !== 'pointer' && c.tuning.idle && <div className="field"><span>{tr("眼神")}</span><Seg value={c.gaze} options={GAZES} set={(gaze) => patch({ gaze })} /></div>}
     </Section>
-  const expressions = a?.status === 'ready' && <Section title={a.format === 'png' ? tr("动作") : tr("表情与动作")}>
-      {a.format !== 'png' && <Slider label={tr("表情强度")} value={c.tuning.expressionStrength} min={0} max={1} step={.05} show={`${Math.round(c.tuning.expressionStrength * 100)}%`} set={(expressionStrength) => patch({ tuning: { ...c.tuning, expressionStrength } })} />}
-      {a.format !== 'png' && <div className="chips">
+  const expressions = a?.status === 'ready' && <Section title={can(a.format).expressions ? tr("表情与动作") : tr("动作")}>
+      {can(a.format).expressions && <Slider label={tr("表情强度")} value={c.tuning.expressionStrength} min={0} max={1} step={.05} show={`${Math.round(c.tuning.expressionStrength * 100)}%`} set={(expressionStrength) => patch({ tuning: { ...c.tuning, expressionStrength } })} />}
+      {can(a.format).expressions && <div className="chips">
         {a.player.expressions.map((x) => <button key={x.id} className={a.expression === x.id ? 'on' : ''} onClick={() => a.setExpression(x.id)}>{nameOf(x)}{keys.get(x.id) && <kbd>{keys.get(x.id)}</kbd>}</button>)}
         <button onClick={() => a.setExpression(null)}>{tr("恢复")}<kbd>0</kbd></button>
       </div>}

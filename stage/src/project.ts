@@ -3,6 +3,7 @@ import { modelFiles } from '@livliv-dev/player'
 import { archivePath, packFiles, PROJECT_LIMIT, unpackFiles } from './archive'
 import { backgroundUrl, cacheAsset, imageBackground, inspectPicture } from './assets'
 import { formatOf, sourceOf, type Format } from './bodies'
+import { isFormat } from './bodies/formats'
 import { getAsset, importAssets, kept, type StoredAsset, type StoredModel } from './vault'
 import { emptyScene, loadable, localModels, persistentScene, shareCast, uid, type Project, type Scene } from './scene'
 import { modelId } from './livliv'
@@ -17,7 +18,6 @@ type Manifest = Project & { format: 'livliv-stage-project'; version: 1; models: 
 const bad = () => new Error(tr('项目内容无效或缺少素材'))
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 const text = (value: unknown, max = 160): value is string => typeof value === 'string' && value.length > 0 && value.length <= max
-const formats: Format[] = ['livliv', 'vrm', 'png', 'figure']
 function plainBackground(value: string) {
   if (value === 'transparent' || /^#(?:[a-f\d]{3}|[a-f\d]{4}|[a-f\d]{6}|[a-f\d]{8})$/i.test(value)) return true
   if (!/^(?:linear|radial)-gradient\([a-z\d\s#%.,+\-()/]*\)$/i.test(value)) return false
@@ -141,7 +141,7 @@ function sceneFrom(value: unknown, packed: boolean): Scene {
     if (item.kind === 'character') {
       if ((typeof item.name !== 'string' || item.name.length > 256) || typeof item.persona !== 'string' || !record(item.model) || !record(item.voice)) throw bad()
       const ref = item.model
-      if (packed ? ref.type !== 'files' || !text(ref.key) || !formats.includes(ref.format as Format) : ref.type === 'files' ? !text(ref.key) : ref.type !== 'url' || !text(ref.url, 8192)) throw bad()
+      if (packed ? ref.type !== 'files' || !text(ref.key) || !isFormat(ref.format) : ref.type === 'files' ? !text(ref.key) : ref.type !== 'url' || !text(ref.url, 8192)) throw bad()
       if (ref.livlivId !== undefined && !text(ref.livlivId)) throw bad()
       if (ref.sampleId !== undefined && !text(ref.sampleId)) throw bad()
       if (item.remote || !['auto', 'face', 'replay', 'mic', 'pointer', 'gamepad', 'network'].includes(String(item.driver)) || !['ai', 'me', 'none'].includes(String(item.lines))) throw bad()
@@ -194,7 +194,7 @@ export async function openProject(file: File, signal?: AbortSignal): Promise<{ p
   if (ids.size !== scenes.length || !ids.has(raw.active) || scenes.some((s) => s.width !== scenes[0].width || s.height !== scenes[0].height)) throw bad()
   const models: StoredModel[] = [], assets: StoredAsset[] = [], modelKeys = new Map<string, { key: string; format: Format }>(), pictureKeys = new Map<string, string>(), used = new Set(['project.json'])
   for (const model of raw.models) {
-    if (!record(model) || !text(model.id) || modelKeys.has(model.id) || (typeof model.name !== 'string' || model.name.length > 256) || !formats.includes(model.format as Format) || !Array.isArray(model.files) || !model.files.length) throw bad()
+    if (!record(model) || !text(model.id) || modelKeys.has(model.id) || (typeof model.name !== 'string' || model.name.length > 256) || !isFormat(model.format) || !Array.isArray(model.files) || !model.files.length) throw bad()
     const entries: [string, Blob][] = [], paths = new Set<string>(); let bytes = 0
     for (const f of model.files) {
       if (!record(f) || !text(f.path, 1024) || !archivePath(f.path) || !text(f.entry, 1200) || f.entry !== 'models/' + model.id + '/' + f.path || typeof f.type !== 'string' || !archive.has(f.entry) || used.has(f.entry) || paths.has(f.path)) throw bad()

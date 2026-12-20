@@ -11,6 +11,7 @@ import { isOutput, onMsg, outputOpen, post } from './link'
 import { participants, store, type CharacterItem } from './scene'
 import { WEIGHT } from './throwProps'
 import { aim, hitExpression, isCommand, lasts, paid, propsFor, readThrows, ThrowQueue, type Ask, type Flight } from './throwPlan'
+import { can } from './bodies/formats'
 
 /** the feature's name, everywhere it is shown: renaming it is this one line (and its translations) */
 export const throwsName = () => tr('观众投喂')
@@ -115,7 +116,7 @@ function hit(f: Flight, id: string) {
   const actor = actors.get(id), s = throwSettings()
   if (!actor || actor.status !== 'ready') return
   if (s.action !== 'none') actor.act(s.action, WEIGHT[f.prop])
-  const expression = actor.format !== 'png' && hitExpression(s.expression, actor.player.expressions.map((e) => e.id))
+  const expression = can(actor.format).expressions && hitExpression(s.expression, actor.player.expressions.map((e) => e.id))
   if (expression) actor.flashExpression(expression, 1.5)
 }
 

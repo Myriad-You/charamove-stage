@@ -1,6 +1,8 @@
 // Imported character packages and project images share one transactional browser store.
+import type { Format } from './bodies/formats'
+
 const DB = 'livliv-stage', STORE = 'packages', ASSETS = 'assets'
-export type Kept = { key: string; name: string; at: number; format?: 'livliv' | 'vrm' | 'png' | 'figure'; livlivId?: string; sampleId?: string }
+export type Kept = { key: string; name: string; at: number; format?: Format; livlivId?: string; sampleId?: string }
 export type StoredAsset = { key: string; name: string; blob: Blob }
 export type StoredModel = Kept & { files: [string, Blob][] }
 let db: Promise<IDBDatabase> | null = null

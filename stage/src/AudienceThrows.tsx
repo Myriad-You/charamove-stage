@@ -11,6 +11,7 @@ import { participants, store, useScene } from './scene'
 import { hitExpression, HIT_ACTIONS, PROP_IDS, readThrows, VOLLEY, type Ask, type HitAction, type ThrowSettings } from './throwPlan'
 import { propName, propUrl } from './throwProps'
 import { resumeThrows, stopThrows, throwsName, tryThrow, useThrows } from './throws'
+import { can } from './bodies/formats'
 
 const MOVES: Record<HitAction, () => string> = { tilt: () => tr('歪头'), shake: () => tr('摇头'), hop: () => tr('跳一下'), nod: () => tr('点头'), none: () => tr('不动') }
 
@@ -29,7 +30,7 @@ export function AudienceThrows() {
   const cast = participants(scene).filter((c) => !c.remote)
   const target = cast.find((c) => c.id === s.character) ?? cast[0]
   const actor = target && actors.get(target.id)
-  const expressions = actor && actor.format !== 'png' ? actor.player.expressions : []
+  const expressions = actor && can(actor.format).expressions ? actor.player.expressions : []
   const set = (p: Partial<ThrowSettings>) => store.setTalk({ throws: { ...s, ...p } })
   // a result is shown by the button that asked for it: its row, or the buttons at the top
   const [asked, setAsked] = useState<string | null>(null)

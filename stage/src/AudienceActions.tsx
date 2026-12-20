@@ -5,6 +5,7 @@ import { participants, store, uid, useScene } from './scene'
 import { AUDIENCE_ACTIONS, type AudienceRule } from './triggers'
 import { testAudienceRule, useTriggerResults } from './audienceControl'
 import { getLocale, tr } from './i18n'
+import { can } from './bodies/formats'
 
 const labels = { nod: '点头', shake: '摇头', tilt: '歪头', hop: '跳一下', shy: '害羞' }
 
@@ -25,7 +26,7 @@ export function AudienceActions() {
     {rules.map((rule, index) => {
       const patch = (value: Partial<AudienceRule>) => save(rules.map((r) => r.id === rule.id ? { ...r, ...value } : r))
       const actor = actors.get(rule.character), result = results.find((r) => r.rule === rule.id && r.signature === JSON.stringify(rule))
-      const expressions = actor?.format !== 'png' ? actor?.player.expressions ?? [] : []
+      const expressions = actor && can(actor.format).expressions ? actor.player.expressions : []
       const effectValue = rule.effect.do + ':' + rule.effect.id
       const changeEffect = (value: string) => {
         const at = value.indexOf(':'), kind = value.slice(0, at), id = value.slice(at + 1)

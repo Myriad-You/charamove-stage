@@ -12,7 +12,7 @@ import { tr } from './i18n'
 //  - H.264 + AAC in an MP4 through WebCodecs and Mediabunny (Opus where AAC can't be encoded), written to the page's
 //    private files (OPFS) as it is made, so a long take never sits in memory whole
 import type { PlaybackPose } from '@livliv-dev/player'
-import { formatOf, makePlayer, setPixelated, sourceOf, type StagePlayer } from './bodies'
+import { can, formatOf, makePlayer, setPixelated, sourceOf, type StagePlayer } from './bodies'
 import { lend, released, ROOM, settled } from './contexts'
 import { actors, onActors } from './actors'
 import { type CharacterItem, type Scene } from './scene'
@@ -96,7 +96,7 @@ class Double {
   async load(it: CharacterItem) {
     const ref = it.model, format = formatOf(ref)
     this.player = makePlayer(this.canvas, format, { autoplay: false })
-    this.webgl = format !== 'png'
+    this.webgl = can(format).webgl
     // the mark a LivLiv package carries; the other kinds have none
     await this.player.load(this.track.source ?? await sourceOf(ref))
     this.pose = this.player.getPose()
@@ -136,7 +136,7 @@ class Double {
 /** the stage's characters give their WebGL contexts up while the video's `need` more are used, when both wouldn't fit
  *  in the page's (contexts.ts): resolves once they are gone, with how to give them back (null: nothing lent) */
 async function makeRoom(need: number): Promise<(() => Promise<void>) | null> {
-  const held = () => [...actors.values()].filter((a) => a.format !== 'png' && !a.player.contextLost).length
+  const held = () => [...actors.values()].filter((a) => can(a.format).webgl && !a.player.contextLost).length
   const now = held()
   if (!need || !now || now + need <= ROOM) return null
   lend(true)
@@ -169,7 +169,7 @@ export async function renderTake(take: Take, name: string, onProgress: (share: n
     const it = seen[0]
     if (it && seen.some((i) => !i.hidden) && track.poses.length) cast.push({ id, track, it })
   }
-  const giveBack = await makeRoom(cast.filter((c) => formatOf(c.it.model) !== 'png').length)
+  const giveBack = await makeRoom(cast.filter((c) => can(formatOf(c.it.model)).webgl).length)
   const doubles = new Map<string, Double>()
   try {
     for (const { id, track, it } of cast) {

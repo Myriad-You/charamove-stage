@@ -12,6 +12,7 @@ import { SidebarToggle } from '../SidebarToggle'
 import { tr, getLocale } from '../i18n'
 import { features } from '../core/platform'
 import { ui, useUi } from './ui'
+import { can } from '../bodies/formats'
 
 export function Rail({ folded, onFold }: { folded: boolean; onFold: () => void }) {
   const { pop } = useUi(), toggle = ui.toggle
@@ -120,7 +121,7 @@ export function AddCharacter({ left, onClose, onSignIn }: { left: number; onClos
           {filteredMine.map((k) => (
             <div key={k.key} className="kept-row">
               <button className="link" onClick={() => take(fromKept(k))}>
-                {k.name}{k.format && k.format !== 'livliv' && <i className="fmt">{k.format === 'vrm' ? 'VRM' : k.format === 'figure' ? tr("2.5D 形象") : tr("立绘")}</i>}
+                {k.name}{k.format && can(k.format).label && <i className="fmt">{tr(can(k.format).label!)}</i>}
               </button>
               <span>{new Date(k.at).toLocaleDateString(getLocale())}</span>
               <button className="icon" title={tr("从本机删除（用到它的角色要重新导入）")}

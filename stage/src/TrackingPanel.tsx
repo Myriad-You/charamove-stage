@@ -3,7 +3,7 @@ import { PARAM_RANGES } from '@livliv-dev/player'
 import { parameterRule, readTrackingProfile, TRACKING_PARAMETERS, type ParameterRule, type TrackingParameter, type TrackingSample } from '@livliv-dev/player/tracking'
 import { Copy, Download, RotateCcw, Save, Trash, Upload } from 'lucide-react'
 import { actors } from './actors'
-import { formatOf } from './bodies'
+import { can, formatOf } from './bodies'
 import { tr } from './i18n'
 import { BUILTIN_PROFILES, readTrackingSettings, trackingDefaults, trackingPatch, trackingSettingsOf, type TrackingPreset, type TrackingSettings } from './profiles'
 import { store, useScene, type CharacterItem } from './scene'
@@ -34,8 +34,7 @@ export function TrackingPanel({ c, patch }: { c: CharacterItem; patch: (p: Parti
   const [open, setOpen] = useState(false), [parameter, setParameter] = useState<TrackingParameter>('angleX'), [sample, setSample] = useState<TrackingSample | null>(null)
   const [saved, setSaved] = useState(readPresets), [name, setName] = useState(''), [selected, setSelected] = useState(''), [target, setTarget] = useState(''), [error, setError] = useState('')
   useEffect(() => { setSelected(''); setName(''); setTarget(''); setError(''); setSample(null) }, [c.id])
-  const format = formatOf(c.model)
-  const available = TRACKING_PARAMETERS.filter((key) => format === 'png' ? ['angleX', 'angleY', 'angleZ', 'eyeLOpen', 'eyeROpen', 'mouthOpen', 'bodyX'].includes(key) : format === 'vrm' ? key !== 'browLY' && key !== 'browRY' : true)
+  const available = TRACKING_PARAMETERS.filter((key) => can(formatOf(c.model)).tracks(key))
   const key = available.includes(parameter) ? parameter : available[0] ?? 'angleX', rule = c.tuning.tracking[key] ?? parameterRule(key), limits = PARAM_RANGES[key]
   useEffect(() => {
     if (!open) return

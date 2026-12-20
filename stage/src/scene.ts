@@ -12,6 +12,7 @@ import { useSyncExternalStore } from 'react'
 import { defaultTuning, readTuning, type CharacterTuning } from './tuning'
 import { isOutput, onMsg, outputOpen, post } from './link'
 import { cardOf, local, sampleAt, type Card } from './samples'
+import type { Format } from './bodies/formats'
 
 /** what moves a character. auto: by itself (breathes, blinks, looks around, looks at whoever speaks); face: a webcam
  *  (replay: the built-in face replay, for trying without one); mic: the microphone moves the mouth; pointer: it
@@ -51,7 +52,7 @@ export const LENGTHS: { id: Length; label: string; chars: number }[] = [{ id: 's
 
 /** a LivLiv model by its address, or files imported (kept in this browser, vault.ts): a LivLiv package, a VRM, a
  *  PNGTuber's pictures (bodies/) */
-export type ModelRef = { type: 'url'; url: string } | { type: 'files'; key: string; format?: 'livliv' | 'vrm' | 'png' | 'figure'; livlivId?: string; sampleId?: string }
+export type ModelRef = { type: 'url'; url: string } | { type: 'files'; key: string; format?: Format; livlivId?: string; sampleId?: string }
 /** source: where its voice comes from: 'auto' (your speech API, else its LivLiv voice, else the system's), its
  *  LivLiv voice (`livliv`: one of the site's voices by id, '' its own; needs a LivLiv account), your own API (`api`: a
  *  voice name of it, '' its default; voiceApi.ts), or the system's (name, pitch and rate). One that can't be had falls

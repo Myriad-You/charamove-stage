@@ -7,14 +7,13 @@ import { unzipSync } from 'fflate'
 import { FORMAT, FORMAT_VERSION, LEGACY_FORMAT, LivLivError } from '@livliv-dev/player'
 import { tr } from './i18n'
 import { playbackIn } from './bodies/figureFiles'
+import type { Format } from './bodies/formats'
 
-/** what a character is made from (bodies/index.ts Format) */
-export type ModelFormat = 'livliv' | 'vrm' | 'png' | 'figure'
 
 /** why a character can't be shown, in words for its format: never the player's own (English) message for a file that
  *  isn't right. One read from an address (a featured character, a livliv.ai one) that comes short or broken was
  *  downloaded badly, not exported badly: 重新加载 (the canvas's button) is the way, not exporting again */
-export function refused(e: unknown, format: ModelFormat = 'livliv', downloaded = false) {
+export function refused(e: unknown, format: Format = 'livliv', downloaded = false) {
   if (!(e instanceof LivLivError)) return (e as Error).message
   if (downloaded && ['unreachable', 'http', 'missing-file', 'invalid'].includes(e.code)) return tr("这个角色没能下载完整，请检查网络后重新加载")
   if (e.code === 'newer-format' || e.code === 'missing-feature') return tr("这个模型需要更新版本的 Stage")
@@ -33,7 +32,7 @@ export function refused(e: unknown, format: ModelFormat = 'livliv', downloaded =
   return tr("模型文件有问题：") + e.message
 }
 
-const refuse = (code: ConstructorParameters<typeof LivLivError>[0], why: string, format: ModelFormat = 'livliv', cause?: unknown) => {
+const refuse = (code: ConstructorParameters<typeof LivLivError>[0], why: string, format: Format = 'livliv', cause?: unknown) => {
   const e = new LivLivError(code, why, { cause })
   return new Error(refused(e, format), { cause: e })
 }
