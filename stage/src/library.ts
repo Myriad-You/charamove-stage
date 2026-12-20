@@ -8,7 +8,7 @@ import { cardOf, local, sampleUrl, SAMPLES, tagsOf, wordsOf, type Card as Sample
 import { api, signedIn } from './livliv'
 import { keep, type Kept } from './vault'
 import type { PngSlot } from './bodies/png'
-import { checkModel, checkPackage, checkPicture, checkVrm, modelJsonOf } from './modelCheck'
+import { checkFigure, checkModel, checkPackage, checkPicture, checkVrm, figureFilesOf, figureInZip, modelJsonOf } from './modelCheck'
 
 /** label: how the picker names it (when two share a name); live: how it goes live, as its page on the site sets it;
  *  unsaved: imported, on the stage from memory, but not kept in this browser (vault.ts keep): gone after a reload */
@@ -81,13 +81,16 @@ function fromCard(c: Card): Pick {
   return { id: c.id, name: c.name, persona: persona(c), model: { type: 'url', url }, ...(live ? { live } : {}), thumb: url === `/models/${c.id}/` ? `${url}avatar.webp${c.v ? `?v=${c.v}` : ''}` : `${url}avatar.webp` }
 }
 
-/** a model package from files: a picked folder, or a .livliv (or .zip) file; a .vrm file is a VRM */
+/** a model package from files: a picked folder, or a .livliv (or .zip) file; a .vrm file is a VRM; a zip or
+ *  folder with a manifest.json and its atlas.png and no model.json is a Myriad figure */
 export async function fromFiles(files: FileList | File[]): Promise<Pick> {
   const list = [...files]
   if (list.length === 1 && /\.vrm$/i.test(list[0].name)) { await checkVrm(list[0]); return fromVrm(list[0]) }
   const map = new Map<string, Blob>()
   if (list.length === 1 && /\.(livliv|zip)$/i.test(list[0].name)) {
     const file = list[0], key = uid(), name = file.name.replace(/\.(livliv|zip)$/i, '') || tr("角色")
+    const figure = /\.zip$/i.test(file.name) ? await figureInZip(file) : null
+    if (figure) return fromFigure(figure, name)
     // read as the player will, before anything is placed or kept
     await checkPackage(file)
     map.set(file.name, file)
@@ -97,7 +100,11 @@ export async function fromFiles(files: FileList | File[]): Promise<Pick> {
     for (const f of list) map.set(f.webkitRelativePath || f.name, f)
   }
   // the package's own model.json, picked as the player picks it (a zip may hold one folder, or the files at its top)
-  const json = modelJsonOf(map.keys())
+  const json = modelJsonOf(map.keys()), figure = json ? null : figureFilesOf(map.keys())
+  if (figure) {
+    const folder = figure.manifest.split('/').slice(0, -1).filter((part) => part !== 'figure').pop()
+    return fromFigure(new Map([['manifest.json', map.get(figure.manifest)!], ['atlas.png', map.get(figure.atlas)!]]), folder || tr("角色"))
+  }
   if (!json) throw new Error(tr("里面没有 model.json：选 LivLiv 导出的模型包（.livliv、zip 或文件夹）"))
   await checkModel(map.get(json)!)
   let name = tr("角色")
@@ -112,6 +119,14 @@ export async function fromVrm(file: File): Promise<Pick> {
   const name = file.name.replace(/\.vrm$/i, '') || 'VRM', key = uid(), map = new Map<string, Blob>([['model.vrm', file]])
   localModels.set(key, map)
   return { name, persona: '', model: { type: 'files', key, format: 'vrm' }, ...await keepHere({ key, name, at: Date.now(), format: 'vrm' }, map) }
+}
+
+/** a Myriad figure: its package's two files (bodies/figure.ts), kept in this browser like the others */
+async function fromFigure(files: Map<string, Blob>, name: string): Promise<Pick> {
+  await checkFigure(files)
+  const key = uid(), map = new Map([...files, ['name.txt', new Blob([name])]])
+  localModels.set(key, map)
+  return { name, persona: '', model: { type: 'files', key, format: 'figure' }, ...await keepHere({ key, name, at: Date.now(), format: 'figure' }, map) }
 }
 
 /** a PNGTuber: its pictures by slot (bodies/png.ts: closed and open needed, blink and blink-open if there) */

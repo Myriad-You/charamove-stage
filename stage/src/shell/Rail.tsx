@@ -94,7 +94,7 @@ export function AddCharacter({ left, onClose, onSignIn }: { left: number; onClos
       <p className="label first">{tr("导入")}</p>
       <div className="row imports">
         <button title={tr("LivLiv 模型包（文件夹）")} onClick={() => folder.current?.click()}><FolderOpen size={15} />{tr("模型文件夹")}</button>
-        <button title={tr(".livliv、zip 或 VRM 文件")} onClick={() => file.current?.click()}><FileBox size={15} />.livliv / VRM</button>
+        <button title={tr(".livliv、zip（LivLiv 或 Myriad 形象包）或 VRM 文件")} onClick={() => file.current?.click()}><FileBox size={15} />.livliv / VRM</button>
         <button className={png ? 'on' : ''} aria-expanded={png} onClick={() => setPng((v) => !v)}><ImageIcon size={15} />{tr("PNG 立绘")}</button>
         <input ref={folder} type="file" hidden {...{ webkitdirectory: '' }} onChange={(e) => { void files(e.target.files); e.target.value = '' }} />
         <input ref={file} type="file" accept=".livliv,.zip,.vrm" hidden onChange={(e) => { void files(e.target.files); e.target.value = '' }} />
@@ -120,7 +120,7 @@ export function AddCharacter({ left, onClose, onSignIn }: { left: number; onClos
           {filteredMine.map((k) => (
             <div key={k.key} className="kept-row">
               <button className="link" onClick={() => take(fromKept(k))}>
-                {k.name}{k.format && k.format !== 'livliv' && <i className="fmt">{k.format === 'vrm' ? 'VRM' : tr("立绘")}</i>}
+                {k.name}{k.format && k.format !== 'livliv' && <i className="fmt">{k.format === 'vrm' ? 'VRM' : k.format === 'figure' ? tr("2.5D 形象") : tr("立绘")}</i>}
               </button>
               <span>{new Date(k.at).toLocaleDateString(getLocale())}</span>
               <button className="icon" title={tr("从本机删除（用到它的角色要重新导入）")}
