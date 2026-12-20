@@ -121,7 +121,7 @@ export function AddCharacter({ left, onClose, onSignIn }: { left: number; onClos
           {filteredMine.map((k) => (
             <div key={k.key} className="kept-row">
               <button className="link" onClick={() => take(fromKept(k))}>
-                {k.name}{k.format && can(k.format).label && <i className="fmt">{can(k.format).label?.()}</i>}
+                {k.name}{k.format && can(k.format).label && <i className="fmt">{tr(can(k.format).label!)}</i>}
               </button>
               <span>{new Date(k.at).toLocaleDateString(getLocale())}</span>
               <button className="icon" title={tr("从本机删除（用到它的角色要重新导入）")}
