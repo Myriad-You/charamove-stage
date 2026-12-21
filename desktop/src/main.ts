@@ -28,6 +28,7 @@ import { AiriGameHost } from './airiGameHost'
 import { VOICEBOX_URL, voiceboxClient } from './voicebox'
 import { secretsStore } from './secrets'
 import { realtimeSockets, type Socket } from './realtimeSocket'
+import { bilibiliHost, type ChatSocket } from './bilibili'
 import { updateCheck } from './updates'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 
@@ -67,6 +68,13 @@ const secrets = APP === 'stage' ? secretsStore({
   platform: process.platform,
   read: () => { try { return readFileSync(keysFile(), 'utf8') } catch { return null } },
   write: (text) => { const file = keysFile(), next = file + '.tmp'; writeFileSync(next, text, { mode: 0o600 }); renameSync(next, file) },
+}) : null
+// Bilibili's live chat, signed in as the streamer (a test points it at a stand-in, in development)
+const bilibiliAt = (url: string) => { const stand = DEV ? process.env.BILIBILI_URL : undefined, u = new URL(url); return stand ? (u.protocol === 'wss:' ? stand.replace(/^http/, 'ws') : stand) + u.pathname + u.search : url }
+const bilibili = APP === 'stage' ? bilibiliHost({
+  fetch: (url, init) => fetch(bilibiliAt(url), init),
+  connect: (url, options) => new SocketClient(bilibiliAt(url), { ...options, handshakeTimeout: 15_000 }) as unknown as ChatSocket,
+  load: () => secrets?.own('bilibili') ?? null, save: async (text) => (await secrets?.setOwn('bilibili', text)) ?? false,
 }) : null
 // the keys open before the editor first loads (it reads them as it starts); every way of opening it waits for them
 const keysOpen = secrets ? app.whenReady().then(() => secrets.open()).catch(() => false) : Promise.resolve(false)
@@ -167,6 +175,7 @@ else {
       ...(voicebox ? { voicebox } : {}),
       ...(secrets ? { secrets } : {}),
       ...(sockets ? { realtimeSockets: sockets } : {}),
+      ...(bilibili ? { bilibili } : {}),
       ...(updates ? { updates } : {}),
       ...(motionInput ? { tracking: { get: () => motionInput.state(), set: async (value) => { update((s) => { s.trackingInput = value }); return motionInput.configure(value) } } } : {}),
       capabilities: () => (APP === 'stage' ? ['global-hotkeys', ...(api ? ['local-commands'] : [])] : capabilities()),

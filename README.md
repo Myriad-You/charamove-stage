@@ -35,7 +35,7 @@ Stage 1.0 starts from what you came to do. Pick a goal: its checklist shows only
 | Goal | What happens |
 |---|---|
 | **I perform** | You play a character with your face and voice, with an AI partner if you like |
-| **AI goes live** | Your AI character streams on its own and answers your Twitch chat |
+| **AI goes live** | Your AI character streams on its own and answers your Twitch or Bilibili chat |
 | **Chat with a character** | Type or speak, and a character answers |
 | **Make a video** | A few characters talk while Stage records it |
 
@@ -75,7 +75,7 @@ Not sure yet? **Watch a demo first**: free, with nothing to set up.
   [Project AIRI](https://github.com/moeru-ai/airi) gives a one-on-one chat its memory.
 - **Voices.** OpenAI, Alibaba Cloud Bailian, SiliconFlow, Aniwaffle, Kokoro, or [Voicebox](https://voicebox.sh) for free voices on your
   computer (desktop app). Push to talk, and realtime voice calls.
-- **Live.** Twitch chat, OBS output, face tracking with your camera, a gamepad, games and the Neuro SDK, and a friend on
+- **Live.** Twitch chat, Bilibili chat (desktop app), OBS output, face tracking with your camera, a gamepad, games and the Neuro SDK, and a friend on
   stage with you. **AI goes live** rides out network blips and busy services.
 - **Make.** 16:9, 9:16, 1:1 and 4:3; speech bubbles and captions, text and images; templates; projects you save and open
   again.
@@ -124,6 +124,8 @@ computer. More, with Kokoro voices and the browser: [docs/local-models.md](docs/
 
 - **Keys**: the desktop app keeps them, and your livliv.ai sign-in, encrypted by the system (Keychain on macOS, DPAPI
   on Windows). In a browser they stay in that browser's storage for the site. Each key goes only to its own provider.
+- **Bilibili sign-in** (desktop app, only if you read a Bilibili room): you scan a QR code, so Stage never sees your
+  password. It is kept encrypted the same way, used only to read chat and sent only to bilibili.com.
 - **Your conversation** goes to the provider you chose (your own, or livliv.ai if you turn it on): the persona, chat
   and memories behind each line, push-to-talk audio, realtime-call audio, and any window you let a character see.
 - **Face tracking** runs on your computer.
