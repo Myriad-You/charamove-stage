@@ -33,9 +33,11 @@ export function WidgetsPanel({ left, onClose, onSettings }: { left: number; onCl
     store.patchAll((i) => isWidget(i) ? { ...i, look: made.look, ...said(i, made) } as WidgetItem : i)
   }
   const add = (types: readonly WidgetType[]) => {
-    const now = store.get(), items = types.map((type) => { const w = newWidget(now, type, picked.look); return { ...w, ...said(w, picked) } as WidgetItem })
+    const now = store.get(), items = types.map((type) => { const w = newWidget(now, type, look); return { ...w, ...said(w, picked) } as WidgetItem })
     if (items.length) store.add(...(items as [WidgetItem, ...WidgetItem[]]))
   }
+  // the look the overlays on this scene have (a set from one line brings its own); with none, the one picked for new ones
+  const look = there[0]?.look ?? picked.look
   const missing = WIDGETS.filter((type) => !there.some((w) => w.type === type)), ready = brain.kind !== 'demo' && brainReady(brain)
   const make = async () => {
     if (busy || !style.trim()) return
@@ -50,7 +52,7 @@ export function WidgetsPanel({ left, onClose, onSettings }: { left: number; onCl
     <p className="label first">{tr('一句话生成整套')}</p>
     <KitMaker brain={brain} onSettings={onSettings} />
     <p className="label">{tr('样式')}</p>
-    <div className="looks">{looks.map(({ id, label, made }) => <button key={id} className={`look${same(made.look, picked.look) ? ' on' : ''}`} aria-pressed={same(made.look, picked.look)} onClick={() => wear(made)}>
+    <div className="looks">{looks.map(({ id, label, made }) => <button key={id} className={`look${same(made.look, look) ? ' on' : ''}`} aria-pressed={same(made.look, look)} onClick={() => wear(made)}>
       <i style={swatch(made.look)}><b style={{ color: made.look.accent }}>Aa</b></i><span>{tr(label)}</span></button>)}</div>
     <div className="row"><input value={style} maxLength={300} placeholder={tr('描述你想要的风格，比如：深海、安静、发光的水母')} aria-label={tr('描述你想要的风格，比如：深海、安静、发光的水母')} onChange={(e) => setStyle(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing && ready) void make() }} />
       {busy ? <button onClick={() => { busy.abort(); run.current = null; setBusy(null) }}>{tr('取消')}</button> : <button disabled={!style.trim() || !ready} onClick={() => void make()}><Sparkles size={14} />{tr('生成样式')}</button>}</div>
@@ -62,7 +64,7 @@ export function WidgetsPanel({ left, onClose, onSettings }: { left: number; onCl
       return <button key={type} className={own ? 'on' : ''} onClick={() => { if (own) { store.select(own.id); onClose() } else add([type]) }}>{tr(WIDGET_LABEL[type])}<small>{own ? tr('去调整') : tr('添加')}</small></button> })}</div>
     <button className="primary wide" disabled={!missing.length} onClick={() => { add(missing); ui.say(tr('直播素材已放到舞台上')) }}>{!missing.length ? tr('整套都在舞台上了') : there.length ? tr('补齐其余 {0} 个', missing.length) : tr('整套放到舞台上')}</button>
     <p className="label">{tr('画背景和贴图')}</p>
-    <PictureMaker brain={brain} look={picked.look} />
+    <PictureMaker brain={brain} look={look} />
     {there.length > 0 && !output && <p className="hint">{tr('OBS 里还看不到：输出窗口没开')} <button className="link" onClick={() => openOutput(scene.width, scene.height, features.shell && scene.background === 'transparent')}>{tr('打开输出窗口')}</button></p>}
   </div>
 }

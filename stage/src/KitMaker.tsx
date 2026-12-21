@@ -6,7 +6,7 @@ import { Wand2 } from 'lucide-react'
 import { modelOf, providerOf, type BrainConfig } from './brain'
 import { pictureService } from './drawPicture'
 import { tr } from './i18n'
-import { addStickers, cancelKit, finishKit, isDrawn, putKit, redrawKit, startKit, toDraw, useKit } from './kitMake'
+import { addStickers, cancelKit, dropHeld, finishKit, isDrawn, putKit, redrawKit, startKit, toDraw, useKit } from './kitMake'
 import { ModelList, ModelName, useImageModel } from './PictureMaker'
 import { useScene } from './scene'
 
@@ -19,7 +19,7 @@ export function KitMaker({ brain, onSettings }: { brain: BrainConfig; onSettings
   const some = kit.sets.some(isDrawn), chosen = isDrawn(kit.sets[picked]), left = toDraw(kit.sets[picked], pick.id, stickers)
   const status = kit.step === 'plan' ? tr('正在构思整套…') : kit.step === 'sets' ? tr('正在画定调画面：已画好 {0}/{1}。现在取消，服务商可能仍会收费', kit.drawn, kit.total)
     : kit.step === 'rest' && kit.total ? tr('正在画其余的画面：已画好 {0}/{1}。现在取消，服务商可能仍会收费', kit.drawn, kit.total) : busy ? tr('正在拼成镜头…') : ''
-  const cost = !some ? tr('大约画 {0} 张图，用你的 {1} 密钥按服务商价格收费', stickers ? 5 : 4, key) : left ? tr('还要画 {0} 张图，用你的 {1} 密钥按服务商价格收费', left, key) : tr('这一套的图都画好了，再放一次不收费')
+  const cost = !some ? tr('大约画 {0} 张图，用你的 {1} 密钥按服务商价格收费', stickers ? 5 : 4, key) : !chosen ? tr('选一张后还要画 {0} 张图，用你的 {1} 密钥按服务商价格收费', left, key) : left ? tr('还要画 {0} 张图，用你的 {1} 密钥按服务商价格收费', left, key) : tr('这一套的图都画好了，再放一次不收费')
   return <div className="kit-maker">
     <textarea rows={2} value={words} maxLength={300} aria-label={tr('一句话说说这场直播')} placeholder={tr('比如：粉色系的小卧室，晚上和大家聊天')} onChange={(e) => setWords(e.target.value)} />
     <div className="row"><ModelList service={service} pick={pick} />
@@ -28,13 +28,13 @@ export function KitMaker({ brain, onSettings }: { brain: BrainConfig; onSettings
     {kit.sets.length > 0 && <div className="kit-sets">{kit.sets.map((s, i) => isDrawn(s) ? <button key={i} className={picked === i ? 'on' : ''} aria-pressed={picked === i} aria-label={tr('定调画面 {0}', i + 1)} disabled={busy} onClick={() => setPicked(i)}><img src={s.url} alt="" /></button>
       : <button key={i} aria-label={s ? tr('重画定调画面 {0}', i + 1) : tr('定调画面 {0}', i + 1)} disabled={!s || busy} onClick={() => void redrawKit(brain, pick.id, i)}><span>{s ? <>×<br />{tr('重画')}</> : '…'}</span></button>)}</div>}
     {!busy && kit.sets.map((s, i) => s && 'error' in s && <p key={i} className="hint error">{tr('定调画面 {0} 没画出来：{1}。单独重画会再收一张的费用', i + 1, tr(s.error))}</p>)}
-    {!busy && kit.held && <button className="primary wide" disabled={upright} onClick={() => void putKit()}>{tr('放到这个项目')}</button>}
-    {!busy && some && <button className={`${kit.held ? '' : 'primary '}wide`} disabled={!chosen || upright} onClick={() => void finishKit(brain, pick.id, picked)}>{chosen ? tr('用这张做整套') : tr('先点一张定调画面')}</button>}
+    {!busy && kit.held.length > 0 && <div className="row"><button className="primary wide" disabled={upright} onClick={() => void putKit()}>{tr('放到这个项目')}</button><button onClick={dropHeld}>{tr('不要了')}</button></div>}
+    {!busy && some && <button className={`${kit.held.length ? '' : 'primary '}wide`} disabled={!chosen || upright} onClick={() => void finishKit(brain, pick.id, picked)}>{chosen ? tr('用这张做整套') : tr('先点一张定调画面')}</button>}
     <p className="hint" role="status">{status || <>{cost}{(!some || left > 0) && <><br />
       {service.sees ? tr('这句话会发给文字模型；选中的定调画面会一起发给图片服务，后面几张照着它画') : tr('这句话会发给文字模型，写好的画面描述会发给图片服务')}</>}</>}</p>
     {!service.sees && <p className="hint warn">{tr('这个服务不能照着定调画面画，整套会不太统一')}</p>}
     {!stickers && <p className="hint">{tr('这个图片模型画不了透明底，这次不画贴纸')}</p>}
-    {upright && !kit.held && <p className="hint warn">{tr('竖屏舞台还不能生成整套：先在「画面」里换成 16:9')}</p>}
+    {upright && !kit.held.length && <p className="hint warn">{tr('竖屏舞台还不能生成整套：先在「画面」里换成 16:9')}</p>}
     {kit.error && <p className="hint error" role="alert">{tr(kit.error)}</p>}
     {!busy && kit.lost && stickers && <button className="wide" onClick={() => void addStickers(brain, pick.id)}>{tr('只补贴纸（再收 1 张图的费用）')}</button>}
   </div>

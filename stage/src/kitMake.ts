@@ -20,19 +20,20 @@ import { LANGUAGE } from './widgetLook'
 /** a backdrop: drawn; not drawn, and why; or (null) not yet */
 export type Shot = { file: File; url: string } | { error: string } | null
 export const isDrawn = (s: Shot | undefined): s is { file: File; url: string } => !!s && 'file' in s
-/** what is drawn after a backdrop, each kept as it comes */
-type Rest = { wait?: File; stickers?: File[] }
+/** what is drawn after a backdrop, each kept as it comes: the sheet as it came, and the stickers once cut from it */
+type Rest = { wait?: File; sheet?: File; stickers?: File[] }
 /** a set ready to be put on the stage. there: the project's scenes as it was asked for; lost: why it has no stickers */
 type Job = { theme: Theme; file: File; rest: Rest; there: string[]; lost: string }
 export type Kit = {
   step: '' | 'plan' | 'sets' | 'rest' | 'put'; theme: Theme | null; sets: Shot[]; drawn: number; total: number; error: string
-  /** all drawn, and not put on the stage: another project is open, or an upright stage */
-  held: Job | null
+  /** all drawn, and not put on the stage (another project was open, or the stage upright): kept, whatever is drawn
+   *  after, until put in or let go */
+  held: Job[]
   /** put on the stage without its stickers: they can still go into this scene, the set's chat */
   lost: { scene: string; theme: Theme; file: File } | null
 }
 const SETS = 3
-let kit: Kit = { step: '', theme: null, sets: [], drawn: 0, total: 0, error: '', held: null, lost: null }, run: AbortController | null = null
+let kit: Kit = { step: '', theme: null, sets: [], drawn: 0, total: 0, error: '', held: [], lost: null }, run: AbortController | null = null
 const listeners = new Set<() => void>()
 const set = (patch: Partial<Kit>) => { kit = { ...kit, ...patch }; listeners.forEach((f) => f()) }
 export const useKit = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f) } }, () => kit)
@@ -46,7 +47,7 @@ function restOf(file: File, model: string): Rest {
 /** how many pictures are still to be drawn for the set of this backdrop (none picked: of any new one) */
 export function toDraw(shot: Shot | undefined, model: string, stickers: boolean) {
   const rest = isDrawn(shot) ? rests.get(shot.file)?.get(model) : undefined
-  return (rest?.wait ? 0 : 1) + (stickers && !rest?.stickers ? 1 : 0)
+  return (rest?.wait ? 0 : 1) + (stickers && !rest?.stickers && !rest?.sheet ? 1 : 0)
 }
 
 /** the words the set starts with where the model gives none, in the streamer's language */
@@ -91,7 +92,7 @@ export const startKit = (brain: BrainConfig, words: string, model: string) => go
     if (!here()) return
     sets[i] = shotOf(made)
     if (!sets.some(isDrawn)) return
-    if (kit.theme !== theme) { for (const s of kit.sets) if (isDrawn(s)) URL.revokeObjectURL(s.url); set({ held: null, lost: null }) }
+    if (kit.theme !== theme) { for (const s of kit.sets) if (isDrawn(s)) URL.revokeObjectURL(s.url); set({ lost: null }) }
     set({ theme, sets: [...sets], drawn: sets.filter(isDrawn).length })
   }))
   const none = sets.find((s) => s && !isDrawn(s))
@@ -120,7 +121,12 @@ async function drawer({ c, service }: ReturnType<typeof serviceOf>, theme: Theme
   }
   return {
     wait: async () => { rest.wait ??= await draw('background', waitPrompt(theme, !!like, service.most)) },
-    stickers: async () => { rest.stickers ??= await cutSheet(await draw('sticker', stickerPrompt(theme, !!like, service.most)), theme.stickers.length) },
+    // the sheet is kept before it is cut, so one cancelled while it is cut isn't drawn again; one that is no stickers goes
+    stickers: async () => {
+      if (rest.stickers) return
+      const sheet = rest.sheet ??= await draw('sticker', stickerPrompt(theme, !!like, service.most))
+      try { rest.stickers ??= await cutSheet(sheet, theme.stickers.length) } catch (e) { if (rest.sheet === sheet) rest.sheet = undefined; throw e }
+    },
   }
 }
 
@@ -137,8 +143,10 @@ export const finishKit = (brain: BrainConfig, model: string, pick: number) => go
   if (wait.status === 'rejected') throw wait.reason
   await put({ theme, file, rest, there, lost: sheet.status === 'rejected' ? message(sheet.reason) : '' }, here, false)
 })
-/** a set that waited, put into the project that is open now */
-export const putKit = () => go('put', 0, async (_, here) => { if (kit.held) await put(kit.held, here, true) })
+/** the set that waited longest, put into the project that is open now */
+export const putKit = () => go('put', 0, async (_, here) => { if (kit.held[0]) await put(kit.held[0], here, true) })
+/** the sets that waited, let go */
+export function dropHeld() { if (!run) set({ held: [], error: '' }) }
 
 async function put(job: Job, here: () => boolean, anywhere: boolean) {
   set({ step: 'put' })
@@ -147,16 +155,16 @@ async function put(job: Job, here: () => boolean, anywhere: boolean) {
   if (!here()) return
   const other = !anywhere && !store.project().scenes.some((s) => job.there.includes(s.id))
   if (other || store.get().height > store.get().width) {
-    set({ held: job })
+    set({ held: kit.held.includes(job) ? kit.held : [...kit.held, job] })
     tell(other ? tr('项目换了，画好的图还留着') : tr('舞台现在是竖屏，整套还没放：换回 16:9 再放，画好的图还留着'))
     return
   }
   // while someone may be watching, the stage stays on the scene it is on
   const stay = outputOn(), [chat] = store.addScenes((now, from) => assembleKit(now, from, theme, pics, { names: names(), background: imageBackground, uid }), !stay)
-  const done = stay ? tr('整套做好了：加了 4 个镜头，没有切过去；聊天用的叫「闲聊」，在「镜头」里') : tr('整套做好了：加了 4 个镜头，现在在「闲聊」')
   const lost = job.lost && tr('贴纸没画出来，其余的都放好了：{0}', job.lost)
-  set({ held: null, lost: lost ? { scene: chat.id, theme, file } : null, error: lost })
-  ui.say(lost && closed() ? tr('{0}。{1}', done, lost) : done)
+  set({ held: kit.held.filter((j) => j !== job), lost: lost ? { scene: chat.id, theme, file } : null, error: lost })
+  ui.say(lost ? (stay ? tr('贴纸没画出来，其余的放好了：加了 4 个镜头，没有切过去，「闲聊」在「镜头」里；可以在「直播素材」里只补贴纸') : tr('贴纸没画出来，其余的放好了：加了 4 个镜头，现在在「闲聊」；可以在「直播素材」里只补贴纸'))
+    : stay ? tr('整套做好了：加了 4 个镜头，没有切过去；聊天用的叫「闲聊」，在「镜头」里') : tr('整套做好了：加了 4 个镜头，现在在「闲聊」'))
 }
 
 /** only the stickers, into the chat of the set put on the stage without them */

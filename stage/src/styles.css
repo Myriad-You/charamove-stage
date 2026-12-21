@@ -1051,6 +1051,7 @@ button.account-cta:hover:not(:disabled) { background:#68549e;border-color:#68549
 .widget-colours input { width: 36px; height: 28px; padding: 2px; }
 .picture-maker, .kit-maker { display: grid; gap: 8px; margin: 6px 0; }
 .kit-maker .hint, .kit-maker .wide { margin: 0; }
+.kit-maker .row .wide { flex: 1; width: auto; }
 .kit-maker .row select { flex: 1 1 0; width: 0; min-width: 0; text-overflow: ellipsis; }
 .kit-sets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .kit-sets button { height: auto; aspect-ratio: 16 / 9; padding: 0; overflow: hidden; border: 2px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg-3); }
