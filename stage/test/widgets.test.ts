@@ -6,8 +6,8 @@ import { clock, contrast, LOOKS, lookPrompt, placeOf, readLook, readMade, readWi
 
 const kept = new Map<string, string>()
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => kept.set(key, value) } })
-Object.assign(globalThis, { location: { search: '', pathname: '/', hostname: 'localhost', origin: 'http://localhost' }, BroadcastChannel: undefined, window: globalThis, addEventListener: () => {}, document: { activeElement: null } })
-const feed = await import('../src/widgetFeed'), { stillFor, wrap } = await import('../src/widgetPaint')
+Object.assign(globalThis, { location: { search: '', pathname: '/', hostname: 'localhost', origin: 'http://localhost' }, BroadcastChannel: undefined, window: globalThis, addEventListener: () => {}, document: { activeElement: null, documentElement: {} } })
+const feed = await import('../src/widgetFeed'), { frameInset, scallops, stillFor, wrap } = await import('../src/widgetPaint')
 const WORDS = { thanks: 'Thanks {name}', goal: 'Goal', soon: 'Soon', done: 'Go' }
 
 test('looks: every one readable and named in four languages; a broken one is made whole and readable', () => {
@@ -78,4 +78,24 @@ test('a made style: JSON found in the answer, each part checked; anything else i
   assert.equal(readMade('{"bg":"#102030","thanks":"谢谢"}')!.thanks, undefined, 'without {name} it can\'t thank anybody')
   for (const bad of ['', 'no', '{"bg":"red"}', '[1]', '{']) assert.equal(readMade(bad), null, bad)
   assert.match(lookPrompt('Japanese'), /in Japanese/)
+})
+
+test('a scalloped edge: more scallops on a longer edge, each about as wide', () => {
+  const lobe = 46
+  let last = 0
+  for (let length = 120; length <= 2000; length += 37) {
+    const { n, each } = scallops(length, lobe)
+    assert.ok(n >= last, `${length}: ${n}`); last = n
+    assert.ok(each >= lobe * .75 && each <= lobe * 1.25, `${length}: ${each}`)
+  }
+  assert.deepEqual([scallops(460, 46).n, scallops(920, 46).n, scallops(50, 46).n], [10, 20, 2])
+  assert.ok(Math.abs(frameInset(1) - 34) < 1.5, 'at words of size 30 the inner box is about 34 in: a band of 26 and the scallops')
+})
+
+test('a look saved before frames is plain, with white paper and its own background as the panel', () => {
+  const old = { bg: '#161a36', alpha: .86, ink: '#f2f3ff', accent: '#ffd66b', line: '#4b55a8', radius: 18, font: 'sans', shape: 'box', deco: 'stars' }
+  const read = readLook(old)
+  assert.deepEqual([read.frame, read.paper, read.panel], ['plain', '#ffffff', '#161a36'])
+  assert.deepEqual(readLook({ ...old, frame: 'wavy', paper: 'pink', panel: '#ABCDEF' }), { ...read, panel: '#abcdef' })
+  assert.equal(readLook({ ...old, frame: 'scallop' }).frame, 'scallop')
 })

@@ -1,5 +1,6 @@
 // The 直播素材 drawn on a 2D canvas (widgets.ts), from what they show (widgetFeed.ts) and the clock alone: the editor, the
 // output window (WidgetView.tsx) and a video (render.ts) draw the same picture for the same moment.
+import { getLocale } from './i18n'
 import { leftOf, running, type ChatLine, type Live, type Thanks } from './widgetFeed'
 import { clock, type Look, type WidgetItem } from './widgets'
 
@@ -8,7 +9,10 @@ const IN = 260, OUT = 320  // ms: coming in, going out
 const FAMILY: Record<Look['font'], string> = {
   sans: '', round: '"Hiragino Maru Gothic ProN","Yuanti SC","YouYuan","Arial Rounded MT Bold",', serif: '"Songti SC","SimSun","Hiragino Mincho ProN","Noto Serif CJK SC",Georgia,', hand: '"Kaiti SC","KaiTi","Klee One","Comic Sans MS",',
 }
-export const fontOf = (look: Look, size: number, weight: number, base: string) => `${weight} ${size}px ${FAMILY[look.font]}${base}`
+// Hiragino Maru has Japanese forms only: in Simplified Chinese 鱼, 过, 爱 fall through to another font, of another
+// weight, in the middle of a line. There the rounded Chinese fonts come first and it isn't asked for at all
+const ROUND_HANS = '"Yuanti SC","YouYuan","Arial Rounded MT Bold",'
+export const fontOf = (look: Look, size: number, weight: number, base: string) => `${weight} ${size}px ${look.font === 'round' && getLocale() === 'zh-Hans' ? ROUND_HANS : FAMILY[look.font]}${base}`
 const rgba = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16); return `rgb(${n >> 16} ${n >> 8 & 255} ${n & 255} / ${a})` }
 const ease = (k: number) => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3
 
@@ -37,12 +41,61 @@ function put(g: G, look: Look, text: string, x: number, y: number, colour: strin
   if (look.shape === 'none') { g.lineJoin = 'round'; g.lineWidth = size * .17; g.strokeStyle = rgba(look.line, .82); g.strokeText(text, x, y) }
   g.fillStyle = colour; g.fillText(text, x, y)
 }
-function plate(g: G, look: Look, x: number, y: number, w: number, h: number) {
+function plate(g: G, look: Look, x: number, y: number, w: number, h: number, size: number, k = frameScale(size, w, h)) {
   if (look.shape === 'none') return
+  if (scalloped(look)) { scallop(g, look, x, y, w, h, k, look.bg); return }
   const edge = 2, r = Math.min(look.shape === 'pill' ? 999 : look.radius, w / 2, h / 2)
   g.beginPath(); g.roundRect(x + edge / 2, y + edge / 2, w - edge, h - edge, r)
   g.fillStyle = rgba(look.bg, look.alpha); g.fill()
   g.lineWidth = edge; g.strokeStyle = look.line; g.stroke()
+}
+
+// ---------------------------------------------------------------- the scalloped frame (look.frame 'scallop')
+
+const scalloped = (look: Look) => look.frame === 'scallop' && look.shape !== 'none'
+/** its measures at 1 (words of size 30): each scallop's width, the band of paper to the inner box, the two lines */
+const LOBE = 46, BAND = 26, CORNER = 26, OUTER = 2.6, INNER = 2
+/** how big a frame is drawn: by the size of the words, and smaller on a box too low for a band on both sides */
+export const frameScale = (size: number, w: number, h: number) => Math.max(.3, Math.min(size / 30, Math.min(w, h) / 170))
+/** how far in from the box's edge its inner box is */
+export const frameInset = (k: number) => BAND * k + reach(k)
+/** a scallop rises .2534 of its width above the line it stands on (radius .62 of the width): the frame is drawn that
+ *  far in, less the 8 its first drawing let hang over, so none of it is cut off at the box's edge */
+const reach = (k: number) => Math.max(0, .2534 * LOBE * 1.25 - 8) * k + OUTER * k / 2
+/** how many scallops along an edge and how wide each: as many as fit at about `lobe` each, at least two, so a longer
+ *  edge has more of them and none is stretched */
+export function scallops(length: number, lobe: number) { const n = Math.max(2, Math.round(length / lobe)); return { n, each: length / n } }
+
+/** an arc from where the pen is to (x, y), clockwise, of radius r: a scallop bulging to the left of the way it goes */
+export function bulge(g: CanvasPath, from: [number, number], x: number, y: number, r: number) {
+  const [x0, y0] = from, dx = x - x0, dy = y - y0, c = Math.hypot(dx, dy), d = Math.sqrt(Math.max(0, r * r - c * c / 4))
+  const cx = (x0 + x) / 2 - dy / c * d, cy = (y0 + y) / 2 + dx / c * d
+  g.arc(cx, cy, r, Math.atan2(y0 - cy, x0 - cx), Math.atan2(y - cy, x - cx), false)
+  from[0] = x; from[1] = y
+}
+/** the outline: scallops of about the same size on every edge, one bigger one on each corner, all four corners alike */
+function edgePath(g: G, x: number, y: number, w: number, h: number, k: number) {
+  const e = 8 * k, r = CORNER * k, top = scallops(w - 2 * r, LOBE * k), side = scallops(h - 2 * r, LOBE * k), round = r * Math.SQRT2 * .62, at: [number, number] = [x + r, y + e]
+  g.moveTo(...at)
+  for (let i = 1; i <= top.n; i++) bulge(g, at, x + r + top.each * i, y + e, top.each * .62)
+  bulge(g, at, x + w - e, y + r, round)
+  for (let i = 1; i <= side.n; i++) bulge(g, at, x + w - e, y + r + side.each * i, side.each * .62)
+  bulge(g, at, x + w - r, y + h - e, round)
+  for (let i = 1; i <= top.n; i++) bulge(g, at, x + w - r - top.each * i, y + h - e, top.each * .62)
+  bulge(g, at, x + e, y + h - r, round)
+  for (let i = 1; i <= side.n; i++) bulge(g, at, x + e, y + h - r - side.each * i, side.each * .62)
+  bulge(g, at, x + r, y + e, round)
+  g.closePath()
+}
+/** the frame in the box x, y, w, h: the scalloped paper, and inside it a rounded box filled with `fill` */
+export function scallop(g: G, look: Look, x: number, y: number, w: number, h: number, k: number, fill: string) {
+  const out = reach(k), b = BAND * k, q = Math.min(22 * k, (h - 2 * out - 2 * b) / 2)
+  g.save(); g.lineJoin = 'round'
+  g.beginPath(); edgePath(g, x + out, y + out, w - 2 * out, h - 2 * out, k)
+  g.fillStyle = rgba(look.paper, look.alpha); g.fill(); g.lineWidth = OUTER * k; g.strokeStyle = look.line; g.stroke()
+  g.beginPath(); g.roundRect(x + out + b, y + out + b, w - 2 * (out + b), h - 2 * (out + b), Math.max(0, q))
+  g.fillStyle = rgba(fill, look.alpha); g.fill(); g.lineWidth = INNER * k; g.stroke()
+  g.restore()
 }
 
 /** one piece of decoration, its middle at 0, 0 */
@@ -68,8 +121,17 @@ function burst(g: G, look: Look, cx: number, cy: number, w: number, h: number, s
 
 type Draw = { g: G; it: WidgetItem; now: number; base: string }
 
-function chat({ g, it, now, base }: Draw, lines: readonly ChatLine[]) {
-  if (it.type !== 'chat') return
+/** the lines from the bottom up. In a scalloped frame: the frame over the whole box, the lines inside it on plain
+ *  rounded patches of their background, with no edge of their own. faint: how strongly the lines show */
+function chat({ g, it: whole, now, base }: Draw, lines: readonly ChatLine[], faint = 1) {
+  if (whole.type !== 'chat') return
+  let it = whole
+  if (scalloped(whole.look)) {
+    const k = frameScale(whole.size, whole.w, whole.h), m = frameInset(k) + whole.size * .35
+    scallop(g, whole.look, 0, 0, whole.w, whole.h, k, whole.look.panel)
+    g.translate(m, m); it = { ...whole, w: whole.w - 2 * m, h: whole.h - 2 * m }
+  }
+  g.globalAlpha *= faint
   const { look, size } = it, pad = look.shape === 'none' ? 0 : size * .5, gap = size * .3, lh = size * 1.32
   let y = it.h
   for (const line of lines.slice(-it.rows).reverse()) {
@@ -87,7 +149,8 @@ function chat({ g, it, now, base }: Draw, lines: readonly ChatLine[]) {
     // a line the box has no room for whole isn't begun
     if (y < -1) break
     g.save(); g.globalAlpha *= alpha; g.translate((1 - here) * -size, y)
-    plate(g, under.length && look.shape === 'pill' ? { ...look, shape: 'box', radius: size } : look, 0, 0, boxW, boxH)
+    if (scalloped(look)) { g.beginPath(); g.roundRect(0, 0, boxW, boxH, Math.min(size * .8, boxH / 2)); g.fillStyle = rgba(look.bg, look.alpha); g.fill() }
+    else plate(g, under.length && look.shape === 'pill' ? { ...look, shape: 'box', radius: size } : look, 0, 0, boxW, boxH, size)
     g.textAlign = 'left'; g.textBaseline = 'middle'
     const mid = pad * .35 + lh / 2
     g.font = fontOf(look, size, 700, base); put(g, look, name, pad, mid, look.accent, size)
@@ -108,22 +171,32 @@ function alert({ g, it, now, base }: Draw, a: Thanks) {
   add(it.words.replaceAll('{name}', a.user) || a.user, 1.3, 700, look.ink, 2)
   add(a.gift, 1.6, 800, look.accent, 1)
   if (a.note) add(a.note, 1, 500, look.ink, 2)
-  const H = rows.reduce((h, r) => h + r.size * 1.36, 0) + pad, W = Math.min(it.w, Math.max(...rows.map((r) => { g.font = fontOf(look, r.size, r.weight, base); return width(r.text) })) + pad * 2)
+  // a scalloped edge goes round the words, not over them
+  const k0 = frameScale(size, it.w, it.h), edge = scalloped(look) ? frameInset(k0) * 2 : 0
+  const H = rows.reduce((h, r) => h + r.size * 1.36, 0) + pad + edge, W = Math.min(it.w, Math.max(...rows.map((r) => { g.font = fontOf(look, r.size, r.weight, base); return width(r.text) })) + pad * 2 + edge)
   // more than its box has room for: smaller, all of it
   const k = Math.min(1, it.h / H) * (.86 + .14 * here)
   g.save(); g.globalAlpha *= here; g.translate(it.w / 2, it.h / 2); g.scale(k, k)
   burst(g, look, 0, 0, it.w * 1.1, it.h * 1.3, size, age)
-  plate(g, look.shape === 'pill' ? { ...look, shape: 'box', radius: Math.max(look.radius, size) } : look, -W / 2, -H / 2, W, H)
+  plate(g, look.shape === 'pill' ? { ...look, shape: 'box', radius: Math.max(look.radius, size) } : look, -W / 2, -H / 2, W, H, size, k0)
   g.textAlign = 'center'; g.textBaseline = 'middle'
-  let y = -H / 2 + pad / 2
+  let y = -H / 2 + pad / 2 + edge / 2
   for (const r of rows) { g.font = fontOf(look, r.size, r.weight, base); put(g, look, r.text, 0, y + r.size * .68, r.colour, r.size); y += r.size * 1.36 }
   g.restore()
 }
 
-function goal({ g, it, base }: Draw, have: number) {
-  if (it.type !== 'goal') return
-  const { look } = it, size = Math.min(it.size, it.h * .36), pad = look.shape === 'none' ? 0 : size * .7, share = Math.min(1, have / it.target)
-  plate(g, look.shape === 'pill' ? { ...look, shape: 'box', radius: Math.max(look.radius, size) } : look, 0, 0, it.w, it.h)
+/** what a plate holds goes inside its scalloped edge: the box made that much smaller, and the pen moved in */
+function inside<T extends WidgetItem>(g: G, it: T): T {
+  plate(g, it.look.shape === 'pill' ? { ...it.look, shape: 'box', radius: Math.max(it.look.radius, it.size) } : it.look, 0, 0, it.w, it.h, it.size)
+  if (!scalloped(it.look)) return it
+  const m = frameInset(frameScale(it.size, it.w, it.h))
+  g.translate(m, m)
+  return { ...it, w: Math.max(1, it.w - 2 * m), h: Math.max(1, it.h - 2 * m) }
+}
+
+function goal({ g, it: whole, base }: Draw, have: number) {
+  if (whole.type !== 'goal') return
+  const it = inside(g, whole), { look } = it, size = Math.min(it.size, it.h * .36), pad = look.shape === 'none' ? 0 : scalloped(look) ? size * .3 : size * .7, share = Math.min(1, have / it.target)
   const top = it.h / 2 - size * .45, bar = Math.max(6, size * .5), by = it.h / 2 + size * .42
   g.textBaseline = 'middle'; g.font = fontOf(look, size, 700, base)
   const count = `${have.toLocaleString('en-US')} / ${it.target.toLocaleString('en-US')}`, countW = g.measureText(count).width
@@ -134,10 +207,9 @@ function goal({ g, it, base }: Draw, have: number) {
   if (share > 0) { g.save(); g.clip(); g.beginPath(); g.roundRect(pad, by, Math.max(bar, w * share), bar, bar / 2); g.fillStyle = look.accent; g.fill(); g.restore() }
 }
 
-function countdown({ g, it, now, base }: Draw, live: Live) {
-  if (it.type !== 'countdown') return
-  const { look } = it, left = leftOf(live.timers[it.key], it.secs, now), over = left <= 0 && it.done
-  plate(g, look.shape === 'pill' ? { ...look, shape: 'box', radius: Math.max(look.radius, it.size) } : look, 0, 0, it.w, it.h)
+function countdown({ g, it: whole, now, base }: Draw, live: Live) {
+  if (whole.type !== 'countdown') return
+  const it = inside(g, whole), { look } = it, left = leftOf(live.timers[it.key], it.secs, now), over = left <= 0 && it.done
   g.textAlign = 'center'; g.textBaseline = 'middle'
   const room = it.w * .9, title = over ? '' : it.title, small = Math.min(it.size, it.h * .24)
   const text = over ? it.done : clock(left)
@@ -155,7 +227,7 @@ export function paintWidget(g: G, it: WidgetItem, live: Live, now: number, base:
   g.save()
   if (it.type === 'chat') {
     if (live.chat.length || !samples) chat(d, live.chat)
-    else { g.globalAlpha *= .6; chat(d, samples.chat.map((c, i) => ({ ...c, id: String(i), at: now - IN }))) }
+    else chat(d, samples.chat.map((c, i) => ({ ...c, id: String(i), at: now - IN })), .6)
   } else if (it.type === 'alert') {
     if (live.alert || !samples) { if (live.alert) alert(d, live.alert) }
     else { g.globalAlpha *= .6; alert(d, { ...samples.gift, id: '', at: now - 5000, until: now + 5000 }) }
