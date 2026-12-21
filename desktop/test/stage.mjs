@@ -84,7 +84,7 @@ try {
   })
   // an output is on: the chat starts public, and nothing from the private conversation reaches the model
   const scopeTag = page.locator('.console .scope-tag')
-  await scopeTag.filter({ hasText: '公开记忆' }).waitFor()
+  await scopeTag.filter({ hasText: '公开对话' }).waitFor()
   assert.equal(await scopeTag.isDisabled(), true, 'private can not be chosen while an output is on')
   const publicLine = 'Said while the output window is open'
   const publicFrom = held.length
@@ -93,7 +93,7 @@ try {
   await input.fill(publicLine)
   await input.press('Enter')
   await until(() => pending.has(modelPath) && held.some((body) => body.includes(publicLine)), 'the public chat did not reach the model', 15_000)
-  assert.equal((await scopeTag.innerText()).trim(), '公开记忆', 'the running chat is public')
+  assert.equal((await scopeTag.innerText()).trim(), '公开对话', 'the running chat is public')
   for (const body of held.slice(publicFrom)) assert.doesNotMatch(body, new RegExp(privateLine), 'no private line reaches the model while an output is on')
   closed.delete(modelPath)
   await page.locator('.console').getByRole('button', { name: '结束', exact: true }).click()
@@ -105,7 +105,8 @@ try {
   await page.locator('.start-page .goal-tile', { hasText: 'AI 来开播' }).locator('.goal-main').click()
   await page.locator('.popover.checklist footer .primary', { hasText: '开播' }).click()
   await page.locator('.status-line .st-tag', { hasText: '直播间' }).click()
-  await page.locator('.live-settings .test-chat summary').click()
+  // its test message is open already while no 直播间 is connected
+  const testChat = page.locator('.live-settings .test-chat'); if (await testChat.getAttribute('open') === null) await testChat.locator('summary').click()
   await page.getByLabel('模拟一条弹幕').fill('test desktop cancellation'); await page.locator('.live-settings').getByRole('button', { name: '发送', exact: true }).click()
   await until(() => pending.has('/hold-ai/chat/completions'), 'live model request did not arrive')
   await page.locator('.console').getByRole('button', { name: '结束', exact: true }).click()

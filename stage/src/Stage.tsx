@@ -16,6 +16,7 @@ import { talk, useConversation } from './conversation'
 import { DRIVERS, KIND_LABEL, LINES, store, useScene, type CharacterItem, type Item, type SubtitleItem, type TextItem } from './scene'
 import { estimate } from './speech'
 import { geometryBounds, imageGeometry, localPoint, moveImage, turn } from './attachments'
+import { copiesPictures, showPicture } from './output/pictures'
 import { propSource, useImageGeometry } from './propGeometry'
 import { CONTROLS, controlOf, controlSettings, type Control } from './workflow'
 import { aiLabelBox, markBox, showsAI } from './paint'
@@ -206,7 +207,7 @@ function Placed({ item, edit, drag, onMenu, onHover }: { item: Item; edit: boole
       onContextMenu={(e) => { if (!edit) return; e.preventDefault(); store.select(item.id); onMenu({ id: item.id, x: e.clientX, y: e.clientY }) }}
       onPointerEnter={() => onHover(item.id)} onPointerLeave={() => onHover(null)}
       onDoubleClick={() => { if (edit && item.kind === 'text' && !item.locked) setEditing(true) }}>
-      {item.kind === 'character' && <CharacterView item={item} />}
+      {item.kind === 'character' && (copiesPictures ? <CharacterPicture item={item} /> : <CharacterView item={item} />)}
       {item.kind === 'text' && <TextView item={item} editing={editing} done={() => setEditing(false)} />}
       {item.kind === 'image' && <AssetImage item={item} edit={edit} />}
       {item.kind === 'subtitle' && <SubtitleView item={item} edit={edit} />}
@@ -341,12 +342,22 @@ function paintStill(to: HTMLCanvasElement, still: HTMLCanvasElement) {
   to.getContext('2d')?.drawImage(still, 0, 0)
 }
 
+const Thinking = ({ of }: { of: string }) => useConversation().thinking === of ? <span className="thinking"><i /><i /><i /></span> : null
+const characterClass = (item: CharacterItem) => `character${item.mirror ? ' flip' : ''}${item.shadow ? ' shadow' : ''}`
+const characterStyle = (item: CharacterItem) => ({ imageRendering: item.tuning.pixelated && can(formatOf(item.model)).pixelated ? 'pixelated' as const : undefined })
+
+/** a character in the output window: the one the editor draws (output/pictures.ts) */
+function CharacterPicture({ item }: { item: CharacterItem }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => showPicture(item.id, canvas.current!), [item.id])
+  return <><canvas ref={canvas} style={characterStyle(item)} className={characterClass(item)} /><Thinking of={item.id} /></>
+}
+
 function CharacterView({ item }: { item: CharacterItem }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const actor = useRef<Actor | null>(null)
   const [, redraw] = useState(0)
   const [revision, setRevision] = useState(0), [error, setError] = useState('')
-  const conv = useConversation()
   // one player for the item's life, later changes go through sync below; another kind of model (LivLiv, VRM, PNG)
   // needs a new canvas (its context kind) and a new player
   const format = formatOf(item.model)
@@ -381,11 +392,11 @@ function CharacterView({ item }: { item: CharacterItem }) {
   useEffect(() => { void actor.current?.sync(item) }, [item])
   const a = actor.current ?? actors.get(item.id)
   return <>
-    <canvas key={format + revision + (park ? ' parked' : '')} ref={canvas} style={{ imageRendering: item.tuning.pixelated && can(format).pixelated ? 'pixelated' : undefined }} className={`character${item.mirror ? ' flip' : ''}${item.shadow ? ' shadow' : ''}`} />
+    <canvas key={format + revision + (park ? ' parked' : '')} ref={canvas} style={characterStyle(item)} className={characterClass(item)} />
     {a?.status === 'loading' && <span className="badge">{tr("载入中…")}</span>}
     {(error || a?.status === 'error') && <span className="badge err">{crowded.has(item.id) ? tr("角色太多，这个角色显示不出来") : error || a?.error}<button onClick={() => setRevision((n) => n + 1)}>{tr("重新加载")}</button></span>}
     {a?.status === 'ready' && a.error && <span className="badge err">{tr(a.error ?? '')}</span>}
-    {conv.thinking === item.id && <span className="thinking"><i /><i /><i /></span>}
+    <Thinking of={item.id} />
   </>
 }
 

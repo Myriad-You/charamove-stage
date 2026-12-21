@@ -39,7 +39,7 @@ try {
   const origin = await serve()
   browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] })
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['camera', 'microphone'] })
-  // not in the output window's first, blank document: opened with noopener, it has no origin and no storage
+  // not in the output window's first, blank document: about:blank has no storage of its own to set
   await context.addInitScript(() => { if (location.protocol !== 'about:') localStorage.setItem('livliv-stage:locale', 'zh-Hans') })
   await context.route('**/*', async (route) => {
     const url = new URL(route.request().url())
@@ -214,22 +214,17 @@ try {
   }
   await page.getByRole('button', { name: '输出到 OBS', exact: true }).click()
   const popup = page.waitForEvent('popup'); await page.getByRole('button', { name: '打开输出窗口', exact: true }).click()
-  const output = await popup; output.on('pageerror', (e) => errors.push('output: ' + e.message))
+  let output = await popup; output.on('pageerror', (e) => errors.push('output: ' + e.message))
   await output.waitForSelector('canvas.character'); await output.waitForTimeout(1000)
   assert.equal(await output.locator('canvas.character').count(), 3); assert.equal(await output.locator('.topbar').count(), 0)
-  await output.waitForFunction(() => [...window.__stage.actors.values()].every((a) => a.status === 'ready'))
   await output.screenshot({ path: join(artifacts, 'output-three-formats.png'), omitBackground: true })
-  // noopener: the output has a renderer of its own, and its WebGL contexts don't take the editor's. Chromium keeps 16
-  // live per renderer: 13 more in the output fit beside its own two, but not beside the editor's two as well
-  assert.equal(await output.evaluate(() => window.opener), null)
-  report.ownRenderer = await output.evaluate(() => {
-    window.__contexts = Array.from({ length: 13 }, () => { const c = document.createElement('canvas'); c.width = c.height = 8; const gl = c.getContext('webgl'); gl.clear(gl.COLOR_BUFFER_BIT); return gl })
-    return window.__contexts.filter((gl) => gl.isContextLost()).length
-  })
-  await output.waitForTimeout(500)
-  report.ownRenderer = { outputLost: await output.evaluate(() => [...window.__stage.actors.values()].filter((a) => a.player.contextLost).length + window.__contexts.filter((gl) => gl.isContextLost()).length), editorLost: await page.evaluate(() => [...window.__stage.actors.values()].filter((a) => a.player.contextLost).length) }
-  assert.deepEqual(report.ownRenderer, { outputLost: 0, editorLost: 0 })
-  // a GPU reset in the output: its badge and button stay off air (the editor shows its own, above)
+  // it copies the editor's characters (output-copy.mjs) and loads none itself
+  assert.equal(await output.evaluate(() => window.__stage.actors.size), 0)
+  await output.close()
+  // an output opened by its address draws them itself. A GPU reset there: its badge and button stay off air (the editor
+  // shows its own, above)
+  output = await context.newPage(); output.on('pageerror', (e) => errors.push('output: ' + e.message)); await output.goto(origin + '/?output=1')
+  await output.waitForFunction(() => window.__stage.actors.size === 3 && [...window.__stage.actors.values()].every((a) => a.status === 'ready'))
   await output.evaluate(() => { const a = [...window.__stage.actors.values()].find((a) => a.format !== 'png'); a.player.onContextLost() })
   await output.locator('.badge.err').waitFor({ state: 'attached' })
   assert.equal(await output.locator('.badge.err').isVisible(), false)
