@@ -15,7 +15,7 @@ Object.assign(globalThis, {
   screen: { availWidth: 1920, availHeight: 1080 },
   window: { devicePixelRatio: 1, open: (...args: string[]) => { opened.push(args); return refuses ? null : {} } },
 })
-const { closeOutput, openOutput, outputOpen } = await import('../src/link')
+const { closeOutput, openOutput, outputClear, outputNeedsClear, outputOpen } = await import('../src/link')
 const output = new Channel('livliv-stage')
 /** a message from the output window, once the editor's side has it (a channel of the test's own, held open until it
  *  hears it, hears it the same moment) */
@@ -64,5 +64,30 @@ test('one the browser refused to open can be asked for again at once', () => {
   refuses = true; openOutput(1280, 720, false); refuses = false
   openOutput(1280, 720, false)
   assert.equal(opened.length - before, 2)
+  closeOutput()
+})
+
+test('the output window is see-through when any scene of the project is, in the desktop app only: switching scenes never needs another', () => {
+  const project = (...backgrounds: string[]) => ({ scenes: backgrounds.map((background) => ({ background })) })
+  assert.equal(outputClear(project('url("blob:room")', 'transparent', '#fff'), true), true, 'an opaque scene showing, a transparent one in the project')
+  assert.equal(outputClear(project('transparent'), true), true)
+  assert.equal(outputClear(project('#00b140', '#fff'), true), false)
+  assert.equal(outputClear(project('transparent'), false), false, 'a web page has no see-through window: green, and a chroma key')
+  assert.equal(outputClear(project('transparent')), false, 'outside the shell by default')
+})
+
+test('a see-through window stays when the last transparent scene goes; an opaque one is opened again when one comes', () => {
+  closeOutput(); openOutput(1280, 720, true)
+  assert.deepEqual([outputNeedsClear(true), outputNeedsClear(false)], [false, false])
+  closeOutput(); openOutput(1280, 720, false)
+  assert.deepEqual([outputNeedsClear(true), outputNeedsClear(false)], [true, false])
+  closeOutput()
+})
+
+test('an editor that reloads takes the window\'s own word for whether it is see-through: it isn\'t opened again for nothing', async () => {
+  // what was asked for last is an opaque one; the one that says it is there is see-through
+  openOutput(1280, 720, false); await say({ t: 'alive', clear: true })
+  assert.deepEqual([outputOpen(), outputNeedsClear(true)], [true, false])
+  await say({ t: 'alive', clear: false }); assert.equal(outputNeedsClear(true), true)
   closeOutput()
 })

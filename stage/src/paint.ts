@@ -132,7 +132,8 @@ export function paintText(g: CanvasRenderingContext2D, it: TextItem) {
   g.font = `650 ${it.size}px ${textFont(it)}`
   g.textBaseline = 'middle'
   const ls = lines(g, [{ text: it.text, color: it.color }], it.w), lh = it.size * 1.2
-  const draw = (mode: 'fill' | 'stroke') => ls.forEach((l, i) => drawLine(g, l, it.x + it.w / 2, it.y + it.h / 2 + (i - (ls.length - 1) / 2) * lh, mode))
+  // a line put to the left starts at the box's left edge, as on the stage (Stage.tsx)
+  const draw = (mode: 'fill' | 'stroke') => ls.forEach((l, i) => drawLine(g, l, it.align === 'left' ? it.x + l.width / 2 : it.x + it.w / 2, it.y + it.h / 2 + (i - (ls.length - 1) / 2) * lh, mode))
   if (it.edge) { g.save(); g.lineJoin = 'round'; g.lineWidth = it.size * TEXT_EDGE; g.strokeStyle = it.edge; draw('stroke'); g.restore() }
   draw('fill')
 }

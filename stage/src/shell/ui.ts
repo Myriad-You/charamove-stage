@@ -63,5 +63,5 @@ export const ui = {
   closeSettings() { set((now) => ({ forStart: false, settingsTab: 'general', pop: now.back })) },
   /** a card opened from the checklist: closing it goes back there */
   detour(pop: Pop) { set({ detourBack: 'checklist', pop }) },
-  say(note: string) { set({ note }); window.setTimeout(() => set((now) => ({ note: now.note === note ? '' : now.note })), 3200) },
+  say(note: string, ms = 3200) { set({ note }); window.setTimeout(() => set((now) => ({ note: now.note === note ? '' : now.note })), ms) },
 }

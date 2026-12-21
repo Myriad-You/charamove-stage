@@ -7,7 +7,7 @@ import { actors, onActors } from './actors'
 import { givingOf, inWords } from './chat/words'
 import { useChat } from './danmaku'
 import { getLocale, tr } from './i18n'
-import { openOutput, outputOpen } from './link'
+import { openOutput, outputClear, outputOpen } from './link'
 import { participants, store, useScene } from './scene'
 import { hitExpression, HIT_ACTIONS, PROP_IDS, readThrows, VOLLEY, type Ask, type HitAction, type ThrowSettings } from './throwPlan'
 import { propName, propUrl } from './throwProps'
@@ -58,7 +58,7 @@ export function AudienceThrows() {
       {!cast.length ? <p className="hint warn">{tr('先添加角色')}</p> : <>
         {live.paused && <p className="hint warn" role="status">{tr('已暂停：不再投喂，点「继续」再开始')}</p>}
         {chat.status !== 'on' && <p className="hint warn">{tr(words[0].first)}</p>}
-        {output ? <p className="hint ok" role="status">{tr('输出窗口已打开')}</p> : <p className="hint warn">{tr('OBS 里还看不到：输出窗口没开')} <button className="link" onClick={() => openOutput(scene.width, scene.height, scene.background === 'transparent')}>{tr('打开输出窗口')}</button></p>}
+        {output ? <p className="hint ok" role="status">{tr('输出窗口已打开')}</p> : <p className="hint warn">{tr('OBS 里还看不到：输出窗口没开')} <button className="link" onClick={() => openOutput(scene.width, scene.height, outputClear(store.project()))}>{tr('打开输出窗口')}</button></p>}
         <h4>{tr('什么时候投喂')}</h4>
         <div className={chat.status === 'on' ? 'when' : 'when muted'}>
           <div className="audience-rule">

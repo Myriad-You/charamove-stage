@@ -318,7 +318,7 @@ function TextView({ item, editing, done }: { item: TextItem; editing: boolean; d
     const sl = getSelection(); sl?.removeAllRanges(); sl?.addRange(r)
   }, [editing])
   return (
-    <div ref={ref} className={`text-item${editing ? ' editing' : ''}`} style={{ fontSize: item.size, color: item.color, background: item.bg, ...(item.font ? { fontFamily: textFont(item) } : {}), ...(item.edge ? { WebkitTextStroke: `${TEXT_EDGE}em ${item.edge}`, paintOrder: 'stroke fill' } : {}) }}
+    <div ref={ref} className={`text-item${editing ? ' editing' : ''}`} style={{ fontSize: item.size, color: item.color, background: item.bg, ...(item.font ? { fontFamily: textFont(item) } : {}), ...(item.edge ? { WebkitTextStroke: `${TEXT_EDGE}em ${item.edge}`, paintOrder: 'stroke fill' } : {}), ...(item.align === 'left' ? { justifyContent: 'flex-start', textAlign: 'left' } : {}) }}
       contentEditable={editing} suppressContentEditableWarning
       onPointerDown={(e) => { if (editing) e.stopPropagation() }}
       onKeyDown={(e) => { if (e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing)) { e.preventDefault(); (e.target as HTMLElement).blur() } }}

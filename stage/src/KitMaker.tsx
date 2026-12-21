@@ -1,4 +1,4 @@
-// 一句话生成整套 at the top of the 直播素材 card: one line, three backdrops to pick from, then the rest of the set and four
+// 一句话生成整套 at the top of the 直播素材 card: one line, three backdrops to pick from, then the rest of the set and five
 // new scenes (kitMake.ts runs it). What it costs and what is sent where is said before anything is asked for; a way on
 // after something went wrong is there only then.
 import { useEffect, useState } from 'react'

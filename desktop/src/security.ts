@@ -44,7 +44,9 @@ export function hardenSession() {
   s.setUserAgent(`${s.getUserAgent().replace(/\s(Electron|livliv-desktop|LivLiv)\/\S+/g, '')} LivLivDesktop/${VERSION}`)
 }
 
-/** LivLiv Stage's output window, what OBS captures. See-through when its scene is; a transparent window can't be resized on Windows and has no frame (the page moves it and the editor closes it).
+/** LivLiv Stage's output window, what OBS captures. See-through when any scene of the project is (stage/src/link.ts
+ *  outputClear), so switching scenes never closes it; a transparent window can't be resized on Windows and has no frame
+ *  (the page moves it and the editor closes it).
  *  macOS's captures take a window whole, its title bar and round corners too: there it never has them */
 const outputWindow = (clear: boolean): BrowserWindowConstructorOptions => ({
   useContentSize: true, autoHideMenuBar: true,

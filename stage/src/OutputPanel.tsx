@@ -2,26 +2,38 @@ import { PRODUCT } from './core/product'
 import { tr } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import { MonitorPlay, X } from 'lucide-react'
-import { closeOutput, openOutput, outputOpen, reopenOutput } from './link'
+import { closeOutput, openOutput, outputClear, outputNeedsClear, outputOpen, reopenOutput } from './link'
 import { store, useScene } from './scene'
 import { features } from './core/platform'
 import { ObsLink } from './ObsLink'
 import { useObs } from './obs'
+import { ui } from './shell/ui'
 
 export function OutputPanel({ open, onClose, onDesktop }: { open: boolean; onClose: () => void; onDesktop?: () => void }) {
-  const { scene } = useScene(), { obs } = useObs(), automatic = obs?.status === 'on'
+  const { scene, scenes } = useScene(), { obs } = useObs(), automatic = obs?.status === 'on', followed = automatic && !!obs?.own, clear = outputClear({ scenes })
   const [connected, setConnected] = useState(false)
-  const shape = [scene.width, scene.height, scene.background === 'transparent'].join(':'), last = useRef(shape)
+  // switching between an opaque scene and a transparent one keeps the window, and so OBS's capture of it; so does the
+  // last transparent scene going, for a see-through window shows the opaque ones as they are
+  const shape = [scene.width, scene.height].join(':'), last = useRef(shape)
   useEffect(() => { const timer = setInterval(() => setConnected(outputOpen()), 500); return () => clearInterval(timer) }, [])
   useEffect(() => {
-    if (shape !== last.current && outputOpen()) reopenOutput(scene.width, scene.height, scene.background === 'transparent')
+    const more = outputNeedsClear(clear)
+    if ((shape !== last.current || more) && outputOpen()) {
+      reopenOutput(scene.width, scene.height, clear)
+      // the capture the app made in OBS follows by itself while it is linked; one added by hand may stay on the window
+      // that went. Said after what the set just put in says of itself (kitMake.ts), which one note at a time would hide
+      if (more && !followed) setTimeout(() => ui.say(tr("有了透明的镜头，输出窗口重新打开了；OBS 里变黑的话，在窗口采集里重新选一次"), 8000), 3300)
+    }
     last.current = shape
-  }, [shape, scene.width, scene.height, scene.background])
+    // connected: one asked for before the project had a transparent scene is looked at again once it is there
+  }, [shape, scene.width, scene.height, clear, connected])  // eslint-disable-line react-hooks/exhaustive-deps
   if (!open) return null
   const steps = <ol className="output-steps">
     <li>{tr("打开输出窗口。")}</li>
     <li>{tr("在 OBS 添加「窗口采集」，选择「{0} · 输出」。", PRODUCT.name)}</li>
     {scene.background === '#00b140' && <li>{tr("给它加「色度键」滤镜，去掉绿色。")}</li>}
+    {/* what is see-through shows what OBS has under the capture: a game, in the set's game scene */}
+    {clear && scene.background === 'transparent' && <li>{tr("要垫游戏画面：在 OBS 里把游戏的采集放在「{0} · 输出」的下面，再缩放到透明的地方。", PRODUCT.name)}</li>}
   </ol>
   return <div className="card popover output-settings" onPointerDown={(e) => e.stopPropagation()}>
     <header><span className="title">{tr("输出到 OBS")}</span><button className="icon" data-close="true" aria-label={tr("关闭")} onClick={onClose}><X size={16} /></button></header>
@@ -38,7 +50,7 @@ export function OutputPanel({ open, onClose, onDesktop }: { open: boolean; onClo
       <p className="hint">{tr("角色声音：采集 {0} 的应用音频。你的声音：添加麦克风音频输入。", PRODUCT.name)}</p>
       <p className="hint">{tr("透明采集出现黑底时，切换绿幕并在 OBS 添加色度键滤镜。")}</p>
     </details>
-    <button className="primary wide" onClick={() => { if (outputOpen()) closeOutput(); else openOutput(scene.width, scene.height, scene.background === 'transparent'); setConnected(outputOpen()) }}>
+    <button className="primary wide" onClick={() => { if (outputOpen()) closeOutput(); else openOutput(scene.width, scene.height, clear); setConnected(outputOpen()) }}>
       <MonitorPlay size={15} />{connected ? tr("关闭输出窗口") : tr("打开输出窗口")}
     </button>
     {connected && <p className="hint ok">{tr("输出窗口已打开")}</p>}
