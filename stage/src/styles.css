@@ -135,6 +135,12 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent-soft); outli
 .rail .tool { flex-direction: column; gap: 2px; border: 0; min-width: 0; border-radius: 10px; padding: 9px 0; width: auto; font-size: 12px; line-height: 16px; color: var(--fg-2); background: none; }
 .rail .tool:hover:not(:disabled) { color: var(--fg); }
 .rail .tool.on { background: var(--accent-soft); color: var(--accent); }
+/* five names in one row fit in Chinese (two characters each); English and Japanese ones (Character, キャラクター) ran into
+   each other. There the tools stand three and two, each column at least as wide as its longest name, and what starts
+   under the rail starts lower by that second row: the cast, and the card beside it (--cast-top) */
+:lang(en) .rail, :lang(ja) .rail { grid-template-columns: repeat(3, minmax(max-content, 1fr)); row-gap: 0; }
+:root { --cast-top: 152px; }
+:root:lang(en), :root:lang(ja) { --cast-top: 208px; }
 
 /* ---------------------------------------------------------------- right: the panel */
 .panel { position: absolute; right: 12px; top: 64px; bottom: 132px; width: 288px; overflow: auto; z-index: var(--z-panel);
@@ -268,7 +274,7 @@ canvas.character.shadow { filter: drop-shadow(0 18px 28px rgb(40 30 20 / .16)); 
 .empty-card .link { margin-top: 10px; }
 
 /* ---------------------------------------------------------------- bottom: cast and console */
-.cast { position: absolute; left: 12px; top: 152px; bottom: 132px; width: 196px; z-index: var(--z-panel); padding: 0; overflow: visible; }
+.cast { position: absolute; left: 12px; top: var(--cast-top); bottom: 132px; width: 196px; z-index: var(--z-panel); padding: 0; overflow: visible; }
 .chip { gap: 6px; padding: 3px 10px 3px 8px; background: rgb(255 255 255 / .92); box-shadow: 0 1px 3px rgb(0 0 0 / .06); }
 .chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--who); }
 .chip em { font-style: normal; font-size: 12px; color: var(--fg-3); }

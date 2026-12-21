@@ -215,7 +215,22 @@ try {
     assert.equal(await page.locator('.settings').evaluate((element) => element.scrollWidth > element.clientWidth), false)
     await page.screenshot({ path: join(artifacts, 'models-390-' + locale + '.png') })
   }
-  await page.evaluate(async () => (await import('/src/i18n.ts')).setLocale('zh-Hans')); await page.setViewportSize({ width: 1440, height: 900 })
+  // the left rail's five tools: each name whole and clear of the next in every language (English and Japanese ones are
+  // too long for one row, and stand three and two), and the cast below starts under them
+  await page.setViewportSize({ width: 1440, height: 900 })
+  for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja']) {
+    await page.evaluate(async (locale) => (await import('/src/i18n.ts')).setLocale(locale), locale)
+    await page.locator('.rail .tool').first().waitFor()
+    const rail = await page.evaluate(() => {
+      const box = (element) => { const { left, right, top, bottom } = element.getBoundingClientRect(); return { left, right, top, bottom } }
+      return { lang: document.documentElement.lang, rail: box(document.querySelector('.rail')), cast: box(document.querySelector('.cast')), names: [...document.querySelectorAll('.rail .tool span')].map(box) }
+    })
+    assert.equal(rail.lang, locale); assert.equal(rail.names.length, 5, 'five tools: ' + locale)
+    assert.ok(rail.names.every((name) => name.right - name.left > 0 && name.left >= rail.rail.left && name.right <= rail.rail.right), 'tool names stay in the rail: ' + locale)
+    assert.ok(rail.names.every((a, i) => rail.names.every((b, j) => i >= j || a.bottom <= b.top || b.bottom <= a.top || a.right <= b.left || b.right <= a.left)), 'tool names stand clear of each other: ' + locale)
+    assert.ok(rail.cast.top >= rail.rail.bottom, 'the cast starts under the rail: ' + locale)
+  }
+  await page.evaluate(async () => (await import('/src/i18n.ts')).setLocale('zh-Hans'))
   // closed: back in the realtime panel too
   await page.locator('.settings').getByRole('button', { name: '关闭', exact: true }).click()
   await page.locator('.realtime-model-summary').getByText(/fixture-realtime-model/).waitFor()
