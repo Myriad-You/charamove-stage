@@ -1,11 +1,11 @@
 // The pictures of 一句话生成整套 that aren't drawn by the image model as they are used: the sheet of stickers cut into
-// its pieces, and the desk in front of the cast drawn here. A half-length character ends in a straight cut at the
-// bottom and the sleeves; the desk hides it. Flat colour comes out of the model with a clean transparent ground, so a
-// sticker is what hangs together on it; the model leaves some insides half see-through, which are made solid again
-// (a faint shadow stays faint).
+// its pieces, and the desks in front of the cast and the game scene's frame drawn here. A half-length character ends
+// in a straight cut at the bottom and the sleeves; the desk hides it. Flat colour comes out of the model with a clean
+// transparent ground, so a sticker is what hangs together on it; the model leaves some insides half see-through, which
+// are made solid again (a faint shadow stays faint).
 import { tr } from './i18n'
-import { bulge } from './widgetPaint'
-import { mix, type Palette } from './kitTheme'
+import { bulge, frameInset, frameScale, scallop, scallopInner } from './widgetPaint'
+import { kitLook, mix, type Palette } from './kitTheme'
 
 export type Piece = { x: number; y: number; w: number; h: number; data: Uint8ClampedArray }
 type Part = { n: number; x0: number; y0: number; x1: number; y1: number; labels: number[] }
@@ -89,14 +89,20 @@ export async function cutSheet(file: Blob, asked: number): Promise<File[]> {
   } finally { image.close() }
 }
 
-/** the desk's box on a stage W × H: across the middle at the bottom, about 0.4 of the width, its top at 0.86 */
-export function deskBox(W: number, H: number) {
-  const k = H / 1080, top = Math.round(H * .86), w = Math.round(W * .4), over = Math.round(16 * k)
-  return { x: Math.round((W - w) / 2) - over, y: top, w: w + 2 * over, h: H - top, k, over }
+/** where a desk stands, in shares of the stage: its middle across, its width, its top */
+export type DeskAt = { mid: number; width: number; top: number }
+/** the chat's: across the middle at the bottom, about 0.4 of the width, its top at 0.86 */
+export const CHAT_DESK: DeskAt = { mid: .5, width: .4, top: .86 }
+/** the game scene's: a small one in the right column, under the chat, the cast behind it */
+export const GAME_DESK: DeskAt = { mid: .885, width: .21, top: .925 }
+/** the desk's box on a stage W × H */
+export function deskBox(W: number, H: number, at = CHAT_DESK) {
+  const k = H / 1080, top = Math.round(H * at.top), w = Math.round(W * at.width), over = Math.round(16 * k)
+  return { x: Math.round(W * at.mid - w / 2) - over, y: top, w: w + 2 * over, h: H - top, k, over }
 }
 /** the desk as a picture its box's size: a white top, a scalloped edge under it, a cloth in fill1 with its folds */
-export async function deskFile(p: Palette, W: number, H: number): Promise<File> {
-  const box = deskBox(W, H), { k, over } = box, c = document.createElement('canvas'), g = c.getContext('2d')!
+export async function deskFile(p: Palette, W: number, H: number, at = CHAT_DESK): Promise<File> {
+  const box = deskBox(W, H, at), { k, over } = box, c = document.createElement('canvas'), g = c.getContext('2d')!
   c.width = box.w; c.height = box.h
   const x = over, y = 2 * k, w = box.w - 2 * over, low = box.h + 10
   g.lineJoin = 'round'; g.strokeStyle = p.line
@@ -112,4 +118,37 @@ export async function deskFile(p: Palette, W: number, H: number): Promise<File> 
   g.closePath(); g.fillStyle = p.paper; g.fill(); g.lineWidth = 2.4 * k; g.stroke()
   g.beginPath(); g.roundRect(x - 12 * k, y, w + 24 * k, 24 * k, 12 * k); g.fill(); g.lineWidth = 2.6 * k; g.stroke()
   return png(c, 'desk.png')
+}
+
+/** the size of a set's overlay words on a stage W × H: the scallops of every frame of the set go by it */
+export const kitSize = (W: number, H: number) => Math.max(16, Math.round(Math.min(W, H) * .024))
+/** where the game shows in the game scene: most of the stage on the left, 16:9, with room above it for the frame and
+ *  below it for the bar; OBS shows it through the hole the frame leaves (or a chroma key, through green) */
+export function gameBox(W: number, H: number) {
+  const w = Math.round(W * .715)
+  return { x: Math.round(W * .032), y: Math.round(H * .072), w, h: Math.round(Math.min(w * 9 / 16, H * .713)) }
+}
+/** the bar under the game the day's line is written on */
+export const gameBar = (W: number, H: number) => ({ x: Math.round(W * .04), y: Math.round(H * .86), w: Math.round(W * .7), h: Math.round(H * .095) })
+
+/** the game scene's ground, a picture the stage's size: the wall in stripes, a floor, the game's scalloped frame with
+ *  nothing inside it (truly see-through), and the bar's frame. The desk goes in front of the cast, so it is its own */
+export async function gameFrameFile(p: Palette, W: number, H: number): Promise<File> {
+  const c = document.createElement('canvas'), g = c.getContext('2d')!, look = kitLook(p), size = kitSize(W, H), k = H / 1080
+  c.width = W; c.height = H
+  const at = (i: number) => Math.round(i * W / 24)
+  g.fillStyle = p.wall; g.fillRect(0, 0, W, H)
+  g.fillStyle = mix(p.wall, p.paper, .45); for (let i = 1; i < 24; i += 2) g.fillRect(at(i), 0, at(i + 1) - at(i), H)
+  const floor = Math.round(H * .88)
+  g.fillStyle = mix(p.wall, p.fill2, .55); g.fillRect(0, floor, W, H - floor)
+  g.fillStyle = p.line; g.fillRect(0, floor - 1.2 * k, W, 2.4 * k)
+  // the frame's inner box is the game's box: what the frame holds is cut out, its inner line kept whole
+  const box = gameBox(W, H), fk = frameScale(size, box.w, box.h), m = frameInset(fk)
+  scallop(g, look, box.x - m, box.y - m, box.w + 2 * m, box.h + 2 * m, fk, p.paper)
+  const hole = scallopInner(box.x - m, box.y - m, box.w + 2 * m, box.h + 2 * m, fk), e = hole.line / 2
+  g.save(); g.globalCompositeOperation = 'destination-out'
+  g.beginPath(); g.roundRect(hole.x + e, hole.y + e, hole.w - 2 * e, hole.h - 2 * e, Math.max(0, hole.r - e)); g.fill(); g.restore()
+  const bar = gameBar(W, H)
+  scallop(g, look, bar.x, bar.y, bar.w, bar.h, frameScale(size, bar.w, bar.h), p.paper)
+  return png(c, 'game-frame.png')
 }

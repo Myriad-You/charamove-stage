@@ -1,6 +1,6 @@
 // 一句话生成整套, as a streamer meets it, with a (pretend) text model and image service: the 粉彩 look's scalloped
-// overlays on the stage, one line asked, three backdrops shown and one picked, the rest drawn after it, four scenes
-// added in one undo step; the AI host label on a build that isn't the site's. Pictures the service returns are made
+// overlays on the stage, one line asked, three backdrops shown and one picked, the rest drawn after it, five scenes
+// added in one undo step, the game one see-through where the game goes; the AI host label on a build that isn't the site's. Pictures the service returns are made
 // in kit-page.mjs, or taken from STAGE_KIT_SAMPLES (room.png, wait.png and six stickers: books, tulips, bow, star, sleep,
 // letter) to see the set as it would look. Screenshots go to STAGE_KIT_SHOTS, or a temporary folder.
 import assert from 'node:assert/strict'
@@ -42,24 +42,39 @@ try {
   await page.screenshot({ path: join(artifacts, '5-panel.png') })
   const before = await page.evaluate(() => window.__stage.store.project().scenes.map((s) => s.id))
   await panel.getByRole('button', { name: '用这张做整套', exact: true }).click()
-  await page.waitForFunction((n) => window.__stage.store.project().scenes.length === n + 4, before.length)
+  await page.waitForFunction((n) => window.__stage.store.project().scenes.length === n + 5, before.length)
   // the rest drawn after the backdrop, shown it; the stickers on a transparent sheet
   const rest = drawn.slice(3); assert.deepEqual(rest.map((d) => [d.to, d.background, !!d.images?.[0]?.image_url?.startsWith('data:image/png')]).sort(), [['/v1/images/edits', 'opaque', true], ['/v1/images/edits', 'transparent', true]])
-  const made = await page.evaluate(() => { const p = window.__stage.store.project(), s = window.__stage.store.get(), chat = p.scenes.at(-4); return { names: p.scenes.slice(-4).map((x) => x.name), active: s.name, images: chat.items.filter((i) => i.kind === 'image').map((i) => !!i.hidden), widgets: chat.items.filter((i) => i.kind === 'widget').map((w) => [w.type, w.look.frame]) } })
-  assert.deepEqual(made.names, ['闲聊', '马上开播', '休息', '下播']); assert.equal(made.active, 'Mine', 'the output window is open: it stays on what is being shown')
+  const made = await page.evaluate(() => { const p = window.__stage.store.project(), s = window.__stage.store.get(), chat = p.scenes.at(-5); return { names: p.scenes.slice(-5).map((x) => x.name), active: s.name, images: chat.items.filter((i) => i.kind === 'image').map((i) => !!i.hidden), widgets: chat.items.filter((i) => i.kind === 'widget').map((w) => [w.type, w.look.frame]) } })
+  assert.deepEqual(made.names, ['闲聊', '游戏', '马上开播', '休息', '下播']); assert.equal(made.active, 'Mine', 'the output window is open: it stays on what is being shown')
   await page.locator('.toast', { hasText: '没有切过去' }).waitFor()
   assert.deepEqual(made.images, [false, false, false, true, true, true, true], 'the desk, two stickers out, four waiting'); assert.deepEqual(made.widgets, [['chat', 'scallop'], ['alert', 'scallop']])
   report.made = made
+  // the game scene: green on a web page (the desktop app's is see-through), its frame a picture with nothing in the hole
+  // the game shows through, the day's line on its bar
+  const game = await page.evaluate(async () => {
+    const s = window.__stage.store.project().scenes.at(-4), frame = s.items[0], im = new Image(); im.src = frame.url; await im.decode()
+    const g = new OffscreenCanvas(im.width, im.height).getContext('2d'); g.drawImage(im, 0, 0); const alpha = (x, y) => g.getImageData(x, y, 1, 1).data[3]
+    return { background: s.background, size: [im.width, im.height, s.width, s.height], hole: alpha(700, 400), wall: alpha(1900, 300), bar: alpha(700, 980), text: s.items.find((i) => i.kind === 'text').text }
+  })
+  assert.deepEqual(game, { background: '#00b140', size: [1920, 1080, 1920, 1080], hole: 0, wall: 255, bar: 255, text: '今天打到第三关就睡觉' }); report.game = game
+  // the line starts at the left of its box, in a video as on the stage
+  const starts = await page.evaluate(async () => {
+    const { paintText } = await import('/src/paint.ts'), t = window.__stage.store.project().scenes.at(-4).items.find((i) => i.kind === 'text')
+    const from = (it) => { const g = new OffscreenCanvas(1920, 1080).getContext('2d'); paintText(g, it); const d = g.getImageData(0, 0, 1920, 1080).data; let x = 1920; for (let i = 3; i < d.length; i += 4) if (d[i] > 128) x = Math.min(x, ((i - 3) / 4) % 1920); return x - it.x }
+    return { left: from(t), middle: from({ ...t, align: undefined }) }
+  })
+  assert.ok(starts.left >= 0 && starts.left < 12 && starts.middle > 300, JSON.stringify(starts)); report.starts = starts
   // what each new scene looks like, as it goes out
-  const ids = await page.evaluate(() => window.__stage.store.project().scenes.slice(-4).map((s) => s.id))
+  const ids = await page.evaluate(() => window.__stage.store.project().scenes.slice(-5).map((s) => s.id))
   for (const [i, id] of ids.entries()) {
     await page.evaluate((id) => window.__stage.store.switchScene(id), id)
-    if (i === 0) { await output.waitForSelector('canvas.character'); await feed() }
-    if (i === 1) await page.evaluate(async () => { const { startTimer } = await import('/src/widgetFeed.ts'); const c = window.__stage.store.get().items.find((w) => w.type === 'countdown'); startTimer(c.key, 272) })
-    await output.waitForTimeout(1600); await output.screenshot({ path: join(artifacts, `${i + 1}-${['chat', 'start', 'break', 'end'][i]}.png`) })
+    if (i <= 1) { await output.waitForSelector('canvas.character'); await feed() }
+    if (i === 2) await page.evaluate(async () => { const { startTimer } = await import('/src/widgetFeed.ts'); const c = window.__stage.store.get().items.find((w) => w.type === 'countdown'); startTimer(c.key, 272) })
+    await output.waitForTimeout(1600); await output.screenshot({ path: join(artifacts, `${i + 1}-${['chat', 'game', 'start', 'break', 'end'][i]}.png`) })
   }
   // the title is still a text: the same letters and edge on the stage, in the output and in a video; kept in a project
-  await page.evaluate((id) => window.__stage.store.switchScene(id), ids[1]); await output.waitForFunction(() => document.querySelectorAll('.text-item').length === 2 && document.querySelector('.text-item').textContent === '马上开播')
+  await page.evaluate((id) => window.__stage.store.switchScene(id), ids[2]); await output.waitForFunction(() => document.querySelectorAll('.text-item').length === 2 && document.querySelector('.text-item').textContent === '马上开播')
   const css = (target) => target.evaluate(() => [...document.querySelectorAll('.stage .text-item')].map((e) => { const s = getComputedStyle(e); return [s.fontFamily.includes('Yuanti SC'), s.fontFamily.includes('Hiragino Maru'), s.color, s.backgroundColor, s.webkitTextStrokeColor, parseFloat(s.webkitTextStrokeWidth) > 10, s.paintOrder.startsWith('stroke')] }))
   const styled = await css(output); assert.deepEqual(styled[0], [true, false, 'rgb(252, 250, 254)', 'rgba(0, 0, 0, 0)', 'rgb(138, 95, 171)', true, true]); assert.deepEqual([styled[1][0], styled[1][2], styled[1][3], styled[1][5]], [true, 'rgb(74, 58, 102)', 'rgb(252, 250, 254)', false]); assert.deepEqual(await css(page), styled)
   const kept = await page.evaluate(async () => {
@@ -75,7 +90,7 @@ try {
   await page.getByRole('button', { name: '不描边', exact: true }).click(); await page.locator('label.field', { hasText: '内容' }).locator('textarea').fill('快开始了')
   assert.deepEqual(await title(), ['快开始了', null, 'round'])
   await page.evaluate(() => { window.__stage.store.undo(); window.__stage.store.undo() }); assert.deepEqual(await title(), ['马上开播', '#8a5fab', 'round'])
-  // one undo: all four gone, the scene before back
+  // one undo: all five gone, the scene before back
   await page.evaluate(() => window.__stage.store.undo())
   assert.deepEqual(await page.evaluate(() => window.__stage.store.project().scenes.map((s) => s.id)), before)
   assert.deepEqual(errors, []); console.log(JSON.stringify({ ok: true, ...report }))

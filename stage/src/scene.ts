@@ -120,8 +120,9 @@ export function readExprModes(value: unknown): Record<string, ExprMode> | undefi
   }
   return Object.keys(out).length ? out : undefined
 }
-/** font: round, the overlays' rounded letters, else the app's own; edge: the colour of an outline round them, else none */
-export type TextItem = Box & { kind: 'text'; text: string; size: number; color: string; bg: string; font?: 'round'; edge?: string }
+/** font: round, the overlays' rounded letters, else the app's own; edge: the colour of an outline round them, else none;
+ *  align: left, from the box's left edge (a line on a bar), else in the middle */
+export type TextItem = Box & { kind: 'text'; text: string; size: number; color: string; bg: string; font?: 'round'; edge?: string; align?: 'left' }
 export type ImageItem = Box & { kind: 'image'; url: string; name: string; asset?: string; rotation?: number; flip?: boolean; attachment?: PropAttachment }
 /** what a character says, where it is put: `of` one character's id, or 'all' (whoever speaks). bubble: a speech
  *  bubble; bar: a caption strip; pop: variety-show lettering; plain: words with a soft shadow */
@@ -226,8 +227,8 @@ function normalize(i: Item): Item {
   }
   if (i.kind === 'image') return { ...i, rotation: typeof i.rotation === 'number' && Number.isFinite(i.rotation) ? i.rotation : 0, flip: i.flip === true, attachment: readAttachment(i.attachment) ?? undefined }
   if (i.kind === 'text') {
-    const { font, edge, ...rest } = i
-    return { ...rest, ...(font === 'round' ? { font } : {}), ...(typeof edge === 'string' && /^#[0-9a-f]{6}$/i.test(edge) ? { edge } : {}) }
+    const { font, edge, align, ...rest } = i
+    return { ...rest, ...(font === 'round' ? { font } : {}), ...(typeof edge === 'string' && /^#[0-9a-f]{6}$/i.test(edge) ? { edge } : {}), ...(align === 'left' ? { align } : {}) }
   }
   if (i.kind === 'widget') return { ...i, ...(readWidget(i, widgetWords(), i.id) as WidgetSettings) } as WidgetItem
   if (i.kind !== 'character') return i
@@ -419,6 +420,16 @@ export const store = {
     if (scene.id === sceneId) { store.add(...items); return true }
     remember('add-image:' + sceneId)
     scenes = project().scenes.map((s) => s.id === sceneId ? { ...s, items: [...s.items, ...items] } : s)
+    emit(); return true
+  },
+  /** pictures into several scenes in one step (one undo takes them all); a scene no longer there is left out. Whether
+   *  any went in */
+  addImages(to: readonly { scene: string; items: ImageItem[] }[]) {
+    const there = to.filter((t) => t.items.length && scenes.some((s) => s.id === t.scene))
+    if (!there.length) return false
+    remember('add-images:' + there.map((t) => t.scene).join())
+    const more = (s: Scene) => { const t = there.find((t) => t.scene === s.id); return t ? { ...s, items: [...s.items, ...t.items] } : s }
+    scene = more(scene); scenes = scenes.map((s) => s.id === scene.id ? scene : more(s))
     emit(); return true
   },
   patch(id: string, p: Partial<Item>) {

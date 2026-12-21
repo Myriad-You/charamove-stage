@@ -92,14 +92,19 @@ function edgePath(g: G, x: number, y: number, w: number, h: number, k: number) {
   bulge(g, at, x + r, y + e, round)
   g.closePath()
 }
+/** the rounded box inside the frame in the box x, y, w, h, and its corners' radius */
+export function scallopInner(x: number, y: number, w: number, h: number, k: number) {
+  const m = frameInset(k)
+  return { x: x + m, y: y + m, w: w - 2 * m, h: h - 2 * m, r: Math.max(0, Math.min(22 * k, (h - 2 * m) / 2)), line: INNER * k }
+}
 /** the frame in the box x, y, w, h: the scalloped paper, and inside it a rounded box filled with `fill` */
 export function scallop(g: G, look: Look, x: number, y: number, w: number, h: number, k: number, fill: string) {
-  const out = reach(k), b = BAND * k, q = Math.min(22 * k, (h - 2 * out - 2 * b) / 2)
+  const out = reach(k), inner = scallopInner(x, y, w, h, k)
   g.save(); g.lineJoin = 'round'
   g.beginPath(); edgePath(g, x + out, y + out, w - 2 * out, h - 2 * out, k)
   g.fillStyle = rgba(look.paper, look.alpha); g.fill(); g.lineWidth = OUTER * k; g.strokeStyle = look.line; g.stroke()
-  g.beginPath(); g.roundRect(x + out + b, y + out + b, w - 2 * (out + b), h - 2 * (out + b), Math.max(0, q))
-  g.fillStyle = rgba(fill, look.alpha); g.fill(); g.lineWidth = INNER * k; g.stroke()
+  g.beginPath(); g.roundRect(inner.x, inner.y, inner.w, inner.h, inner.r)
+  g.fillStyle = rgba(fill, look.alpha); g.fill(); g.lineWidth = inner.line; g.stroke()
   g.restore()
 }
 
