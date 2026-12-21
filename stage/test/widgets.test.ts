@@ -7,7 +7,7 @@ import { clock, contrast, LOOKS, lookPrompt, placeOf, readLook, readMade, readWi
 const kept = new Map<string, string>()
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => kept.set(key, value) } })
 Object.assign(globalThis, { location: { search: '', pathname: '/', hostname: 'localhost', origin: 'http://localhost' }, BroadcastChannel: undefined, window: globalThis, addEventListener: () => {}, document: { activeElement: null, documentElement: {} } })
-const feed = await import('../src/widgetFeed'), { frameInset, scallops, stillFor, wrap } = await import('../src/widgetPaint')
+const feed = await import('../src/widgetFeed'), { frameInset, paintWidget, scallops, stillFor, wrap } = await import('../src/widgetPaint')
 const WORDS = { thanks: 'Thanks {name}', goal: 'Goal', soon: 'Soon', done: 'Go' }
 
 test('looks: every one readable and named in four languages; a broken one is made whole and readable', () => {
@@ -98,4 +98,19 @@ test('a look saved before frames is plain, with white paper and its own backgrou
   assert.deepEqual([read.frame, read.paper, read.panel], ['plain', '#ffffff', '#161a36'])
   assert.deepEqual(readLook({ ...old, frame: 'wavy', paper: 'pink', panel: '#ABCDEF' }), { ...read, panel: '#abcdef' })
   assert.equal(readLook({ ...old, frame: 'scallop' }).frame, 'scallop')
+})
+
+test('a look saved before frames is still the one in the list', () => {
+  for (const { label, look } of LOOKS.filter((l) => l.look.frame === 'plain')) { const { frame: _f, paper: _p, panel: _n, ...before } = look; assert.deepEqual(readLook(before), look, label) }
+})
+
+test('one made very small is drawn, with a plain edge where there is no room for scallops', () => {
+  // as strict as a canvas: a radius below 0 is an error, and would end a video in the making
+  let arcs = 0
+  const least = (r: number) => { if (r < 0) throw new RangeError(`radius ${r}`) }
+  const g = new Proxy({} as Record<string, unknown>, { get: (o, key) => key in o ? o[key as string] : key === 'measureText' ? (t: string) => ({ width: t.length * 9 }) : key === 'arc' ? (_x: number, _y: number, r: number) => { arcs++; least(r) } : key === 'roundRect' ? (_x: number, _y: number, _w: number, _h: number, r: number) => least(r) : () => {} }) as unknown as CanvasRenderingContext2D
+  const now = 1e6, look = LOOKS.find((l) => l.id === 'pastel')!.look, live = { chat: [{ id: 'a', user: 'someone', text: 'hello there', at: now - 5000 }], alert: { id: 'b', user: 'someone', gift: 'Bits', note: 'hi', at: now - 5000, until: now + 5000 }, goals: { k: 40 }, timers: {} }
+  const paint = (type: string, w: number, h: number, size: number) => { arcs = 0; paintWidget(g, { id: 'w', kind: 'widget', x: 0, y: 0, w, h, ...readWidget({ type, look, size }, WORDS, 'k')! } as WidgetItem, live, now, 'sans-serif'); return arcs }
+  for (const type of WIDGETS) for (const size of [16, 30, 80]) for (const [w, h] of [[300, 17], [17, 300], [1, 1], [17, 17], [40, 28], [28, 40], [34, 34], [60, 60], [400, 30]]) assert.doesNotThrow(() => paint(type, w, h, size), `${type} ${w}x${h} ${size}`)
+  for (const type of ['goal', 'countdown', 'chat']) { assert.equal(paint(type, 300, 17, 30), 0, type); assert.ok(paint(type, 300, 90, 30) > 8, type) }
 })

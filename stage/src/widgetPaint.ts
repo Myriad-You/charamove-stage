@@ -45,7 +45,7 @@ function put(g: G, look: Look, text: string, x: number, y: number, colour: strin
 }
 function plate(g: G, look: Look, x: number, y: number, w: number, h: number, size: number, k = frameScale(size, w, h)) {
   if (look.shape === 'none') return
-  if (scalloped(look)) { scallop(g, look, x, y, w, h, k, look.bg); return }
+  if (framed(look, w, h, k)) { scallop(g, look, x, y, w, h, k, look.bg); return }
   const edge = 2, r = Math.min(look.shape === 'pill' ? 999 : look.radius, w / 2, h / 2)
   g.beginPath(); g.roundRect(x + edge / 2, y + edge / 2, w - edge, h - edge, r)
   g.fillStyle = rgba(look.bg, look.alpha); g.fill()
@@ -61,9 +61,12 @@ const LOBE = 46, BAND = 26, CORNER = 26, OUTER = 2.6, INNER = 2
 export const frameScale = (size: number, w: number, h: number) => Math.max(.3, Math.min(size / 30, Math.min(w, h) / 170))
 /** how far in from the box's edge its inner box is */
 export const frameInset = (k: number) => BAND * k + reach(k)
-/** a scallop rises .2534 of its width above the line it stands on (radius .62 of the width): the frame is drawn that
- *  far in, less the 8 its first drawing let hang over, so none of it is cut off at the box's edge */
+/** a scallop rises .2534 of its width above the line it stands on (radius .62 of the width), and that line is 8 in from
+ *  the outline's own box (edgePath): the frame is drawn the rest of the way in, so none is cut off at the box's edge */
 const reach = (k: number) => Math.max(0, .2534 * LOBE * 1.25 - 8) * k + OUTER * k / 2
+/** whether a box this size gets the scalloped edge: one with no room for a scallop between its corners is a plain
+ *  rounded box, as in any other look */
+const framed = (look: Look, w: number, h: number, k: number) => scalloped(look) && Math.min(w, h) - 2 * reach(k) - 2 * CORNER * k >= LOBE * k
 /** how many scallops along an edge and how wide each: as many as fit at about `lobe` each, at least two, so a longer
  *  edge has more of them and none is stretched */
 export function scallops(length: number, lobe: number) { const n = Math.max(2, Math.round(length / lobe)); return { n, each: length / n } }
@@ -128,8 +131,9 @@ type Draw = { g: G; it: WidgetItem; now: number; base: string }
 function chat({ g, it: whole, now, base }: Draw, lines: readonly ChatLine[], faint = 1) {
   if (whole.type !== 'chat') return
   let it = whole
-  if (scalloped(whole.look)) {
-    const k = frameScale(whole.size, whole.w, whole.h), m = frameInset(k) + whole.size * .35
+  const k = frameScale(whole.size, whole.w, whole.h)
+  if (framed(whole.look, whole.w, whole.h, k)) {
+    const m = frameInset(k) + whole.size * .35
     scallop(g, whole.look, 0, 0, whole.w, whole.h, k, whole.look.panel)
     g.translate(m, m); it = { ...whole, w: whole.w - 2 * m, h: whole.h - 2 * m }
   }
@@ -190,15 +194,15 @@ function alert({ g, it, now, base }: Draw, a: Thanks) {
 /** what a plate holds goes inside its scalloped edge: the box made that much smaller, and the pen moved in */
 function inside<T extends WidgetItem>(g: G, it: T): T {
   plate(g, it.look.shape === 'pill' ? { ...it.look, shape: 'box', radius: Math.max(it.look.radius, it.size) } : it.look, 0, 0, it.w, it.h, it.size)
-  if (!scalloped(it.look)) return it
-  const m = frameInset(frameScale(it.size, it.w, it.h))
+  const k = frameScale(it.size, it.w, it.h), m = frameInset(k)
+  if (!framed(it.look, it.w, it.h, k)) return it
   g.translate(m, m)
   return { ...it, w: Math.max(1, it.w - 2 * m), h: Math.max(1, it.h - 2 * m) }
 }
 
 function goal({ g, it: whole, base }: Draw, have: number) {
   if (whole.type !== 'goal') return
-  const it = inside(g, whole), { look } = it, size = Math.min(it.size, it.h * .36), pad = look.shape === 'none' ? 0 : scalloped(look) ? size * .3 : size * .7, share = Math.min(1, have / it.target)
+  const it = inside(g, whole), { look } = it, size = Math.min(it.size, it.h * .36), pad = look.shape === 'none' ? 0 : it !== whole ? size * .3 : size * .7, share = Math.min(1, have / it.target)
   const top = it.h / 2 - size * .45, bar = Math.max(6, size * .5), by = it.h / 2 + size * .42
   g.textBaseline = 'middle'; g.font = fontOf(look, size, 700, base)
   const count = `${have.toLocaleString('en-US')} / ${it.target.toLocaleString('en-US')}`, countW = g.measureText(count).width
@@ -216,7 +220,7 @@ function countdown({ g, it: whole, now, base }: Draw, live: Live) {
   const room = it.w * .9, title = over ? '' : it.title, small = Math.min(it.size, it.h * .24)
   const text = over ? it.done : clock(left)
   // with no title the clock has the frame to itself
-  let big = it.h * (title ? .46 : scalloped(look) ? .82 : .6)
+  let big = it.h * (title ? .46 : it !== whole ? .82 : .6)
   g.font = fontOf(look, big, 800, base)
   big = Math.max(12, big * Math.min(1, room / g.measureText(over ? text : text.replace(/\d/g, '0')).width))
   if (title) { g.font = fontOf(look, small, 600, base); put(g, look, short(g, title, room), it.w / 2, it.h * .26, look.ink, small) }
