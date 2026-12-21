@@ -139,14 +139,14 @@ test('the game scene: a 16:9 hole the game shows through, the cast small in the 
   assert.deepEqual(game.items.map((i) => i.kind === 'widget' ? i.type : i.kind), ['image', 'character', 'image', 'image', 'image', 'chat', 'alert', 'text', 'subtitle'])
   const [frame, c, desk, ...rest] = game.items
   assert.ok(frame.kind === 'image' && frame.asset === 'game' && frame.name === '游戏框' && frame.x === 0 && frame.y === 0 && frame.w === W && frame.h === H, 'the frame under everything, the stage\'s size')
-  assert.ok(c.kind === 'character' && Math.abs(c.h - H * .5) <= 1 && c.y + c.h === H && Math.abs(c.x + c.w / 2 - W * .885) <= 1 && c.x >= W * .77 && c.x + c.w <= W, 'half the height, on the bottom edge, in the right column')
+  assert.ok(c.kind === 'character' && Math.abs(c.h - H * .5) <= 1 && Math.abs(c.y + c.h - H * 1.06) <= 1 && Math.abs(c.x + c.w / 2 - W * .885) <= 1 && c.x >= W * .77 && c.x + c.w <= W, 'half the height, a little below the bottom edge, in the right column')
   assert.deepEqual(chat.items[0], { ...scene.items[0], y: 305 }, 'the chat\'s cast as it was')
   const small = deskBox(W, H, GAME_DESK)
   assert.ok(desk.kind === 'image' && desk.asset === 'gameDesk' && desk.name === '桌子' && desk.x === small.x && desk.y === small.y && desk.x <= c.x && desk.x + desk.w >= c.x + c.w && desk.y > c.y, 'the desk in front of the cast, wider than it')
   const [one, two, box2, alert, text, sub] = rest
   for (const [i, s] of [one, two].entries()) assert.ok(s.kind === 'image' && s.name === `贴纸 ${i + 1}` && !s.hidden && s.y < box.y + box.h + 15 && s.y + s.h > bar.y, 'two stickers on the bar, over the frame\'s lower edge')
   assert.ok(one.x < box.x + box.w / 2 && two.x > box.x + box.w / 2, 'one at each corner')
-  assert.ok(box2.kind === 'widget' && box2.type === 'chat' && box2.rows === 6 && box2.look.frame === 'scallop' && box2.x === Math.round(W * .775) && box2.y + box2.h < c.y + c.h * .2, 'the chat above the cast')
+  assert.ok(box2.kind === 'widget' && box2.type === 'chat' && box2.rows === 6 && box2.look.frame === 'scallop' && box2.x === Math.round(W * .775) && box2.y + box2.h <= c.y + c.h * .02, 'the chat above the cast, clear of the heads')
   assert.ok(alert.kind === 'widget' && Math.abs(alert.x + alert.w / 2 - (box.x + box.w / 2)) <= 1 && alert.y > box.y, 'the thanks over the top of the game')
   assert.ok(text.kind === 'text' && text.text === WORDS.game && text.align === 'left' && text.font === 'round' && text.color === PASTEL.ink && text.bg === 'transparent', 'the day\'s line, typed over like any text')
   assert.ok(text.x > bar.x && text.x + text.w < bar.x + bar.w && text.y > bar.y && text.y + text.h < bar.y + bar.h && text.size >= 20, 'inside the bar')
@@ -157,7 +157,7 @@ test('the game scene: a 16:9 hole the game shows through, the cast small in the 
   assert.ok(all.kind === 'subtitle' && all.of === 'all' && all.x === sub.x && all.y === sub.y && all.w === sub.w, 'moved as the first one\'s own')
   // two of them: side by side in the column, apart
   const pair = assembleKit(project, { ...scene, items: [...scene.items, character('c2', 1300)] }, base, pics, make)[1].items.filter((i) => i.kind === 'character')
-  assert.equal(pair.length, 2); assert.ok(pair.every((p) => p.x >= W * .77 && p.x + p.w <= W && p.y + p.h === H)); assert.ok(pair[0].x + pair[0].w <= pair[1].x, 'not over each other')
+  assert.equal(pair.length, 2); assert.ok(pair.every((p) => p.x >= W * .77 && p.x + p.w <= W && Math.abs(p.y + p.h - H * 1.06) <= 1)); assert.ok(pair[0].x + pair[0].w <= pair[1].x, 'not over each other')
 })
 
 test('a text keeps its round letters and its edge; one from before has neither, and what is no colour is left out', async () => {

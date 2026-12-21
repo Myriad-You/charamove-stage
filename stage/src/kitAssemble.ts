@@ -47,16 +47,16 @@ export function sittingItems(pics: readonly Pic[], W: number, H: number, { names
   })
 }
 
-/** the cast made small, side by side in the right column, standing on the stage's bottom edge (the game desk hides where
- *  they are cut off); what they wear follows each by itself (attachments.ts), their own subtitles are moved with them, one of everyone with the first of them */
+/** the cast made small, side by side in the right column, going a little below the stage's bottom edge (the game desk
+ *  hides where they are cut off, sleeves too, and their heads stay clear of the chat above); what they wear follows each by itself (attachments.ts), their own subtitles are moved with them, one of everyone with the first of them */
 function inColumn(items: Item[], subtitles: SubtitleItem[], W: number, H: number) {
-  const high = H * .5, mid = W * .885, room = W * .22, shown = items.filter((i): i is CharacterItem => i.kind === 'character' && !i.hidden)
+  const high = H * .5, low = H * 1.06, mid = W * .885, room = W * .22, shown = items.filter((i): i is CharacterItem => i.kind === 'character' && !i.hidden)
   const wide = shown.reduce((n, c) => n + c.w * high / c.h, 0), fit = Math.min(1, room / (wide || 1))
   const to = new Map<string, { k: number; x: number; y: number }>()
   let x = mid - wide * fit / 2
-  for (const c of shown) { const k = high * fit / c.h; to.set(c.id, { k, x, y: H - c.h * k }); x += c.w * k }
+  for (const c of shown) { const k = high * fit / c.h; to.set(c.id, { k, x, y: low - c.h * k }); x += c.w * k }
   // one off stays off, where it would be if it were the only one
-  for (const c of items) if (c.kind === 'character' && !to.has(c.id)) { const k = high / c.h; to.set(c.id, { k, x: mid - c.w * k / 2, y: H - c.h * k }) }
+  for (const c of items) if (c.kind === 'character' && !to.has(c.id)) { const k = high / c.h; to.set(c.id, { k, x: mid - c.w * k / 2, y: low - c.h * k }) }
   const place = <T extends Item>(i: T, k: number, x: number, y: number): T => ({ ...i, x: Math.round(x), y: Math.round(y), w: Math.round(i.w * k), h: Math.round(i.h * k) })
   const cast = items.map((i) => { const m = i.kind === 'character' && to.get(i.id); return m ? place(i, m.k, m.x, m.y) : i })
   const said = subtitles.map((s) => {

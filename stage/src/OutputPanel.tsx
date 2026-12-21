@@ -7,6 +7,7 @@ import { store, useScene } from './scene'
 import { features } from './core/platform'
 import { ObsLink } from './ObsLink'
 import { useObs } from './obs'
+import { ui } from './shell/ui'
 
 export function OutputPanel({ open, onClose, onDesktop }: { open: boolean; onClose: () => void; onDesktop?: () => void }) {
   const { scene, scenes } = useScene(), { obs } = useObs(), automatic = obs?.status === 'on', clear = outputClear({ scenes })
@@ -16,9 +17,14 @@ export function OutputPanel({ open, onClose, onDesktop }: { open: boolean; onClo
   const shape = [scene.width, scene.height].join(':'), last = useRef(shape)
   useEffect(() => { const timer = setInterval(() => setConnected(outputOpen()), 500); return () => clearInterval(timer) }, [])
   useEffect(() => {
-    if ((shape !== last.current || outputNeedsClear(clear)) && outputOpen()) reopenOutput(scene.width, scene.height, clear)
+    const more = outputNeedsClear(clear)
+    if ((shape !== last.current || more) && outputOpen()) {
+      reopenOutput(scene.width, scene.height, clear)
+      // the capture follows by itself only while the app is linked to OBS; one added by hand may stay on the window that went
+      if (more && !automatic) ui.say(tr("有了透明的镜头，输出窗口重新打开了；OBS 里变黑的话，在窗口采集里重新选一次"))
+    }
     last.current = shape
-  }, [shape, scene.width, scene.height, clear])
+  }, [shape, scene.width, scene.height, clear, automatic])
   if (!open) return null
   const steps = <ol className="output-steps">
     <li>{tr("打开输出窗口。")}</li>
