@@ -19,7 +19,7 @@ import { geometryBounds, imageGeometry, localPoint, moveImage, turn } from './at
 import { copiesPictures, showPicture } from './output/pictures'
 import { propSource, useImageGeometry } from './propGeometry'
 import { CONTROLS, controlOf, controlSettings, type Control } from './workflow'
-import { aiLabelBox, markBox, showsAI } from './paint'
+import { aiLabel, aiLabelBox, markBox, showsAI, TEXT_EDGE, textFont } from './paint'
 import { ThrowLayer } from './ThrowLayer'
 import { WidgetView } from './WidgetView'
 import { WIDGET_LABEL } from './widgets'
@@ -100,10 +100,10 @@ export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false }: {
   )
 }
 
-/** 「AI 生成」 over a stage with an AI character in sight, as recordings draw it (paint.ts) */
+/** 「AI 主播」 (「AI 生成」 on livliv.ai) over a stage with an AI character in sight, as recordings draw it (paint.ts) */
 function AiLabel({ w, h }: { w: number; h: number }) {
   const { size, at } = aiLabelBox(w, h)
-  return <span className="ai-label" style={{ top: at, left: at, fontSize: size }}>{tr("AI 生成")}</span>
+  return <span className="ai-label" style={{ top: at, left: at, fontSize: size }}>{aiLabel()}</span>
 }
 
 /** the LivLiv mark, as recordings draw it (paint.ts) */
@@ -318,7 +318,7 @@ function TextView({ item, editing, done }: { item: TextItem; editing: boolean; d
     const sl = getSelection(); sl?.removeAllRanges(); sl?.addRange(r)
   }, [editing])
   return (
-    <div ref={ref} className={`text-item${editing ? ' editing' : ''}`} style={{ fontSize: item.size, color: item.color, background: item.bg }}
+    <div ref={ref} className={`text-item${editing ? ' editing' : ''}`} style={{ fontSize: item.size, color: item.color, background: item.bg, ...(item.font ? { fontFamily: textFont(item) } : {}), ...(item.edge ? { WebkitTextStroke: `${TEXT_EDGE}em ${item.edge}`, paintOrder: 'stroke fill' } : {}) }}
       contentEditable={editing} suppressContentEditableWarning
       onPointerDown={(e) => { if (editing) e.stopPropagation() }}
       onKeyDown={(e) => { if (e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing)) { e.preventDefault(); (e.target as HTMLElement).blur() } }}

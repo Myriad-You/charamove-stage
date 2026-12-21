@@ -150,7 +150,7 @@ function sceneFrom(value: unknown, packed: boolean): Scene {
       for (const field of ['mirror', 'shadow', 'muted', 'readAloud']) if (typeof item[field] !== 'boolean') throw bad()
       if (!['auto', 'livliv', 'api', 'system'].includes(String(item.voice.source)) || typeof item.voice.name !== 'string' || typeof item.voice.api !== 'string' || typeof item.voice.livliv !== 'string' || !Number.isFinite(item.voice.pitch) || !Number.isFinite(item.voice.rate)) throw bad()
     } else if (item.kind === 'image') { if (typeof item.url !== 'string' || typeof item.name !== 'string' || (packed && !text(item.asset))) throw bad() }
-    else if (item.kind === 'text') { if (typeof item.text !== 'string' || !Number.isFinite(item.size)) throw bad() }
+    else if (item.kind === 'text') { if (typeof item.text !== 'string' || !Number.isFinite(item.size) || [item.font, item.edge].some((v) => v !== undefined && typeof v !== 'string')) throw bad() }
     else if (item.kind === 'subtitle') { if (typeof item.of !== 'string' || !Number.isFinite(item.size)) throw bad() }
     else if (item.kind === 'widget') { if (!WIDGETS.includes(item.type as WidgetType)) throw bad() }
     else throw bad()

@@ -1,0 +1,115 @@
+// The pictures of 一句话生成整套 that aren't drawn by the image model as they are used: the sheet of stickers cut into
+// its pieces, and the desk in front of the cast drawn here. A half-length character ends in a straight cut at the
+// bottom and the sleeves; the desk hides it. Flat colour comes out of the model with a clean transparent ground, so a
+// sticker is what hangs together on it; the model leaves some insides half see-through, which are made solid again
+// (a faint shadow stays faint).
+import { tr } from './i18n'
+import { bulge } from './widgetPaint'
+import { mix, type Palette } from './kitTheme'
+
+export type Piece = { x: number; y: number; w: number; h: number; data: Uint8ClampedArray }
+type Part = { n: number; x0: number; y0: number; x1: number; y1: number; labels: number[] }
+
+/** the things on a sheet (RGBA, w × h), at most `most`, in reading order: what hangs together where alpha is `empty`
+ *  or more, parts close to each other taken as one (a star and its cord), specks under `least` pixels left out. Each
+ *  comes cut to itself with a little margin, only its own pixels in it, its inside solid from alpha `full` on */
+export function pieces(data: ArrayLike<number>, w: number, h: number, { empty = 24, full = 100, most = 6, least = Math.max(48, w * h * .0008), gap = Math.round(Math.min(w, h) * .015) } = {}): Piece[] {
+  const label = new Int32Array(w * h), parts: Part[] = [], stack: number[] = []
+  const solid = (i: number) => data[i * 4 + 3] >= empty
+  for (let start = 0; start < w * h; start++) {
+    if (label[start] || !solid(start)) continue
+    const id = parts.length + 1, part: Part = { n: 0, x0: w, y0: h, x1: -1, y1: -1, labels: [id] }
+    label[start] = id; stack.push(start)
+    while (stack.length) {
+      const i = stack.pop()!, x = i % w, y = (i - x) / w
+      part.n++; if (x < part.x0) part.x0 = x; if (x > part.x1) part.x1 = x; if (y < part.y0) part.y0 = y; if (y > part.y1) part.y1 = y
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const nx = x + dx, ny = y + dy, j = ny * w + nx
+        if (nx >= 0 && ny >= 0 && nx < w && ny < h && !label[j] && solid(j)) { label[j] = id; stack.push(j) }
+      }
+    }
+    parts.push(part)
+  }
+  // near ones as one, until none are near
+  let groups = parts.filter((p) => p.n >= least)
+  for (let merged = true; merged;) {
+    merged = false
+    for (let a = 0; a < groups.length && !merged; a++) for (let b = a + 1; b < groups.length && !merged; b++) {
+      const p = groups[a], q = groups[b]
+      if (p.x0 - gap > q.x1 || q.x0 - gap > p.x1 || p.y0 - gap > q.y1 || q.y0 - gap > p.y1) continue
+      groups[a] = { n: p.n + q.n, x0: Math.min(p.x0, q.x0), y0: Math.min(p.y0, q.y0), x1: Math.max(p.x1, q.x1), y1: Math.max(p.y1, q.y1), labels: [...p.labels, ...q.labels] }
+      groups.splice(b, 1); merged = true
+    }
+  }
+  groups = groups.sort((p, q) => q.n - p.n).slice(0, most)
+  // rows first: a piece whose middle is below the row's lowest top starts another
+  const mid = (p: Part) => (p.y0 + p.y1) / 2
+  groups.sort((p, q) => mid(p) - mid(q))
+  const rows: Part[][] = []
+  for (const p of groups) { const row = rows.at(-1); if (row && mid(p) < Math.max(...row.map((r) => r.y1))) row.push(p); else rows.push([p]) }
+  return rows.flatMap((row) => row.sort((p, q) => p.x0 - q.x0)).map((p) => {
+    const own = new Set(p.labels), m = 2, x0 = Math.max(0, p.x0 - m), y0 = Math.max(0, p.y0 - m), pw = Math.min(w, p.x1 + m + 1) - x0, ph = Math.min(h, p.y1 + m + 1) - y0
+    const out = new Uint8ClampedArray(pw * ph * 4), mine = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && own.has(label[y * w + x])
+    for (let y = 0; y < ph; y++) for (let x = 0; x < pw; x++) {
+      const sx = x0 + x, sy = y0 + y
+      if (!mine(sx, sy)) continue
+      const from = (sy * w + sx) * 4, to = (y * pw + x) * 4
+      out[to] = data[from]; out[to + 1] = data[from + 1]; out[to + 2] = data[from + 2]
+      let inside = data[from + 3] >= full
+      for (let dy = -1; dy <= 1 && inside; dy++) for (let dx = -1; dx <= 1; dx++) if (!mine(sx + dx, sy + dy)) { inside = false; break }
+      out[to + 3] = inside ? 255 : data[from + 3]
+    }
+    return { x: x0, y: y0, w: pw, h: ph, data: out }
+  })
+}
+
+const png = (c: HTMLCanvasElement, name: string) => new Promise<File>((done, fail) => c.toBlob((b) => b ? done(new File([b], name, { type: 'image/png' })) : fail(new Error('canvas')), 'image/png'))
+
+/** whether what was cut from a sheet is stickers: not when nothing is, when nothing of the sheet is see-through (the
+ *  model painted a background), or when one of several takes up most of it (they run into each other) */
+export function areStickers(found: readonly Piece[], data: ArrayLike<number>, w: number, h: number, asked: number) {
+  if (!found.length || (asked > 1 && found.some((p) => p.w * p.h > w * h / 2))) return false
+  for (let i = 3; i < w * h * 4; i += 4) if (data[i] < 24) return true
+  return false
+}
+
+/** the sheet as files, one a sticker; asked: how many it was to have. One that isn't stickers is an error */
+export async function cutSheet(file: Blob, asked: number): Promise<File[]> {
+  const image = await createImageBitmap(file), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!
+  try {
+    c.width = image.width; c.height = image.height; g.drawImage(image, 0, 0)
+    const { data } = g.getImageData(0, 0, c.width, c.height), found = pieces(data, c.width, c.height), files: File[] = []
+    if (!areStickers(found, data, c.width, c.height, asked)) throw new Error(tr('图里没有分开的透明底贴纸'))
+    for (const [i, p] of found.entries()) {
+      const one = document.createElement('canvas'); one.width = p.w; one.height = p.h
+      one.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(p.data), p.w, p.h), 0, 0)
+      files.push(await png(one, `sticker-${i + 1}.png`))
+    }
+    return files
+  } finally { image.close() }
+}
+
+/** the desk's box on a stage W × H: across the middle at the bottom, about 0.4 of the width, its top at 0.86 */
+export function deskBox(W: number, H: number) {
+  const k = H / 1080, top = Math.round(H * .86), w = Math.round(W * .4), over = Math.round(16 * k)
+  return { x: Math.round((W - w) / 2) - over, y: top, w: w + 2 * over, h: H - top, k, over }
+}
+/** the desk as a picture its box's size: a white top, a scalloped edge under it, a cloth in fill1 with its folds */
+export async function deskFile(p: Palette, W: number, H: number): Promise<File> {
+  const box = deskBox(W, H), { k, over } = box, c = document.createElement('canvas'), g = c.getContext('2d')!
+  c.width = box.w; c.height = box.h
+  const x = over, y = 2 * k, w = box.w - 2 * over, low = box.h + 10
+  g.lineJoin = 'round'; g.strokeStyle = p.line
+  g.beginPath(); g.rect(x + 14 * k, y + 30 * k, w - 28 * k, low); g.fillStyle = p.fill1; g.fill(); g.lineWidth = 2.6 * k; g.stroke()
+  g.fillStyle = mix(p.fill1, p.line, .12)
+  for (const at of [.16, .37, .62, .85]) {
+    const s = at < .5 ? -1 : 1, x0 = x + w * at, y0 = y + 66 * k
+    g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + s * 10 * k, y0 + 60 * k, x0 + s * 16 * k, low); g.lineTo(x0, low); g.closePath(); g.fill()
+  }
+  const n = Math.max(2, Math.round(w / (58 * k))), each = w / n, pen: [number, number] = [x + w, y + 46 * k]
+  g.beginPath(); g.moveTo(x, y + 20 * k); g.lineTo(x + w, y + 20 * k); g.lineTo(...pen)
+  for (let i = 1; i <= n; i++) bulge(g, pen, x + w - each * i, y + 46 * k, each * .6)
+  g.closePath(); g.fillStyle = p.paper; g.fill(); g.lineWidth = 2.4 * k; g.stroke()
+  g.beginPath(); g.roundRect(x - 12 * k, y, w + 24 * k, 24 * k, 12 * k); g.fill(); g.lineWidth = 2.6 * k; g.stroke()
+  return png(c, 'desk.png')
+}

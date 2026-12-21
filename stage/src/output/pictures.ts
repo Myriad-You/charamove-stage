@@ -39,6 +39,22 @@ export function pictureDrawn(id: string, canvas: HTMLCanvasElement) {
   for (const view of views.get(id) ?? []) try { view(canvas) } catch { views.get(id)?.delete(view) }  // its window is gone
 }
 
+/** the editor: a copy of the character's next frame, as a WebGL canvas can be read only while it is being drawn; null
+ *  when none comes in time (it is still loading, or failed) */
+export function nextPicture(id: string, wait = 3000): Promise<HTMLCanvasElement | null> {
+  return new Promise((done) => {
+    const of = views.get(id) ?? new Set()
+    const end = (still: HTMLCanvasElement | null) => { clearTimeout(timer); of.delete(view); if (!of.size && views.get(id) === of) views.delete(id); done(still) }
+    const view: View = (from) => {
+      if (!from.width || !from.height) return
+      const still = document.createElement('canvas'); still.width = from.width; still.height = from.height
+      still.getContext('2d')?.drawImage(from, 0, 0); end(still)
+    }
+    const timer = setTimeout(() => end(null), wait)
+    views.set(id, of.add(view))
+  })
+}
+
 // ---------------------------------------------------------------- the output's side
 
 function editorCast(): Cast | null {

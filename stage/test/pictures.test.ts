@@ -5,7 +5,7 @@ import { test } from 'node:test'
 
 // link.ts opens a channel as it loads, and Node's would keep the test running: none here
 Object.assign(globalThis, { BroadcastChannel: undefined, location: { search: '', pathname: '/' }, window: {} })
-const { offerPictures, pictureDrawn } = await import('../src/output/pictures')
+const { nextPicture, offerPictures, pictureDrawn } = await import('../src/output/pictures')
 type Cast = { watch: (id: string, view: (from: unknown) => void) => () => void; parts: (id: string) => unknown }
 const cast = () => (window as unknown as { stageCast?: Cast }).stageCast
 const canvas = {} as HTMLCanvasElement
@@ -28,4 +28,13 @@ test('a view whose window is gone is dropped, and the others still get the frame
   pictureDrawn('a', canvas); pictureDrawn('a', canvas)
   assert.deepEqual([calls, got], [1, 2])
   withdraw()
+})
+
+test('one frame copied for a picture of the cast, and none when it never comes', async () => {
+  const still = { width: 0, height: 0, getContext: () => ({ drawImage: (from: unknown) => { copied = from } }) }; let copied: unknown
+  Object.assign(globalThis, { document: { createElement: () => still } })
+  const next = nextPicture('n'), frame = { width: 4, height: 6 } as HTMLCanvasElement
+  pictureDrawn('n', canvas); pictureDrawn('n', frame)  // the first has no size yet
+  assert.equal(await next, still); assert.deepEqual([copied, still.width, still.height], [frame, 4, 6])
+  assert.equal(await nextPicture('n', 5), null)
 })

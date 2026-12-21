@@ -6,8 +6,8 @@ import { clock, contrast, LOOKS, lookPrompt, placeOf, readLook, readMade, readWi
 
 const kept = new Map<string, string>()
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => kept.set(key, value) } })
-Object.assign(globalThis, { location: { search: '', pathname: '/', hostname: 'localhost', origin: 'http://localhost' }, BroadcastChannel: undefined, window: globalThis, addEventListener: () => {}, document: { activeElement: null } })
-const feed = await import('../src/widgetFeed'), { stillFor, wrap } = await import('../src/widgetPaint')
+Object.assign(globalThis, { location: { search: '', pathname: '/', hostname: 'localhost', origin: 'http://localhost' }, BroadcastChannel: undefined, window: globalThis, addEventListener: () => {}, document: { activeElement: null, documentElement: {} } })
+const feed = await import('../src/widgetFeed'), { frameInset, paintWidget, scallops, stillFor, wrap } = await import('../src/widgetPaint')
 const WORDS = { thanks: 'Thanks {name}', goal: 'Goal', soon: 'Soon', done: 'Go' }
 
 test('looks: every one readable and named in four languages; a broken one is made whole and readable', () => {
@@ -78,4 +78,39 @@ test('a made style: JSON found in the answer, each part checked; anything else i
   assert.equal(readMade('{"bg":"#102030","thanks":"谢谢"}')!.thanks, undefined, 'without {name} it can\'t thank anybody')
   for (const bad of ['', 'no', '{"bg":"red"}', '[1]', '{']) assert.equal(readMade(bad), null, bad)
   assert.match(lookPrompt('Japanese'), /in Japanese/)
+})
+
+test('a scalloped edge: more scallops on a longer edge, each about as wide', () => {
+  const lobe = 46
+  let last = 0
+  for (let length = 120; length <= 2000; length += 37) {
+    const { n, each } = scallops(length, lobe)
+    assert.ok(n >= last, `${length}: ${n}`); last = n
+    assert.ok(each >= lobe * .75 && each <= lobe * 1.25, `${length}: ${each}`)
+  }
+  assert.deepEqual([scallops(460, 46).n, scallops(920, 46).n, scallops(50, 46).n], [10, 20, 2])
+  assert.ok(Math.abs(frameInset(1) - 34) < 1.5, 'at words of size 30 the inner box is about 34 in: a band of 26 and the scallops')
+})
+
+test('a look saved before frames is plain, with white paper and its own background as the panel', () => {
+  const old = { bg: '#161a36', alpha: .86, ink: '#f2f3ff', accent: '#ffd66b', line: '#4b55a8', radius: 18, font: 'sans', shape: 'box', deco: 'stars' }
+  const read = readLook(old)
+  assert.deepEqual([read.frame, read.paper, read.panel], ['plain', '#ffffff', '#161a36'])
+  assert.deepEqual(readLook({ ...old, frame: 'wavy', paper: 'pink', panel: '#ABCDEF' }), { ...read, panel: '#abcdef' })
+  assert.equal(readLook({ ...old, frame: 'scallop' }).frame, 'scallop')
+})
+
+test('a look saved before frames is still the one in the list', () => {
+  for (const { label, look } of LOOKS.filter((l) => l.look.frame === 'plain')) { const { frame: _f, paper: _p, panel: _n, ...before } = look; assert.deepEqual(readLook(before), look, label) }
+})
+
+test('one made very small is drawn, with a plain edge where there is no room for scallops', () => {
+  // as strict as a canvas: a radius below 0 is an error, and would end a video in the making
+  let arcs = 0
+  const least = (r: number) => { if (r < 0) throw new RangeError(`radius ${r}`) }
+  const g = new Proxy({} as Record<string, unknown>, { get: (o, key) => key in o ? o[key as string] : key === 'measureText' ? (t: string) => ({ width: t.length * 9 }) : key === 'arc' ? (_x: number, _y: number, r: number) => { arcs++; least(r) } : key === 'roundRect' ? (_x: number, _y: number, _w: number, _h: number, r: number) => least(r) : () => {} }) as unknown as CanvasRenderingContext2D
+  const now = 1e6, look = LOOKS.find((l) => l.id === 'pastel')!.look, live = { chat: [{ id: 'a', user: 'someone', text: 'hello there', at: now - 5000 }], alert: { id: 'b', user: 'someone', gift: 'Bits', note: 'hi', at: now - 5000, until: now + 5000 }, goals: { k: 40 }, timers: {} }
+  const paint = (type: string, w: number, h: number, size: number) => { arcs = 0; paintWidget(g, { id: 'w', kind: 'widget', x: 0, y: 0, w, h, ...readWidget({ type, look, size }, WORDS, 'k')! } as WidgetItem, live, now, 'sans-serif'); return arcs }
+  for (const type of WIDGETS) for (const size of [16, 30, 80]) for (const [w, h] of [[300, 17], [17, 300], [1, 1], [17, 17], [40, 28], [28, 40], [34, 34], [60, 60], [400, 30]]) assert.doesNotThrow(() => paint(type, w, h, size), `${type} ${w}x${h} ${size}`)
+  for (const type of ['goal', 'countdown', 'chat']) { assert.equal(paint(type, 300, 17, 30), 0, type); assert.ok(paint(type, 300, 90, 30) > 8, type) }
 })

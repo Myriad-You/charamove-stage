@@ -4,7 +4,7 @@ import { askModel, modelOf, type BrainConfig } from './brain'
 import { getLocale, tr } from './i18n'
 import { lookPrompt, readMade, type Made } from './widgets'
 
-const LANGUAGE: Record<string, string> = { 'zh-Hans': 'Simplified Chinese', 'zh-Hant': 'Traditional Chinese', en: 'English', ja: 'Japanese' }
+export const LANGUAGE: Record<string, string> = { 'zh-Hans': 'Simplified Chinese', 'zh-Hant': 'Traditional Chinese', en: 'English', ja: 'Japanese' }
 
 export async function makeLook(brain: BrainConfig, style: string, signal: AbortSignal): Promise<Made> {
   const model = modelOf(brain)

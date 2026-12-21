@@ -120,7 +120,8 @@ export function readExprModes(value: unknown): Record<string, ExprMode> | undefi
   }
   return Object.keys(out).length ? out : undefined
 }
-export type TextItem = Box & { kind: 'text'; text: string; size: number; color: string; bg: string }
+/** font: round, the overlays' rounded letters, else the app's own; edge: the colour of an outline round them, else none */
+export type TextItem = Box & { kind: 'text'; text: string; size: number; color: string; bg: string; font?: 'round'; edge?: string }
 export type ImageItem = Box & { kind: 'image'; url: string; name: string; asset?: string; rotation?: number; flip?: boolean; attachment?: PropAttachment }
 /** what a character says, where it is put: `of` one character's id, or 'all' (whoever speaks). bubble: a speech
  *  bubble; bar: a caption strip; pop: variety-show lettering; plain: words with a soft shadow */
@@ -224,6 +225,10 @@ function normalize(i: Item): Item {
     return { ...i, style, showName: i.showName ?? i.of === 'all', typewriter: i.typewriter ?? false, linger: i.linger ?? 2.5 }
   }
   if (i.kind === 'image') return { ...i, rotation: typeof i.rotation === 'number' && Number.isFinite(i.rotation) ? i.rotation : 0, flip: i.flip === true, attachment: readAttachment(i.attachment) ?? undefined }
+  if (i.kind === 'text') {
+    const { font, edge, ...rest } = i
+    return { ...rest, ...(font === 'round' ? { font } : {}), ...(typeof edge === 'string' && /^#[0-9a-f]{6}$/i.test(edge) ? { edge } : {}) }
+  }
   if (i.kind === 'widget') return { ...i, ...(readWidget(i, widgetWords(), i.id) as WidgetSettings) } as WidgetItem
   if (i.kind !== 'character') return i
   const old = i.driver as string
@@ -409,11 +414,11 @@ export const store = {
     remember(`add:${items[0]?.id}`)
     scene = { ...scene, items: [...scene.items, ...items] }; selected = items[0]?.id ?? selected; emit()
   },
-  addImage(sceneId: string, item: ImageItem) {
+  addImage(sceneId: string, ...items: ImageItem[]) {
     if (!scenes.some((s) => s.id === sceneId)) return false
-    if (scene.id === sceneId) { store.add(item); return true }
+    if (scene.id === sceneId) { store.add(...items); return true }
     remember('add-image:' + sceneId)
-    scenes = project().scenes.map((s) => s.id === sceneId ? { ...s, items: [...s.items, item] } : s)
+    scenes = project().scenes.map((s) => s.id === sceneId ? { ...s, items: [...s.items, ...items] } : s)
     emit(); return true
   },
   patch(id: string, p: Partial<Item>) {
@@ -485,6 +490,16 @@ export const store = {
     scenes = [...project().scenes, next]; scene = next
     if (!exists(selected)) selected = null
     emit(); return next.id
+  },
+  /** more scenes after the ones there, in one undo step, made from the project once the words being typed on the stage
+   *  are in it. show: the first of them is gone to; else the stage stays on the scene it is on */
+  addScenes(make: (now: Project, from: Scene) => Scene[], show: boolean) {
+    finishEditing(); remember('add-scenes')
+    const now = project(), more = make(now, scene)
+    scenes = [...now.scenes, ...more]
+    if (show && more.length) scene = more[0]
+    if (!exists(selected)) selected = null
+    emit(); return more
   },
   removeScene(id: string) {
     if (scenes.length === 1 || !scenes.some((s) => s.id === id)) return

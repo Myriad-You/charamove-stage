@@ -10,6 +10,7 @@ import type { ImageGeometry } from './attachments'
 import type { Conv } from './tape'
 import type { CharacterItem, ImageItem, Scene, SubtitleItem, TextItem } from './scene'
 import { estimate } from './speech'
+import { familyOf } from './widgetPaint'
 
 /** a transparent stage records as green screen: a video has no transparency */
 export const GREEN = '#00b140'
@@ -122,12 +123,18 @@ function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number,
   g.beginPath(); g.roundRect(x, y, w, h, Math.min(r, w / 2, h / 2))
 }
 
+/** a text's fonts, and how wide its outline is to its size (half of it under the letters); the stage has the same in CSS
+ *  (Stage.tsx) */
+export const textFont = (it: TextItem) => `${it.font ? familyOf(it.font) : ''}${font()}`
+export const TEXT_EDGE = .09
 export function paintText(g: CanvasRenderingContext2D, it: TextItem) {
   if (it.bg && it.bg !== 'transparent') { g.fillStyle = it.bg; roundRect(g, it.x, it.y, it.w, it.h, 16); g.fill() }
-  g.font = `650 ${it.size}px ${font()}`
+  g.font = `650 ${it.size}px ${textFont(it)}`
   g.textBaseline = 'middle'
   const ls = lines(g, [{ text: it.text, color: it.color }], it.w), lh = it.size * 1.2
-  ls.forEach((l, i) => drawLine(g, l, it.x + it.w / 2, it.y + it.h / 2 + (i - (ls.length - 1) / 2) * lh, 'fill'))
+  const draw = (mode: 'fill' | 'stroke') => ls.forEach((l, i) => drawLine(g, l, it.x + it.w / 2, it.y + it.h / 2 + (i - (ls.length - 1) / 2) * lh, mode))
+  if (it.edge) { g.save(); g.lineJoin = 'round'; g.lineWidth = it.size * TEXT_EDGE; g.strokeStyle = it.edge; draw('stroke'); g.restore() }
+  draw('fill')
 }
 
 export function paintImage(g: CanvasRenderingContext2D, it: ImageItem, pics: Map<string, HTMLImageElement>, geometry?: ImageGeometry) {
@@ -259,14 +266,15 @@ export function paintMark(g: CanvasRenderingContext2D, w: number, h: number) {
   g.restore()
 }
 
-/** on livliv.ai/stage, an AI character in sight: the picture carries the 「AI 生成」 label, as the site's own videos do
- *  (other builds leave it to you; their recordings say it in the file's comment) */
-export const showsAI = (s: Scene) => features.host === 'site' && s.items.some((i) => i.kind === 'character' && i.lines === 'ai' && !i.hidden)
+/** an AI character in sight: the picture says so, in every build. Platforms ask for it plainly on an AI host's stream
+ *  (bilibili: an AI 主播 marked clearly in the room); livliv.ai/stage words it as the site's own videos do */
+export const showsAI = (s: Scene) => s.items.some((i) => i.kind === 'character' && i.lines === 'ai' && !i.hidden)
+export const aiLabel = () => features.host === 'site' ? tr('AI 生成') : tr('AI 主播')
 /** the label: a pill in the top left corner, its text about 28 px on a 1080p stage (size), `at` from the edges, white
  *  on dark glass so it reads on any background. The stage and the output show the same in CSS (Stage.tsx) */
 export const aiLabelBox = (w: number, h: number) => { const short = Math.min(w, h); return { size: Math.round(short * 0.026), at: Math.round(short * 0.022) } }
 export function paintAiLabel(g: CanvasRenderingContext2D, w: number, h: number) {
-  const { size, at } = aiLabelBox(w, h), text = tr('AI 生成')
+  const { size, at } = aiLabelBox(w, h), text = aiLabel()
   g.save()
   g.font = `650 ${size}px ${font()}`
   const bw = g.measureText(text).width + size * 1.5, bh = size * 1.85

@@ -8,19 +8,22 @@ export type WidgetType = (typeof WIDGETS)[number]
 export const WIDGET_LABEL: Record<WidgetType, string> = { chat: '弹幕框', alert: '礼物提醒', goal: '目标条', countdown: '倒计时' }
 
 export const FONTS = ['sans', 'round', 'serif', 'hand'] as const, SHAPES = ['box', 'pill', 'none'] as const
-export const DECOS = ['none', 'stars', 'hearts', 'petals', 'bubbles', 'pixels'] as const
-/** colours are #rrggbb; alpha: how solid the background is; shape: each line in a box or a pill, or bare words */
+export const DECOS = ['none', 'stars', 'hearts', 'petals', 'bubbles', 'pixels'] as const, FRAMES = ['plain', 'scallop'] as const
+/** colours are #rrggbb; alpha: how solid the background is; shape: each line in a box or a pill, or bare words.
+ *  frame: scallop puts a scalloped edge of `paper` round each box, and the chat in one big box filled with `panel` */
 export type Look = {
   bg: string; alpha: number; ink: string; accent: string; line: string; radius: number
   font: (typeof FONTS)[number]; shape: (typeof SHAPES)[number]; deco: (typeof DECOS)[number]
+  frame: (typeof FRAMES)[number]; paper: string; panel: string
 }
 export const LOOKS: { id: string; label: string; look: Look }[] = [
-  { id: 'cream', label: '奶油', look: { bg: '#fffaf0', alpha: .94, ink: '#4a3a2c', accent: '#b8641b', line: '#f0d9b5', radius: 22, font: 'round', shape: 'box', deco: 'none' } },
-  { id: 'sakura', label: '樱花', look: { bg: '#fff1f6', alpha: .94, ink: '#5a2a40', accent: '#c93a74', line: '#f7b6cf', radius: 28, font: 'round', shape: 'pill', deco: 'petals' } },
-  { id: 'night', label: '夜空', look: { bg: '#161a36', alpha: .86, ink: '#f2f3ff', accent: '#ffd66b', line: '#4b55a8', radius: 18, font: 'sans', shape: 'box', deco: 'stars' } },
-  { id: 'neon', label: '霓虹', look: { bg: '#0d0b16', alpha: .86, ink: '#f7f5ff', accent: '#39e6d0', line: '#ff4fa3', radius: 6, font: 'sans', shape: 'box', deco: 'pixels' } },
-  { id: 'letter', label: '信纸', look: { bg: '#fdfbf5', alpha: .96, ink: '#2f2b27', accent: '#a2392f', line: '#cfc4b0', radius: 4, font: 'serif', shape: 'box', deco: 'none' } },
-  { id: 'clear', label: '无底', look: { bg: '#000000', alpha: 0, ink: '#ffffff', accent: '#ffd84d', line: '#000000', radius: 0, font: 'sans', shape: 'none', deco: 'none' } },
+  { id: 'cream', label: '奶油', look: { bg: '#fffaf0', alpha: .94, ink: '#4a3a2c', accent: '#b8641b', line: '#f0d9b5', radius: 22, font: 'round', shape: 'box', deco: 'none', frame: 'plain', paper: '#ffffff', panel: '#fffaf0' } },
+  { id: 'pastel', label: '粉彩', look: { bg: '#fcfafe', alpha: 1, ink: '#4a3a66', accent: '#b03c78', line: '#8a5fab', radius: 20, font: 'round', shape: 'box', deco: 'none', frame: 'scallop', paper: '#fcfafe', panel: '#fcdbef' } },
+  { id: 'sakura', label: '樱花', look: { bg: '#fff1f6', alpha: .94, ink: '#5a2a40', accent: '#c93a74', line: '#f7b6cf', radius: 28, font: 'round', shape: 'pill', deco: 'petals', frame: 'plain', paper: '#ffffff', panel: '#fff1f6' } },
+  { id: 'night', label: '夜空', look: { bg: '#161a36', alpha: .86, ink: '#f2f3ff', accent: '#ffd66b', line: '#4b55a8', radius: 18, font: 'sans', shape: 'box', deco: 'stars', frame: 'plain', paper: '#ffffff', panel: '#161a36' } },
+  { id: 'neon', label: '霓虹', look: { bg: '#0d0b16', alpha: .86, ink: '#f7f5ff', accent: '#39e6d0', line: '#ff4fa3', radius: 6, font: 'sans', shape: 'box', deco: 'pixels', frame: 'plain', paper: '#ffffff', panel: '#0d0b16' } },
+  { id: 'letter', label: '信纸', look: { bg: '#fdfbf5', alpha: .96, ink: '#2f2b27', accent: '#a2392f', line: '#cfc4b0', radius: 4, font: 'serif', shape: 'box', deco: 'none', frame: 'plain', paper: '#ffffff', panel: '#fdfbf5' } },
+  { id: 'clear', label: '无底', look: { bg: '#000000', alpha: 0, ink: '#ffffff', accent: '#ffd84d', line: '#000000', radius: 0, font: 'sans', shape: 'none', deco: 'none', frame: 'plain', paper: '#ffffff', panel: '#000000' } },
 ]
 
 /** what a goal counts: 电池 or Bits given, or memberships (上舰) and subscriptions */
@@ -46,12 +49,15 @@ const light = (hex: string) => { const n = parseInt(hex.slice(1), 16); return .2
 export function contrast(a: string, b: string) { const x = light(a), y = light(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05) }
 
 /** a look from anywhere (a saved stage, a model's answer), whole and readable: words too close to their background are
- *  made dark or white. Bare words have no background to be judged by (they are drawn with an edge) */
+ *  made dark or white. Bare words have no background to be judged by (they are drawn with an edge). One saved before
+ *  frames had none: plain, and its panel its own background */
 export function readLook(value: unknown, base: Look = LOOKS[0].look): Look {
-  const v = object(value), colour = (key: 'bg' | 'ink' | 'accent' | 'line') => HEX.test(String(v[key])) ? String(v[key]).toLowerCase() : base[key]
+  const v = object(value), colour = (key: 'bg' | 'ink' | 'accent' | 'line' | 'paper', other = base[key]) => HEX.test(String(v[key])) ? String(v[key]).toLowerCase() : other
+  const bg = colour('bg')
   const look: Look = {
-    bg: colour('bg'), alpha: number(v.alpha, 0, 1, base.alpha), ink: colour('ink'), accent: colour('accent'), line: colour('line'), radius: Math.round(number(v.radius, 0, 60, base.radius)),
+    bg, alpha: number(v.alpha, 0, 1, base.alpha), ink: colour('ink'), accent: colour('accent'), line: colour('line'), radius: Math.round(number(v.radius, 0, 60, base.radius)),
     font: among(FONTS, v.font, base.font), shape: among(SHAPES, v.shape, base.shape), deco: among(DECOS, v.deco, base.deco),
+    frame: among(FRAMES, v.frame, 'plain'), paper: colour('paper', '#ffffff'), panel: HEX.test(String(v.panel)) ? String(v.panel).toLowerCase() : bg,
   }
   if (look.shape === 'none') return look
   // a background that lets the picture through can't be read on

@@ -79,7 +79,11 @@ Not sure yet? **Watch a demo first**: free, with nothing to set up.
   [blivechat](https://github.com/xfgryujk/blivechat)), OBS output (the desktop app can set OBS up and switch its
   scenes), face tracking with your camera, a gamepad, games and the Neuro SDK, and a friend on stage with you. **AI goes live** rides out network blips and busy services.
 - **On-stream overlays.** Chat, gift alerts, a goal bar and a countdown, drawn on the stage, so OBS and your recordings
-  show them too. Six looks, or describe one and your own model makes it; it can draw a background or a sticker as well.
+  show them too. Seven looks, or describe one and your own model makes it; it can draw a background or a sticker as well.
+  Or say in one line what your stream is, and get a whole set: pick one of three backdrops, and four scenes are made
+  to match — chat, starting soon, a break and the end. Pictures need an OpenAI, OpenRouter, Zhipu or Alibaba Cloud
+  Bailian key as your text model; a whole set can't be made for an upright stage yet, and with Zhipu it has no stickers
+  and isn't drawn after the backdrop you pick.
 - **Make.** 16:9, 9:16, 1:1 and 4:3; speech bubbles and captions, text and images; templates; projects you save and open
   again.
 - **In four languages:** English, 简体中文, 繁體中文 and 日本語.
@@ -131,6 +135,10 @@ computer. More, with Kokoro voices and the browser: [docs/local-models.md](docs/
   password. It is kept encrypted the same way, used only to read chat and sent only to bilibili.com.
 - **Your conversation** goes to the provider you chose (your own, or livliv.ai if you turn it on): the persona, chat
   and memories behind each line, push-to-talk audio, realtime-call audio, and any window you let a character see.
+- **Drawing a background or sticker** sends your description to the provider that draws it and, with “Match the
+  characters' drawing style” on, a picture of your own characters on the stage; never a friend's from a collab.
+- **A whole set from one line** sends that line to your text model, and the pictures it describes to the provider that
+  draws them, with the backdrop you picked, so the rest match it.
 - **Face tracking** runs on your computer.
 - **No telemetry**: Stage collects no usage data.
 - **Update check**: once a day the desktop app asks GitHub for the latest release (`releases/latest` of this repo),

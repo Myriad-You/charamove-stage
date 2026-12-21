@@ -1049,5 +1049,13 @@ button.account-cta:hover:not(:disabled) { background:#68549e;border-color:#68549
 .widget-colours { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; font-size: 12px; text-align: center; }
 .widget-colours label { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--fg-2); }
 .widget-colours input { width: 36px; height: 28px; padding: 2px; }
-.picture-maker { display: grid; gap: 8px; margin: 6px 0; }
+.picture-maker, .kit-maker { display: grid; gap: 8px; margin: 6px 0; }
+.kit-maker .hint, .kit-maker .wide { margin: 0; }
+.kit-maker .row .wide { flex: 1; width: auto; }
+.kit-maker .row select { flex: 1 1 0; width: 0; min-width: 0; text-overflow: ellipsis; }
+.kit-sets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.kit-sets button { height: auto; aspect-ratio: 16 / 9; padding: 0; overflow: hidden; border: 2px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg-3); }
+.kit-sets button.on { border-color: var(--accent); }
+.kit-sets img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .picture-maker .hint { margin: 0; }
+.picture-maker .row select { flex: 1 1 0; width: 0; min-width: 0; text-overflow: ellipsis; }
