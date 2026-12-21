@@ -4,8 +4,8 @@ import { getLocale, tr } from './i18n'
 // The right panel. With something selected, its settings: a character's look, who gives it its lines (and its voice),
 // what moves it, how it moves and looks; a subtitle's speaker and style; a text's words. With nothing selected, the
 // stage's: shape, background, and the talk rules (order, cutting in, language, length).
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, Captions, Copy, Crosshair, Eye, EyeOff, Image as ImageIcon, ImagePlus, LayoutGrid, Lock, LockOpen, Trash, Type, UserRound, Volume2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ArrowDown, ArrowUp, Captions, Copy, Crosshair, Eye, EyeOff, Image as ImageIcon, ImagePlus, LayoutGrid, Lock, LockOpen, Radio, Trash, Type, UserRound, Volume2 } from 'lucide-react'
 import { actors, onActors } from './actors'
 import { talk, useConversation } from './conversation'
 import {
@@ -25,6 +25,9 @@ import { NetworkPanel } from './NetworkPanel'
 import { motionSupported } from './networkTracking'
 import { GamepadPanel } from './GamepadPanel'
 import { PropPanel } from './PropPanel'
+import { Section, Seg, Slider, Switch } from './controls'
+import { WidgetPanel } from './WidgetSettings'
+import { WIDGET_LABEL } from './widgets'
 import { AvatarView } from './AvatarView'
 import { SidebarToggle } from './SidebarToggle'
 import { CONTROLS, controlOf, controlSettings } from './workflow'
@@ -37,7 +40,7 @@ import { CARD_LIMITS } from './characterCard'
 import { SITE } from './host'
 import { can } from './bodies/formats'
 
-const settingsLabel = (item?: Item) => tr(item ? ({ character: '角色设置', subtitle: '字幕设置', text: '文字设置', image: '图片设置' })[item.kind] : '舞台设置')
+const settingsLabel = (item?: Item) => tr(item ? ({ character: '角色设置', subtitle: '字幕设置', text: '文字设置', image: '图片设置', widget: '直播素材设置' })[item.kind] : '舞台设置')
 
 export function Panel({ onFold, onAccount, onVoice }: { onFold: () => void; onAccount: () => void; onVoice: (character: string) => void }) {
   const { scene, selected } = useScene()
@@ -60,41 +63,11 @@ export function Panel({ onFold, onAccount, onVoice }: { onFold: () => void; onAc
         {item.kind === 'subtitle' && <SubtitlePanel s={item} patch={patch} />}
         {item.kind === 'text' && <TextPanel t={item} patch={patch} />}
         {item.kind === 'image' && <PropPanel item={item} />}
+        {item.kind === 'widget' && <WidgetPanel it={item} patch={patch} />}
       </> : <SceneSettings />}
     </aside>
   </>
 }
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="section"><h3>{tr(title)}</h3>{children}</section>
-}
-
-function Seg<T extends string | number>({ value, options, set }: { value: T; options: readonly { id: T; label: string; title?: string; hint?: string; disabled?: boolean }[]; set: (v: T) => void }) {
-  return <div className="seg">{options.map((o) => <button key={String(o.id)} className={o.id === value ? 'on' : ''} title={tr(o.title ?? o.hint ?? '')} disabled={o.disabled} onClick={() => set(o.id)}>{tr(o.label ?? '')}</button>)}</div>
-}
-
-function Switch({ label, on, set, hint }: { label: string; on: boolean; set: (on: boolean) => void; hint?: string }) {
-  return (
-    <label className="switch" title={hint ? tr(hint) : undefined}>
-      <span>{tr(label)}</span>
-      <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} /><i />
-    </label>
-  )
-}
-
-function Slider({ label, value, min, max, step, show, set, commit = false }: { label: string; value: number; min: number; max: number; step?: number; show: string | ((value: number) => string); set: (v: number) => void; commit?: boolean }) {
-  const [draft, setDraft] = useState(value)
-  useEffect(() => setDraft(value), [value])
-  const release = () => { if (commit && draft !== value) set(draft) }
-  const current = commit ? draft : value
-  return (
-    <label className="field"><span>{tr(label)} <b>{typeof show === 'function' ? show(current) : show}</b></span>
-      <input type="range" min={min} max={max} step={step ?? 1} value={current} onChange={(e) => { const next = +e.target.value; setDraft(next); if (!commit) set(next) }} onPointerUp={release} onKeyUp={release} onBlur={release}
-        style={{ ['--p' as string]: `${((current - min) / (max - min)) * 100}%` }} />
-    </label>
-  )
-}
-
 
 /** The character's voice: livliv.ai's (its own on the site, else a system voice) while livliv.ai's voices are on, your
  *  own speech service, or the system's. */
@@ -445,10 +418,10 @@ function SceneSettings() {
   </>
 }
 
-const KIND_ICON = { character: UserRound, subtitle: Captions, text: Type, image: ImageIcon }
+const KIND_ICON = { character: UserRound, subtitle: Captions, text: Type, image: ImageIcon, widget: Radio }
 
 const itemName = (i: Item, all: Item[]) =>
-  i.kind === 'character' ? i.name : i.kind === 'text' ? i.text.split('\n')[0].slice(0, 80) : i.kind === 'image' ? i.name
+  i.kind === 'character' ? i.name : i.kind === 'text' ? i.text.split('\n')[0].slice(0, 80) : i.kind === 'image' ? i.name : i.kind === 'widget' ? tr(WIDGET_LABEL[i.type])
     : i.of === 'all' ? tr("所有人的字幕") : tr("{0} 的字幕", (all.find((c) => c.id === i.of) as CharacterItem | undefined)?.name ?? '')
 
 /** everything on the stage, the front first: click to select; show / hide and lock on each row */

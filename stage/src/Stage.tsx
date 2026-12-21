@@ -21,6 +21,8 @@ import { propSource, useImageGeometry } from './propGeometry'
 import { CONTROLS, controlOf, controlSettings, type Control } from './workflow'
 import { aiLabelBox, markBox, showsAI } from './paint'
 import { ThrowLayer } from './ThrowLayer'
+import { WidgetView } from './WidgetView'
+import { WIDGET_LABEL } from './widgets'
 
 export type Insets = { top: number; right: number; bottom: number; left: number }
 export type Zoom = 'fit' | number
@@ -66,7 +68,7 @@ export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false }: {
     <div className={`stage-box ${mode}`} ref={box} onPointerDown={deselect} style={{ overflow: zoomed ? 'auto' : 'hidden' }}>
       {zoomed && <div className="scroll-size" style={{ width: left + w + pad + insets.right, height: top + h + pad + foot + insets.bottom }} onPointerDown={deselect} />}
       <div className="stage" style={{ width: scene.width, height: scene.height, transform: `scale(${s})`, left, top, ...bg }} onPointerDown={deselect}>
-        {scene.items.map((it) => (it.kind === 'character' || !it.hidden) && <Placed key={it.id} item={it} edit={edit} drag={drag} onMenu={onMenu} onHover={setHover} />)}
+        {scene.items.map((it) => (it.kind === 'character' || !it.hidden) && <Placed key={it.id} item={it} edit={edit} scale={s} drag={drag} onMenu={onMenu} onHover={setHover} />)}
         <ThrowLayer w={scene.width} h={scene.height} scale={s} />
         {showsAI(scene) && <AiLabel w={scene.width} h={scene.height} />}
         {mark && <Mark w={scene.width} h={scene.height} />}
@@ -199,7 +201,7 @@ function useDrag(s: number, setGuides: (g: Guide[]) => void): Drag {
   }
 }
 
-function Placed({ item, edit, drag, onMenu, onHover }: { item: Item; edit: boolean; drag: Drag; onMenu: (m: MenuAt) => void; onHover: (id: string | null) => void }) {
+function Placed({ item, edit, scale, drag, onMenu, onHover }: { item: Item; edit: boolean; scale: number; drag: Drag; onMenu: (m: MenuAt) => void; onHover: (id: string | null) => void }) {
   const [editing, setEditing] = useState(false), picture = useImageGeometry(item), hidden = picture?.hidden ?? item.hidden
   return (
     <div className={`placed ${item.kind}${edit ? ' editable' : ''}${item.locked ? ' locked' : ''}`} style={{ left: picture?.x ?? item.x, top: picture?.y ?? item.y, width: picture?.w ?? item.w, height: picture?.h ?? item.h, transform: picture ? 'rotate(' + picture.rotation + 'rad) scaleX(' + (picture.flip ? -1 : 1) + ')' : undefined, visibility: hidden ? 'hidden' : undefined, pointerEvents: hidden ? 'none' : undefined }}
@@ -211,6 +213,7 @@ function Placed({ item, edit, drag, onMenu, onHover }: { item: Item; edit: boole
       {item.kind === 'text' && <TextView item={item} editing={editing} done={() => setEditing(false)} />}
       {item.kind === 'image' && <AssetImage item={item} edit={edit} />}
       {item.kind === 'subtitle' && <SubtitleView item={item} edit={edit} />}
+      {item.kind === 'widget' && <WidgetView item={item} edit={edit} scale={scale} />}
     </div>
   )
 }
@@ -228,7 +231,7 @@ function Selection({ item, s, drag }: { item: Item; s: number; drag: Drag }) {
   const keep = item.kind === 'character' || item.kind === 'image'
   const handles: Handle[] = keep ? ['nw', 'ne', 'se', 'sw'] : ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']
   const small = item.kind === 'image' ? w < 24 || h < 12 : w < 40 || h < 40
-  const label = item.kind === 'character' ? null : item.kind === 'subtitle' ? tr("字幕 · {0}", subtitleOf(item, scene.items)) : tr(KIND_LABEL[item.kind])
+  const label = item.kind === 'character' ? null : item.kind === 'subtitle' ? tr("字幕 · {0}", subtitleOf(item, scene.items)) : tr(item.kind === 'widget' ? WIDGET_LABEL[item.type] : KIND_LABEL[item.kind])
   // the toolbar above, or under the item when there is no room above it
   const above = bounds.y * s > 52, half = item.kind === 'character' ? 160 : 100
   const toolbarX = Math.max(Math.min(half, scene.width * s / 2), Math.min(scene.width * s - half, x + w / 2))

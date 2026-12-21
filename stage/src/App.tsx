@@ -21,6 +21,7 @@ import { demoFor } from './demo'
 import { connectNetworkTracking } from './networkTracking'
 import { connectAudienceActions } from './audienceControl'
 import { connectThrows } from './throws'
+import { connectWidgets } from './widgetFeed'
 import { tr, useLocale } from './i18n'
 import { features } from './core/platform'
 import { linkedAs, linkedId, openLinked } from './entry'
@@ -54,6 +55,7 @@ import { handleStageDrop } from './shell/dropFiles'
 import './chat.css'
 import './shell/shell.css'
 
+const WidgetsPanel = lazy(() => import('./WidgetsPanel').then((m) => ({ default: m.WidgetsPanel })))
 const LivePanel = lazy(() => import('./LivePanel').then((m) => ({ default: m.LivePanel })))
 const RealtimePanel = lazy(() => import('./RealtimePanel').then((m) => ({ default: m.RealtimePanel })))
 const CollabPanel = lazy(() => import('./CollabPanel').then((m) => ({ default: m.CollabPanel })))
@@ -142,6 +144,7 @@ export default function App() {
   useEffect(() => { const controller = new AbortController(); void talk.restore(controller.signal); return () => controller.abort() }, [profilesKey])
   useEffect(connectAudienceActions, [])
   useEffect(connectThrows, [])
+  useEffect(connectWidgets, [])
   useEffect(connectNetworkTracking, [])
   useEffect(() => holdKey(), [])  // push to talk: hold `
   useEffect(connectCharacterKeys, [])  // 1-9 0 Q W E R T B (characterKeys.ts)
@@ -306,6 +309,7 @@ export default function App() {
         {pop === 'realtime' && <Suspense fallback={null}><RealtimePanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('realtime', false, 'realtime')} /></Suspense>}
         {log && <Suspense fallback={null}><Transcript view={logView} setView={(view) => ui.set({ logView: view })} onClose={() => ui.set({ log: false })} right={bare ? 80 : 324} /></Suspense>}
         {pop === 'add' && <AddCharacter left={228} onClose={() => ui.setPop(null)} onSignIn={() => ui.set({ settingsTab: 'account', pop: 'settings' })} />}
+        {pop === 'widgets' && <Suspense fallback={null}><WidgetsPanel left={228} onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('chat')} /></Suspense>}
         {pop === 'settings' && <><div className="scrim" onPointerDown={ui.closeSettings} /><Suspense fallback={<SettingsLoading />}><SettingsCard key={voiceSetup ?? 'settings'} forVoice={voiceSetup} initialTab={settingsTab} initialModel={settingsModel} forStart={forStart} returns={back !== null} onContinue={continueAfterModel} onResetLayout={resetLayout} onAdd={() => ui.set({ forStart: false, pop: 'add' })} onClose={ui.closeSettings} /></Suspense></>}
         {kept('record') && <Kept on={pop === 'record'}><RecordCard onClose={() => ui.setPop(null)} onVoices={() => ui.openModels('speech', false, 'record')} onModel={() => ui.openModels('chat', false, 'record')} /></Kept>}
         <OutputPanel open={pop === 'output'} onClose={() => ui.setPop(null)} />

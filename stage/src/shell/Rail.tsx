@@ -1,6 +1,6 @@
 // The tools on the left (a character, a caption, text, a picture) and the card that adds a character.
 import { useEffect, useRef, useState } from 'react'
-import { Captions, FolderOpen, Image as ImageIcon, FileBox, Plus, Search, Type, UserPlus, X } from 'lucide-react'
+import { Captions, FolderOpen, Image as ImageIcon, FileBox, Plus, Radio, Search, Type, UserPlus, X } from 'lucide-react'
 import { byId, fromFiles, fromKept, fromPngs, mine as accountCharacters, samples, UNSAVED, type Pick } from '../library'
 import { PNG_SLOTS, type PngSlot } from '../bodies/png'
 import { forget, kept, type Kept } from '../vault'
@@ -30,15 +30,16 @@ export function Rail({ folded, onFold }: { folded: boolean; onFold: () => void }
       store.addImage(sceneId, { id: uid(), kind: 'image', asset: picture.key, url: picture.url, name: f.name, x: Math.round((scene.width - w) / 2), y: Math.round((scene.height - h) / 2), w: Math.round(w), h: Math.round(h) })
     } catch (error) { setPictureError((error as Error).message) }
   }
-  const tools = [
+  const tools: { label: string; title?: string; icon: React.ReactNode; on?: boolean; act: () => void }[] = [
     { label: tr("角色"), icon: <UserPlus size={20} />, on: pop === 'add', act: () => toggle('add') },
     { label: tr("字幕"), icon: <Captions size={20} />, act: () => store.add(captionBar(store.get())) },
     { label: tr("文字"), icon: <Type size={20} />, act: addText },
+    { label: tr('素材'), title: tr('直播素材'), icon: <Radio size={20} />, on: pop === 'widgets', act: () => toggle('widgets') },
     { label: tr("图片"), icon: <ImageIcon size={20} />, act: () => { pictureScene.current = store.get().id; picture.current?.click() } },
   ]
   return (
     <nav className="rail" onPointerDown={(e) => e.stopPropagation()} aria-label={tr("添加")}>
-      {!folded && tools.map((t) => <button key={t.label} className={`tool${t.on ? ' on' : ''}`} onClick={t.act}>{t.icon}<span>{t.label}</span></button>)}
+      {!folded && tools.map((t) => <button key={t.label} title={t.title} className={`tool${t.on ? ' on' : ''}`} onClick={t.act}>{t.icon}<span>{t.label}</span></button>)}
       <SidebarToggle side="left" folded={folded} label={tr('舞台内容')} onToggle={onFold} />
       {pictureError && <button className='rail-error' onClick={() => setPictureError('')}>{pictureError}<X size={12} /></button>}
       <input ref={picture} type="file" accept="image/*" hidden onChange={(e) => { addPicture(e.target.files?.[0]); e.target.value = '' }} />

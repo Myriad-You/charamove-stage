@@ -209,8 +209,8 @@ export const onBrain = (f: () => void) => { subs.add(f); return () => { subs.del
 
 /** a request to a model's API (this one's, the speech API's): in the desktop app through it (no CORS: Stage served at
  *  livliv-stage://app has its /__ai), anywhere else (a browser, the shell on the dev server) straight */
-export async function aiFetch(url: string, init: RequestInit) {
-  const signal = AbortSignal.any([...(init.signal ? [init.signal] : []), AbortSignal.timeout(45_000)])
+export async function aiFetch(url: string, init: RequestInit, wait = 45_000) {
+  const signal = AbortSignal.any([...(init.signal ? [init.signal] : []), AbortSignal.timeout(wait)])
   if (isLivLiv(url)) return livlivFetch(url, { ...init, signal })
   // the app passes on only requests that carry this header, which a picture or link in the page can't send
   const headers = new Headers(init.headers)
@@ -289,6 +289,12 @@ export async function listModels(c: ModelConfig, signal?: AbortSignal): Promise<
   const ids: string[] = ((await r.json())?.data ?? []).map((m: { id?: string }) => m.id).filter(Boolean)
   const p = providerOf(c).prefer
   return ids.sort((a, b) => Number(!!p?.test(b)) - Number(!!p?.test(a)) || a.localeCompare(b))
+}
+
+/** one question outside any conversation: the answer's text */
+export async function askModel(c: ModelConfig, messages: { role: string; content: string }[], max: number, signal?: AbortSignal): Promise<string> {
+  const answer = (await complete(c, messages, max, signal))?.choices?.[0]?.message?.content
+  return typeof answer === 'string' ? answer : ''
 }
 
 /** one tiny call: the seconds it took */

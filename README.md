@@ -78,6 +78,8 @@ Not sure yet? **Watch a demo first**: free, with nothing to set up.
 - **Live.** Twitch chat, Bilibili chat (desktop app; by itself or through
   [blivechat](https://github.com/xfgryujk/blivechat)), OBS output, face tracking with your camera, a gamepad, games and the Neuro SDK, and a friend on
   stage with you. **AI goes live** rides out network blips and busy services.
+- **On-stream overlays.** Chat, gift alerts, a goal bar and a countdown, drawn on the stage, so OBS and your recordings
+  show them too. Six looks, or describe one and your own model makes it; it can draw a background or a sticker as well.
 - **Make.** 16:9, 9:16, 1:1 and 4:3; speech bubbles and captions, text and images; templates; projects you save and open
   again.
 - **In four languages:** English, 简体中文, 繁體中文 and 日本語.

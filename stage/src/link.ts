@@ -16,6 +16,7 @@ export type Msg =
   | { t: 'pose'; id: string; pose: PlaybackPose }
   | { t: 'assets'; key: string; files: [string, Blob][] }
   | { t: 'mark'; on: boolean }                                                  // the LivLiv mark in the corner (outputFeed.ts)
+  | { t: 'widgets'; live: unknown }                                             // what the 直播素材 show (widgetFeed.ts)
   | { t: 'throw'; flight: Flight; ago: number } | { t: 'throws-clear' }        // audience throws (throws.ts)
 
 const ch = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('livliv-stage') : null

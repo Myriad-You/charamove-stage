@@ -129,9 +129,10 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent-soft); outli
 .dropdown .item span { font-size: 12px; line-height: 18px; color: var(--fg-3); white-space: normal; text-align: left; }
 
 /* ---------------------------------------------------------------- left: add */
-.rail { position: absolute; left: 12px; top: 64px; z-index: var(--z-panel); width: 196px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 6px;
+.rail { position: absolute; left: 12px; top: 64px; z-index: var(--z-panel); width: 196px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 6px;
   background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
-.rail .tool { flex-direction: column; gap: 2px; border: 0; border-radius: 10px; padding: 9px 0; width: auto; font-size: 12px; line-height: 16px; color: var(--fg-2); background: none; }
+.rail { padding-right: 14px; }
+.rail .tool { flex-direction: column; gap: 2px; border: 0; min-width: 0; border-radius: 10px; padding: 9px 0; width: auto; font-size: 12px; line-height: 16px; color: var(--fg-2); background: none; }
 .rail .tool:hover:not(:disabled) { color: var(--fg); }
 .rail .tool.on { background: var(--accent-soft); color: var(--accent); }
 
@@ -1015,3 +1016,19 @@ button.account-cta:hover:not(:disabled) { background:#68549e;border-color:#68549
 .bilibili-code { display: block; width: 180px; height: 180px; margin: 4px auto 0; border: 1px solid var(--line); border-radius: 10px; }
 .chat-setup .row .hint { flex: 1; }
 .chat-setup .row .link { flex: none; }
+.widget-item { position: absolute; pointer-events: none; }
+.looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; margin: 6px 0 12px; }
+.look { border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; border: 1px solid transparent; background: none; font-size: 12px; line-height: 16px; }
+.look.on { border-color: var(--accent); background: var(--accent-soft); }
+.look i { display: grid; place-items: center; width: 44px; height: 30px; border: 2px solid; border-radius: 8px; font-style: normal; }
+.look i b { font-size: 14px; line-height: 1; }
+.widget-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0 12px; }
+.widget-kinds button { justify-content: space-between; }
+.widget-kinds small { color: var(--fg-3); }
+.widget-kinds .on small { color: var(--accent); }
+.widget-timer b { flex: 1; font-size: 22px; line-height: 30px; }
+.widget-colours { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; font-size: 12px; text-align: center; }
+.widget-colours label { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--fg-2); }
+.widget-colours input { width: 36px; height: 28px; padding: 2px; }
+.picture-maker { display: grid; gap: 8px; margin: 6px 0; }
+.picture-maker .hint { margin: 0; }
