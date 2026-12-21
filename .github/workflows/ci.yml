@@ -189,6 +189,9 @@ jobs:
       - run: npm ci
       - name: Build the installer
         run: npm run stage:win
+      # the line blivechat runs is a cmd one here (the other unit tests run on Linux)
+      - name: The blivechat plugin's command
+        run: node --test dist/test/blivechat.test.js
       - name: Install it silently
         run: node scripts/smoke-stage-win.mjs install release-stage
       - name: Start the installed app until its editor answers

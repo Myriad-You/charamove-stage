@@ -16,6 +16,8 @@
 //   bilibili.get() / login() / cancelLogin() / signOut() / open(id, room) / close(id)   a Bilibili live room's chat and
 //                                        the streamer's sign-in there, which stays in the app (the Stage editor only;
 //                                        bilibili.ts)
+//   blivechat.get() / choose() / remove() / open(id) / close(id)   the chat blivechat gives its plugins, Stage being one
+//                                        (the Stage editor only; blivechat.ts)
 //   updates.get() / set(check) / dismiss(version)   a newer release on GitHub, checked at most once a day (the Stage
 //                                        editor only; null in a development run: updates.ts)
 // The page's side and this one share one description of all this, the protocol package's DesktopApi: what is given here
@@ -32,6 +34,7 @@ import type { UpdateNote } from '#protocol/bridge'
 import type { CmdBody } from '#protocol/commands'
 import type { RealtimeSocketEvent } from '#protocol/realtime'
 import type { BilibiliRoomEvent, BilibiliState } from '#protocol/bilibili'
+import type { BlivechatEvent, BlivechatState } from '#protocol/blivechat'
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 
 const info = ipcRenderer.sendSync('livliv:info') as DesktopInfo | null
@@ -119,6 +122,19 @@ if (info) {
           const listener = (_event: IpcRendererEvent, id: string, value: BilibiliRoomEvent) => callback(id, value)
           ipcRenderer.on('livliv:bilibili-room', listener)
           return () => { ipcRenderer.removeListener('livliv:bilibili-room', listener) }
+        },
+      },
+      // what blivechat on this computer gives its plugins (blivechat.ts)
+      blivechat: {
+        get: (): Promise<BlivechatState> => invoke('livliv:blivechat', 'get'),
+        choose: (): Promise<BlivechatState> => invoke('livliv:blivechat', 'choose'),
+        remove: (): Promise<BlivechatState> => invoke('livliv:blivechat', 'remove'),
+        open: (id: string): Promise<boolean> => invoke('livliv:blivechat', 'open', id),
+        close: (id: string): Promise<void> => invoke('livliv:blivechat', 'close', id),
+        onRoom: (callback: (id: string, event: BlivechatEvent) => void) => {
+          const listener = (_event: IpcRendererEvent, id: string, value: BlivechatEvent) => callback(id, value)
+          ipcRenderer.on('livliv:blivechat-room', listener)
+          return () => { ipcRenderer.removeListener('livliv:blivechat-room', listener) }
         },
       },
       voicebox: {

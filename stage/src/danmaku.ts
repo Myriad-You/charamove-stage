@@ -2,7 +2,7 @@ import { tr } from './i18n'
 import { useSyncExternalStore } from 'react'
 import { AudienceInbox } from './audience'
 import { SOURCE_IDS, SOURCES, type SourceId } from './chat/sources'
-import type { GivenBody } from './chat/source'
+import type { ChatSource, GivenBody } from './chat/source'
 // The live room's chat, whatever platform it comes from (chat/): how the connection goes, the viewers' lines and what
 // they give, cleaned, without repeats and blocked viewers, told to whoever listens.
 export type Chat = { id: string; user: string; text: string; from: SourceId | 'test'; at: number }
@@ -12,8 +12,9 @@ type State = { status: ChatStatus; source: SourceId; channel: string; error: str
 const BLOCKED = 'livliv-stage:blocked-viewers', CHOSEN = 'livliv-stage:chat-source'
 const kept = (key: string) => { try { return localStorage.getItem(key) || '' } catch { return '' } }
 function blockedNames(): string[] { try { const names: unknown = JSON.parse(kept(BLOCKED) || '[]'); return Array.isArray(names) ? names.filter((x): x is string => typeof x === 'string') : [] } catch { return [] } }
+const roomOf = (id: SourceId) => { const { key }: ChatSource = SOURCES[id]; return key ? kept(key) : '' }
 const first = SOURCE_IDS.find((id) => id === kept(CHOSEN)) ?? 'twitch'
-let state: State = { status: 'off', source: first, channel: kept(SOURCES[first].key), error: '', recent: [], blocked: blockedNames() }
+let state: State = { status: 'off', source: first, channel: roomOf(first), error: '', recent: [], blocked: blockedNames() }
 const subs = new Set<() => void>()
 const set = (change: Partial<State>) => { state = { ...state, ...change }; subs.forEach((f) => f()) }
 export const useChat = () => useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f) } }, () => state)
@@ -76,17 +77,17 @@ let close = () => {}
 export function chooseSource(source: SourceId) {
   if (source === state.source || state.status === 'on' || state.status === 'connecting') return
   try { localStorage.setItem(CHOSEN, source) } catch { /* chosen for this session */ }
-  set({ status: 'off', source, channel: kept(SOURCES[source].key), error: '' })
+  set({ status: 'off', source, channel: roomOf(source), error: '' })
 }
 /** reads a room's chat (what was typed or pasted: a name, an address), in place of the one read now */
 export function connect(source: SourceId, typed: string) {
   disconnect()
-  const { key, room: roomOf, wrong, open } = SOURCES[source], room = roomOf(typed)
-  if (!room) { set({ status: 'error', error: tr(wrong) }); return }
-  try { localStorage.setItem(key, room); localStorage.setItem(CHOSEN, source) } catch { /* this connection still works */ }
+  const { key, room: read, wrong, open }: ChatSource = SOURCES[source], room = read(typed)
+  if (room === null) { set({ status: 'error', error: tr(wrong ?? '') }); return }
+  try { if (key) localStorage.setItem(key, room); localStorage.setItem(CHOSEN, source) } catch { /* this connection still works */ }
   set({ status: 'connecting', source, channel: room, error: '' })
   close = open(room, {
-    on: () => set({ status: 'on', error: '' }),
+    on: (room) => set({ status: 'on', error: '', ...(room ? { channel: room } : {}) }),
     trouble: (error) => set({ error }),
     retrying: (error) => set({ status: 'connecting', error }),
     failed: (error) => { close(); close = () => {}; set({ status: 'error', error }) },

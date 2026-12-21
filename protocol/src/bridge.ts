@@ -10,6 +10,7 @@ import type { AiriGameConfig, AiriGameConnection, AiriGameEvent, AiriGameMessage
 import type { VoiceboxProfile, VoiceboxResult } from './voicebox'
 import type { RealtimeSocketEvent } from './realtime'
 import type { BilibiliRoomEvent, BilibiliState } from './bilibili'
+import type { BlivechatEvent, BlivechatState } from './blivechat'
 
 /** a global hotkey: the keys and the command they send */
 export type Binding = { accelerator: string; do: string }
@@ -72,6 +73,14 @@ export type DesktopApi = DesktopInfo & {
     open(id: string, room: string): Promise<boolean>
     close(id: string): Promise<void>
     onRoom(callback: (id: string, event: BilibiliRoomEvent) => void): () => void
+  }
+  /** blivechat on this computer, whose plugin Stage is: choose asks for its folder and puts the plugin there */
+  blivechat?: {
+    get(): Promise<BlivechatState>; choose(): Promise<BlivechatState>; remove(): Promise<BlivechatState>
+    /** reads the room it has open; what comes in goes to onRoom under this id */
+    open(id: string): Promise<boolean>
+    close(id: string): Promise<void>
+    onRoom(callback: (id: string, event: BlivechatEvent) => void): () => void
   }
   onMotion?(callback: (event: MotionEvent) => void): () => void
   /** a newer release on GitHub, checked at most once a day; null in a development run, which never checks */

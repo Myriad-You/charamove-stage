@@ -4961,5 +4961,17 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "二维码过期了": {"zh-Hans": "二维码过期了", "zh-Hant": "QR Code 過期了", "en": "The QR code has expired", "ja": "QR コードの期限が切れました"},
   "没能连上 B站，登录没有完成": {"zh-Hans": "没能连上 B站，登录没有完成", "zh-Hant": "沒能連上 B站，登入沒有完成", "en": "Couldn't reach Bilibili, so you're not signed in", "ja": "bilibili に接続できず、ログインできませんでした"},
   "B站没有接受这次登录": {"zh-Hans": "B站没有接受这次登录", "zh-Hant": "B站沒有接受這次登入", "en": "Bilibili didn't accept this sign-in", "ja": "bilibili がログインを受け付けませんでした"},
-  "换一张二维码": {"zh-Hans": "换一张二维码", "zh-Hant": "換一張 QR Code", "en": "New QR code", "ja": "新しい QR コード"}
+  "换一张二维码": {"zh-Hans": "换一张二维码", "zh-Hant": "換一張 QR Code", "en": "New QR code", "ja": "新しい QR コード"},
+  "等待 blivechat 启动…": {"zh-Hans": "等待 blivechat 启动…", "zh-Hant": "等待 blivechat 啟動…", "en": "Waiting for blivechat to start…", "ja": "blivechat の起動を待っています…"},
+  "已找到 blivechat。在那边打开直播间，并开启「通过服务器转发消息」": {"zh-Hans": "已找到 blivechat。在那边打开直播间，并开启「通过服务器转发消息」", "zh-Hant": "已找到 blivechat。在那邊打開直播間，並開啟「透過伺服器轉發訊息」", "en": "Found blivechat. Open your room there, with “通过服务器转发消息” (relay messages by the server) on", "ja": "blivechat が見つかりました。そちらでルームを開き、「通过服务器转发消息」（サーバーで中継）をオンにしてください"},
+  "blivechat 没能进入直播间，请检查那边的身份码": {"zh-Hans": "blivechat 没能进入直播间，请检查那边的身份码", "zh-Hant": "blivechat 沒能進入直播間，請檢查那邊的身份碼", "en": "blivechat couldn't get into the room. Check the identity code there", "ja": "blivechat がルームに入れませんでした。そちらの身份码を確認してください"},
+  "blivechat 只有桌面版能用": {"zh-Hans": "blivechat 只有桌面版能用", "zh-Hant": "blivechat 只有桌面版能用", "en": "blivechat needs the desktop app", "ja": "blivechat はデスクトップ版でのみ使えます"},
+  "连不上 blivechat，请重新连接": {"zh-Hans": "连不上 blivechat，请重新连接", "zh-Hant": "連不上 blivechat，請重新連接", "en": "Can't reach blivechat. Please connect again", "ja": "blivechat に接続できません。もう一度接続してください"},
+  "这不是 blivechat 的文件夹：选 blivechat.exe 所在的那个": {"zh-Hans": "这不是 blivechat 的文件夹：选 blivechat.exe 所在的那个", "zh-Hant": "這不是 blivechat 的資料夾：選 blivechat.exe 所在的那個", "en": "That isn't blivechat's folder. Choose the one with blivechat.exe in it", "ja": "blivechat のフォルダーではありません。blivechat.exe のあるフォルダーを選んでください"},
+  "插件没能写进这个文件夹": {"zh-Hans": "插件没能写进这个文件夹", "zh-Hant": "外掛沒能寫進這個資料夾", "en": "The plugin couldn't be written to this folder", "ja": "このフォルダーにプラグインを書き込めませんでした"},
+  "已经在用 blivechat 开播的话，可以让它用身份码收弹幕，再转给这里": {"zh-Hans": "已经在用 blivechat 开播的话，可以让它用身份码收弹幕，再转给这里", "zh-Hant": "已經在用 blivechat 開播的話，可以讓它用身份碼收彈幕，再轉給這裡", "en": "Already streaming with blivechat? It can read your chat with your identity code and pass it on here", "ja": "すでに blivechat を使っている場合、身份码でコメントを受け取り、ここに渡せます"},
+  "选择 blivechat 文件夹": {"zh-Hans": "选择 blivechat 文件夹", "zh-Hant": "選擇 blivechat 資料夾", "en": "Choose blivechat's folder", "ja": "blivechat のフォルダーを選ぶ"},
+  "插件装好了，重启 blivechat 后生效": {"zh-Hans": "插件装好了，重启 blivechat 后生效", "zh-Hant": "外掛裝好了，重新啟動 blivechat 後生效", "en": "Plugin added. Restart blivechat to use it", "ja": "プラグインを追加しました。blivechat を再起動すると有効になります"},
+  "移除插件": {"zh-Hans": "移除插件", "zh-Hant": "移除外掛", "en": "Remove plugin", "ja": "プラグインを削除"},
+  "更换": {"zh-Hans": "更换", "zh-Hant": "更換", "en": "Change", "ja": "変更"}
 }

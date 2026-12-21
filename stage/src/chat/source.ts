@@ -23,8 +23,8 @@ export interface GivingWords {
 }
 
 export interface ChatSink {
-  /** connected: the room's chat comes in from now on */
-  on(): void
+  /** connected: the room's chat comes in from now on; room: which one, when it was chosen elsewhere */
+  on(room?: string): void
   /** something went wrong, and the source goes on trying */
   trouble(error: string): void
   /** not connected, and being tried again by itself */
@@ -39,11 +39,14 @@ export interface ChatSink {
 export interface ChatSource {
   /** the platform's name, as people know it (it isn't translated) */
   name: string
-  /** localStorage: the room read last (listed in core/prefs.ts) */
-  key: string
+  /** localStorage: the room read last (listed in core/prefs.ts); this, ask and wrong are absent when the room isn't chosen
+   *  here but in another program */
+  key?: string
   /** what to type to choose a room, said where it is typed, and what to say when it can't be one */
-  ask: string
-  wrong: string
+  ask?: string
+  wrong?: string
+  /** another way to a platform listed already: offered only where it can be read */
+  aside?: true
   /** why it can't be read here (a key of locales/messages.ts), or null; absent: it can be everywhere */
   missing?(): string | null
   giving: GivingWords

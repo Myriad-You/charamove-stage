@@ -6,6 +6,7 @@ import { PREFS } from '../src/core/prefs'
 import { SOURCES, SOURCE_IDS, type SourceId } from '../src/chat/sources'
 import type { ChatSink, ChatSource, GivenBody } from '../src/chat/source'
 import type { BilibiliRoomEvent } from '../../protocol/src/bilibili'
+import type { BlivechatEvent } from '../../protocol/src/blivechat'
 
 const kept = new Map<string, string>()
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => kept.set(key, value) } })
@@ -15,9 +16,9 @@ test('each source keeps its room under a listed preference and has its words in 
   assert.ok(SOURCE_IDS.length > 0)
   for (const id of SOURCE_IDS) {
     const source: ChatSource = SOURCES[id]
-    assert.ok(source.key in PREFS, source.key)
+    assert.equal(!source.key, !source.ask, 'a room typed here is remembered'); if (source.key) assert.ok(source.key in PREFS, source.key)
     const { giving: { about, first, cheer, sub, gift } } = source
-    for (const text of [source.ask, source.wrong, about, first, ...Object.values(cheer), ...Object.values(sub), ...Object.values(gift ?? {})]) assert.ok(LANGUAGES.every((l) => messages[text]?.[l.id]), text)
+    for (const text of [...(source.ask ? [source.ask, source.wrong ?? ''] : []), about, first, ...Object.values(cheer), ...Object.values(sub), ...Object.values(gift ?? {})]) assert.ok(LANGUAGES.every((l) => messages[text]?.[l.id]), text)
   }
 })
 
@@ -93,4 +94,23 @@ test('Bilibili is read through the desktop app: its events in the editor\'s word
     tell(id, { type: 'on' }); assert.equal(chatState().status, 'error', 'nothing after it is closed')
     answer = false; connect('bilibili', '6'); await new Promise((resolve) => setImmediate(resolve)); assert.equal(chatState().status, 'error')
   } finally { offs.forEach((off) => off()); disconnect(); Reflect.deleteProperty(globalThis, 'window') }
+})
+
+test('blivechat: no room to type; the one it has open is shown, and what is missing on its side is said', () => {
+  connect('blivechat', ''); assert.deepEqual([chatState().status, chatState().error], ['error', 'blivechat 只有桌面版能用'], 'in a browser')
+  type Tell = (id: string, event: BlivechatEvent) => void
+  const opened: string[] = [], closed: string[] = []
+  let tell: Tell = () => {}
+  const blivechat = { open: async (id: string) => { opened.push(id); return true }, close: async (id: string) => { closed.push(id) }, onRoom: (f: Tell) => { tell = f; return () => {} } }
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: { livlivDesktop: { blivechat } } })
+  const said: string[] = [], given: GivenBody[] = [], offs = [onAudienceMessage((c) => said.push(c.text)), onAudienceEvent((e) => given.push(e))]
+  try {
+    connect('blivechat', ''); const [id] = opened
+    tell(id, { type: 'waiting', why: 'closed' }); assert.deepEqual([chatState().status, chatState().error], ['connecting', '等待 blivechat 启动…'])
+    tell('another', { type: 'on', room: '1' }); assert.equal(chatState().status, 'connecting')
+    tell(id, { type: 'on', room: '6' }); assert.deepEqual([chatState().status, chatState().channel, chatState().error], ['on', '6', ''])
+    tell(id, { type: 'said', user: 'Ana', text: '你好', id: 'c1' }); tell(id, { type: 'paid', user: 'Ana', batteries: 300, id: 'c2' }); tell(id, { type: 'guard', user: 'Ana' })
+    assert.deepEqual(said, ['你好']); assert.deepEqual(given.map((g) => g.kind === 'cheer' ? g.bits : g.kind), [300, 'sub'])
+    disconnect(); assert.deepEqual(closed, [id])
+  } finally { offs.forEach((off) => off()); disconnect(); delete (globalThis as { window?: unknown }).window; chooseSource('twitch') }
 })
