@@ -24,7 +24,7 @@ try {
     const url = new URL(route.request().url())
     if (url.hostname === 'model.test') {
       const body = route.request().postDataJSON()
-      if (new URL(route.request().url()).pathname.endsWith('/images/generations')) { drawn.push(body); return route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify({ data: [{ b64_json: PNG }] }) }) }
+      if (new URL(route.request().url()).pathname.startsWith('/v1/images/')) { drawn.push({ ...body, to: new URL(route.request().url()).pathname }); return route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify({ data: [{ b64_json: PNG }] }) }) }
       asked = body
       const content = '{"bg":"#06263a","alpha":0.9,"ink":"#e8fbff","accent":"#5ff0d8","line":"#1c6f8c","radius":20,"font":"round","shape":"box","deco":"bubbles","thanks":"深海收到 {name} 的心意","goal":"下潜计划","soon":"即将下潜","done":"开始下潜"}'
       return route.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: JSON.stringify({ choices: [{ message: { content } }] }) })
@@ -72,8 +72,41 @@ try {
   await maker.getByRole('button', { name: '画一张', exact: true }).click(); await page.locator('img.image-item').waitFor()
   await maker.getByRole('button', { name: '背景', exact: true }).click(); await maker.getByRole('button', { name: '画一张', exact: true }).click()
   await page.waitForFunction(() => !!window.__stage.store.get().backgroundAsset)
-  assert.deepEqual(drawn.map((d) => [d.background, d.size]), [['transparent', '1024x1024'], ['opaque', '1536x864']]); assert.match(drawn[0].prompt, /水母[^]*#06263a/)
+  assert.deepEqual(drawn.map((d) => [d.background, d.size]), [['transparent', '1024x1024'], ['opaque', '1536x864']]); assert.match(drawn[0].prompt, /^一只打瞌睡的水母\n[^]*dark blue, blue and turquoise/); assert.ok(drawn.every((d) => !d.images && d.to.endsWith('/generations')))
+  assert.equal(await maker.locator('.switch').count(), 0, 'nobody on the stage to match')
   assert.deepEqual(await page.evaluate(() => { const { store } = window.__stage; store.undo(); store.undo(); const s = store.get(); return [s.backgroundAsset ?? null, s.items.some((i) => i.kind === 'image')] }), [null, false]); report.pictures = 'a sticker and a background'
+  // with a character there: it is shown to the model where it stands, on grey; not once that is turned off
+  await page.evaluate(async () => {
+    const { store, newCharacter } = await import('/src/scene.ts'), { samples } = await import('/src/library.ts'), p = samples()[0]
+    store.add(newCharacter(store.get(), p.name, p.model, p.persona, .5, p.card))
+  })
+  await page.waitForFunction(async () => [...(await import('/src/actors.ts')).actors.values()].some((a) => a.status === 'ready'), null, { timeout: testTimeout(60000) })
+  if (!await maker.isVisible()) await page.locator('.rail .tool', { hasText: '素材' }).click()
+  await maker.getByRole('textbox', { name: '想画什么', exact: true }).fill('海边'); await maker.getByRole('button', { name: '画一张', exact: true }).click(); await page.waitForFunction(() => !!window.__stage.store.get().backgroundAsset)
+  const sent = drawn.at(-1); assert.ok(sent.to.endsWith('/images/edits')); assert.match(sent.prompt, /in the middle[^]*attached picture/)
+  const [at, corner] = await page.evaluate(async (url) => { const i = new Image(); i.src = url; await i.decode(); const c = new OffscreenCanvas(i.width, i.height), g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = (x, y) => [...g.getImageData(x, y, 1, 1).data].join(); let drawn = 0; for (let y = 0; y < i.height; y += 8) if (d(i.width / 2, y) !== '128,128,128,255') drawn++; return [drawn, d(2, 2)] }, sent.images[0].image_url)
+  assert.ok(at > 20, `the character is in the picture sent: ${at}`); assert.equal(corner, '128,128,128,255')
+  // a friend's character, from another computer, is never sent: with only one there, nothing to match
+  const friend = await page.evaluate(async () => { const { store } = await import('/src/scene.ts'), { castPicture, shownCast } = await import('/src/stagePicture.ts'), s = store.get(), theirs = { ...s, items: s.items.map((i) => i.kind === 'character' ? { ...i, remote: { peer: 'p', person: 'x' } } : i) }; return [shownCast(s).length, shownCast(theirs).length, await castPicture(theirs)] })
+  assert.deepEqual(friend, [1, 0, null])
+  // a sticker is cut to its subject; one with a background is said to have one
+  const cut = await page.evaluate(async () => {
+    const { trimmed } = await import('/src/stagePicture.ts'), make = async (solid) => { const c = new OffscreenCanvas(100, 100), g = c.getContext('2d'); if (solid) { g.fillStyle = '#fff'; g.fillRect(0, 0, 100, 100) } g.fillStyle = '#f00'; g.fillRect(20, 30, 40, 50); return new File([await c.convertToBlob()], 's.png', { type: 'image/png' }) }
+    const size = async (r) => { const b = await createImageBitmap(r.file); return [b.width, b.height, r.clear] }
+    return [await size(await trimmed(await make(false))), await size(await trimmed(await make(true))), await trimmed(new File(['no picture'], 'x.png')).catch((e) => e.message)]
+  })
+  assert.deepEqual(cut, [[40, 50, true], [100, 100, false], '这张图片读不出来'])
+  // the character's picture not to be had: said, and nothing asked for
+  const before = drawn.length
+  await page.evaluate(async () => { const { actors } = await import('/src/actors.ts'); for (const a of actors.values()) { window.kept = a.player.onFrame; a.player.onFrame = () => {} } })
+  await maker.getByRole('button', { name: '画一张', exact: true }).click(); await maker.getByRole('alert').getByText('没拿到台上角色的画面').waitFor(); assert.equal(drawn.length, before)
+  await page.evaluate(async () => { const { actors } = await import('/src/actors.ts'); for (const a of actors.values()) a.player.onFrame = window.kept })
+  // another of the service's models, and one by name
+  await maker.getByLabel('图片模型', { exact: true }).selectOption('gpt-image-2.6-flare'); assert.equal(await maker.getByLabel('图片模型名称', { exact: true }).count(), 0)
+  await maker.getByLabel('图片模型', { exact: true }).selectOption({ label: '其他' }); await maker.getByLabel('图片模型名称', { exact: true }).fill('gpt-image-9')
+  await maker.locator('.switch').click(); await maker.getByRole('button', { name: '画一张', exact: true }).click(); await maker.getByRole('button', { name: '画一张', exact: true }).waitFor(); await page.waitForTimeout(300)
+  assert.equal(drawn.length, 4); assert.equal(drawn.at(-1).model, 'gpt-image-9'); assert.ok(!drawn.at(-1).images && drawn.at(-1).to.endsWith('/generations')); assert.doesNotMatch(drawn.at(-1).prompt, /attached/)
+  await page.evaluate(async () => { const { store } = await import('/src/scene.ts'); store.remove(store.get().items.find((i) => i.kind === 'character').id); store.set({ background: '#8fb6c9', backgroundAsset: undefined }) }); report.alike = 'the cast shown to the model'
 
   // the output window, then a room: a line, a cheer with words, a command left out, a blocked viewer taken off
   const popup = page.waitForEvent('popup').catch(() => null), opened = context.waitForEvent('page')

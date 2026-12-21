@@ -131,6 +131,8 @@ computer. More, with Kokoro voices and the browser: [docs/local-models.md](docs/
   password. It is kept encrypted the same way, used only to read chat and sent only to bilibili.com.
 - **Your conversation** goes to the provider you chose (your own, or livliv.ai if you turn it on): the persona, chat
   and memories behind each line, push-to-talk audio, realtime-call audio, and any window you let a character see.
+- **Drawing a background or sticker** sends your description to the provider that draws it and, with “Match the
+  characters' drawing style” on, a picture of your own characters on the stage; never a friend's from a collab.
 - **Face tracking** runs on your computer.
 - **No telemetry**: Stage collects no usage data.
 - **Update check**: once a day the desktop app asks GitHub for the latest release (`releases/latest` of this repo),
