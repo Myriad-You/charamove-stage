@@ -10,7 +10,7 @@ export const WORD_KEYS = ['start', 'startSub', 'break', 'breakSub', 'end', 'endS
 /** place and waitView in English, for the image model; words in the streamer's language */
 export type Theme = { place: string; waitView: string; palette: Palette; stickers: string[]; words: KitWords }
 
-/** the pastel set the streamer liked (its colours are the 粉彩 look's) */
+/** the set of the 粉彩 look: what a plan falls back on, part by part */
 export const PASTEL: Palette = { wall: '#f3eefa', paper: '#fcfafe', line: '#8a5fab', fill1: '#fcdbef', fill2: '#d1bce9', ink: '#4a3a66', accent: '#b03c78' }
 export const pastelTheme = (words: KitWords): Theme => ({
   place: 'a small bedroom in soft pastel colours: a window with tied curtains, the end of a bed with a plush sheep, a low stool with books and a mug',

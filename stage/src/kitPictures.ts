@@ -1,7 +1,9 @@
 // The pictures of 一句话生成整套 that aren't drawn by the image model as they are used: the sheet of stickers cut into
 // its pieces, and the desk in front of the cast drawn here. A half-length character ends in a straight cut at the
 // bottom and the sleeves; the desk hides it. Flat colour comes out of the model with a clean transparent ground, so a
-// sticker is what hangs together on it; the model leaves some insides half see-through, which are made solid again.
+// sticker is what hangs together on it; the model leaves some insides half see-through, which are made solid again
+// (a faint shadow stays faint).
+import { tr } from './i18n'
 import { bulge } from './widgetPaint'
 import { mix, type Palette } from './kitTheme'
 
@@ -10,8 +12,8 @@ type Part = { n: number; x0: number; y0: number; x1: number; y1: number; labels:
 
 /** the things on a sheet (RGBA, w × h), at most `most`, in reading order: what hangs together where alpha is `empty`
  *  or more, parts close to each other taken as one (a star and its cord), specks under `least` pixels left out. Each
- *  comes cut to itself with a little margin, only its own pixels in it, its inside solid */
-export function pieces(data: ArrayLike<number>, w: number, h: number, { empty = 24, most = 6, least = Math.max(48, w * h * .0008), gap = Math.round(Math.min(w, h) * .015) } = {}): Piece[] {
+ *  comes cut to itself with a little margin, only its own pixels in it, its inside solid from alpha `full` on */
+export function pieces(data: ArrayLike<number>, w: number, h: number, { empty = 24, full = 100, most = 6, least = Math.max(48, w * h * .0008), gap = Math.round(Math.min(w, h) * .015) } = {}): Piece[] {
   const label = new Int32Array(w * h), parts: Part[] = [], stack: number[] = []
   const solid = (i: number) => data[i * 4 + 3] >= empty
   for (let start = 0; start < w * h; start++) {
@@ -53,7 +55,7 @@ export function pieces(data: ArrayLike<number>, w: number, h: number, { empty = 
       if (!mine(sx, sy)) continue
       const from = (sy * w + sx) * 4, to = (y * pw + x) * 4
       out[to] = data[from]; out[to + 1] = data[from + 1]; out[to + 2] = data[from + 2]
-      let inside = true
+      let inside = data[from + 3] >= full
       for (let dy = -1; dy <= 1 && inside; dy++) for (let dx = -1; dx <= 1; dx++) if (!mine(sx + dx, sy + dy)) { inside = false; break }
       out[to + 3] = inside ? 255 : data[from + 3]
     }
@@ -63,12 +65,21 @@ export function pieces(data: ArrayLike<number>, w: number, h: number, { empty = 
 
 const png = (c: HTMLCanvasElement, name: string) => new Promise<File>((done, fail) => c.toBlob((b) => b ? done(new File([b], name, { type: 'image/png' })) : fail(new Error('canvas')), 'image/png'))
 
-/** the sheet as files, one a sticker */
-export async function cutSheet(file: Blob): Promise<File[]> {
+/** whether what was cut from a sheet is stickers: not when nothing is, when nothing of the sheet is see-through (the
+ *  model painted a background), or when one of several takes up most of it (they run into each other) */
+export function areStickers(found: readonly Piece[], data: ArrayLike<number>, w: number, h: number, asked: number) {
+  if (!found.length || (asked > 1 && found.some((p) => p.w * p.h > w * h / 2))) return false
+  for (let i = 3; i < w * h * 4; i += 4) if (data[i] < 24) return true
+  return false
+}
+
+/** the sheet as files, one a sticker; asked: how many it was to have. One that isn't stickers is an error */
+export async function cutSheet(file: Blob, asked: number): Promise<File[]> {
   const image = await createImageBitmap(file), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!
   try {
     c.width = image.width; c.height = image.height; g.drawImage(image, 0, 0)
-    const found = pieces(g.getImageData(0, 0, c.width, c.height).data, c.width, c.height), files: File[] = []
+    const { data } = g.getImageData(0, 0, c.width, c.height), found = pieces(data, c.width, c.height), files: File[] = []
+    if (!areStickers(found, data, c.width, c.height, asked)) throw new Error(tr('图里没有分开的透明底贴纸'))
     for (const [i, p] of found.entries()) {
       const one = document.createElement('canvas'); one.width = p.w; one.height = p.h
       one.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(p.data), p.w, p.h), 0, 0)

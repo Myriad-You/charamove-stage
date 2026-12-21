@@ -414,11 +414,11 @@ export const store = {
     remember(`add:${items[0]?.id}`)
     scene = { ...scene, items: [...scene.items, ...items] }; selected = items[0]?.id ?? selected; emit()
   },
-  addImage(sceneId: string, item: ImageItem) {
+  addImage(sceneId: string, ...items: ImageItem[]) {
     if (!scenes.some((s) => s.id === sceneId)) return false
-    if (scene.id === sceneId) { store.add(item); return true }
+    if (scene.id === sceneId) { store.add(...items); return true }
     remember('add-image:' + sceneId)
-    scenes = project().scenes.map((s) => s.id === sceneId ? { ...s, items: [...s.items, item] } : s)
+    scenes = project().scenes.map((s) => s.id === sceneId ? { ...s, items: [...s.items, ...items] } : s)
     emit(); return true
   },
   patch(id: string, p: Partial<Item>) {
@@ -490,6 +490,16 @@ export const store = {
     scenes = [...project().scenes, next]; scene = next
     if (!exists(selected)) selected = null
     emit(); return next.id
+  },
+  /** more scenes after the ones there, in one undo step, made from the project once the words being typed on the stage
+   *  are in it. show: the first of them is gone to; else the stage stays on the scene it is on */
+  addScenes(make: (now: Project, from: Scene) => Scene[], show: boolean) {
+    finishEditing(); remember('add-scenes')
+    const now = project(), more = make(now, scene)
+    scenes = [...now.scenes, ...more]
+    if (show && more.length) scene = more[0]
+    if (!exists(selected)) selected = null
+    emit(); return more
   },
   removeScene(id: string) {
     if (scenes.length === 1 || !scenes.some((s) => s.id === id)) return
