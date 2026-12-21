@@ -4561,6 +4561,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "你在 livliv.ai 的角色": {"zh-Hans": "你在 livliv.ai 的角色", "zh-Hant": "你在 livliv.ai 的角色", "en": "Your characters on livliv.ai", "ja": "livliv.aiのあなたのキャラクター"},
   "找不到 {0}。如果是你自己的角色，登录后再打开": {"zh-Hans": "找不到 {0}。如果是你自己的角色，登录后再打开", "zh-Hant": "找不到 {0}。如果是你自己的角色，登入後再開啟", "en": "Can’t find {0}. If it’s your own character, sign in and open it again", "ja": "{0}が見つかりません。自分のキャラクターなら、ログインしてから開いてください"},
   "{0} 只有作者能在 Stage 里用": {"zh-Hans": "{0} 只有作者能在 Stage 里用", "zh-Hant": "{0} 只有作者能在 Stage 裡用", "en": "Only the author of {0} can use it in Stage", "ja": "{0}をStageで使えるのは作者だけです"},
+  "要垫游戏画面：在 OBS 里把游戏的采集放在「{0} · 输出」的下面。": {"zh-Hans": "要垫游戏画面：在 OBS 里把游戏的采集放在「{0} · 输出」的下面。", "zh-Hant": "要墊遊戲畫面：在 OBS 裡把遊戲的擷取放在「{0} · 輸出」的下面。", "en": "To show a game behind it: in OBS, put the game's capture below {0} · Output.", "ja": "ゲーム画面を下に敷くには：OBSでゲームのキャプチャを「{0} · 出力」の下に置きます。"},
   "给它加「色度键」滤镜，去掉绿色。": {"zh-Hans": "给它加「色度键」滤镜，去掉绿色。", "zh-Hant": "給它加「色度鍵」濾鏡，去掉綠色。", "en": "Add a “Chroma Key” filter to remove the green.", "ja": "「クロマキー」フィルターを追加して緑を消します。"},
   "开播 · {0}": {"zh-Hans": "开播 · {0}", "zh-Hant": "開播 · {0}", "en": "Live · {0}", "ja": "配信 · {0}"},
   "开播": {"zh-Hans":"开播","zh-Hant":"開播","en":"Go live","ja":"配信開始"},

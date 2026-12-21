@@ -4,9 +4,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Sparkles, X } from 'lucide-react'
 import { brainReady, useBrainConfig } from './brain'
-import { features } from './core/platform'
 import { tr } from './i18n'
-import { openOutput, outputOpen } from './link'
+import { openOutput, outputClear, outputOpen } from './link'
 import { KitMaker } from './KitMaker'
 import { PictureMaker } from './PictureMaker'
 import { newWidget, store, useScene } from './scene'
@@ -65,6 +64,6 @@ export function WidgetsPanel({ left, onClose, onSettings }: { left: number; onCl
     <button className="primary wide" disabled={!missing.length} onClick={() => { add(missing); ui.say(tr('直播素材已放到舞台上')) }}>{!missing.length ? tr('整套都在舞台上了') : there.length ? tr('补齐其余 {0} 个', missing.length) : tr('整套放到舞台上')}</button>
     <p className="label">{tr('画背景和贴图')}</p>
     <PictureMaker brain={brain} look={look} />
-    {there.length > 0 && !output && <p className="hint">{tr('OBS 里还看不到：输出窗口没开')} <button className="link" onClick={() => openOutput(scene.width, scene.height, features.shell && scene.background === 'transparent')}>{tr('打开输出窗口')}</button></p>}
+    {there.length > 0 && !output && <p className="hint">{tr('OBS 里还看不到：输出窗口没开')} <button className="link" onClick={() => openOutput(scene.width, scene.height, outputClear(store.project()))}>{tr('打开输出窗口')}</button></p>}
   </div>
 }

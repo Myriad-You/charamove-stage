@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { OBS_ADDRESS, readObsAddress, type ObsSetup, type ObsStream } from '../../protocol/src/obs'
 import { tr } from './i18n'
-import { openOutput, outputOpen } from './link'
+import { openOutput, outputClear, outputOpen } from './link'
 import { bridge, heard, pair, useObs } from './obs'
 import { useScene } from './scene'
 
@@ -18,7 +18,7 @@ const REFUSED: Record<Extract<ObsSetup, { ok: false }>['why'], () => string> = {
 }
 
 export function ObsLink() {
-  const app = bridge(), { obs } = useObs(), { scene } = useScene()
+  const app = bridge(), { obs } = useObs(), { scene, scenes } = useScene()
   const [password, setPassword] = useState(''), [address, setAddress] = useState<string | null>(null), [bad, setBad] = useState(false)
   const [busy, setBusy] = useState(false), [done, setDone] = useState<ObsSetup | null>(null)
   if (!app || !obs) return null
@@ -32,7 +32,7 @@ export function ObsLink() {
   }
   const setUp = async () => {
     setBusy(true); setDone(null)
-    if (!outputOpen()) openOutput(scene.width, scene.height, scene.background === 'transparent')
+    if (!outputOpen()) openOutput(scene.width, scene.height, outputClear({ scenes }))
     try { setDone(await app.setUp()) } catch { setDone({ ok: false, why: 'failed' }) } finally { setBusy(false) }
   }
   if (obs.status !== 'on') {
