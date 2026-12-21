@@ -259,14 +259,15 @@ export function paintMark(g: CanvasRenderingContext2D, w: number, h: number) {
   g.restore()
 }
 
-/** on livliv.ai/stage, an AI character in sight: the picture carries the 「AI 生成」 label, as the site's own videos do
- *  (other builds leave it to you; their recordings say it in the file's comment) */
-export const showsAI = (s: Scene) => features.host === 'site' && s.items.some((i) => i.kind === 'character' && i.lines === 'ai' && !i.hidden)
+/** an AI character in sight: the picture says so, in every build. Platforms ask for it plainly on an AI host's stream
+ *  (bilibili: an AI 主播 marked clearly in the room); livliv.ai/stage words it as the site's own videos do */
+export const showsAI = (s: Scene) => s.items.some((i) => i.kind === 'character' && i.lines === 'ai' && !i.hidden)
+export const aiLabel = () => features.host === 'site' ? tr('AI 生成') : tr('AI 主播')
 /** the label: a pill in the top left corner, its text about 28 px on a 1080p stage (size), `at` from the edges, white
  *  on dark glass so it reads on any background. The stage and the output show the same in CSS (Stage.tsx) */
 export const aiLabelBox = (w: number, h: number) => { const short = Math.min(w, h); return { size: Math.round(short * 0.026), at: Math.round(short * 0.022) } }
 export function paintAiLabel(g: CanvasRenderingContext2D, w: number, h: number) {
-  const { size, at } = aiLabelBox(w, h), text = tr('AI 生成')
+  const { size, at } = aiLabelBox(w, h), text = aiLabel()
   g.save()
   g.font = `650 ${size}px ${font()}`
   const bw = g.measureText(text).width + size * 1.5, bh = size * 1.85
