@@ -1051,3 +1051,4 @@ button.account-cta:hover:not(:disabled) { background:#68549e;border-color:#68549
 .widget-colours input { width: 36px; height: 28px; padding: 2px; }
 .picture-maker { display: grid; gap: 8px; margin: 6px 0; }
 .picture-maker .hint { margin: 0; }
+.picture-maker .row select { flex: 1 1 0; width: 0; min-width: 0; text-overflow: ellipsis; }
