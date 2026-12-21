@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events'
 import { test, type TestContext } from 'node:test'
 import { deflateSync } from 'node:zlib'
 import { readBilibiliRoom, type BilibiliRoomEvent, type BilibiliState } from '#protocol/bilibili'
-import { accountFrom, AUTH_WAIT, BEAT, bilibiliHost, POLL, retryWait, type ChatSocket } from '../bilibili'
+import { MISSES, accountFrom, AUTH_WAIT, BEAT, bilibiliHost, POLL, retryWait, type ChatSocket } from '../bilibili'
 import { AUTH, AUTH_REPLY, decode, encode, HEARTBEAT, MESSAGE, read, signed, signingKey } from '../bilibiliWire'
 
 const IMG = 'https://i0.hdslb.com/bfs/wbi/7cd084941338484aae1ad9425b84077c.png', SUB = 'https://i0.hdslb.com/bfs/wbi/4932caff0ff746eab6f01bf08b70ac45.png'
@@ -204,7 +204,13 @@ test('a QR code runs out, is cancelled, or fails; without system encryption the 
   const w = world(t), poll = '/x/passport-login/web/qrcode/poll'
   w.host.login(w.page); await w.settle(); w.answers[poll] = () => ({ code: 0, data: { code: 86038 } })
   await w.after(POLL); assert.deepEqual(w.states.at(-1)!.login, { step: 'expired' })
-  w.answers[poll] = () => new Error('offline'); w.host.login(w.page); await w.after(POLL); assert.deepEqual(w.states.at(-1)!.login, { step: 'failed', why: 'network' })
+  // a poll or two lost is asked again; three in a row and it has failed
+  w.answers[poll] = () => new Error('offline'); w.host.login(w.page); await w.settle()
+  for (let n = 1; n < MISSES; n++) { await w.after(POLL); assert.equal(w.states.at(-1)!.login?.step, 'waiting') }
+  await w.after(POLL); assert.deepEqual(w.states.at(-1)!.login, { step: 'failed', why: 'network' })
+  let lost = 1
+  w.answers[poll] = () => lost-- > 0 ? new Error('offline') : { code: 0, data: { code: 86090 } }; w.host.login(w.page); await w.after(POLL); await w.after(POLL)
+  assert.deepEqual(w.states.at(-1)!.login, { step: 'scanned' })
   w.answers[poll] = () => ({ code: 0, data: { code: 0, url: 'https://x/?nothing=1' } }); w.host.login(w.page); await w.after(POLL); assert.deepEqual(w.states.at(-1)!.login, { step: 'failed', why: 'refused' })
   w.host.login(w.page); await w.settle(); const polls = w.asked.length
   assert.equal(w.host.cancelLogin().login, null); await w.after(60_000); assert.equal(w.asked.length, polls)
