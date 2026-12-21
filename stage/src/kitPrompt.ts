@@ -1,0 +1,57 @@
+// What the image model is asked for in 一句话生成整套 (kitTheme.ts has what they are drawn from): one backdrop that sets
+// the tone, then a quiet picture and a sheet of stickers drawn after it. Each line is here because a picture without
+// it came out worse: the drawing told as numbers (line colour and width, one flat colour a surface, each colour's share
+// of the picture), not as moods ("cosy", "glowing" bring yellow light and clutter); no light source, so no glow; and
+// what is left empty told as what is there ("only bare wall"), for whatever is named, a person too, gets drawn.
+import { colourName } from './picturePrompt'
+import type { Palette, Theme } from './kitTheme'
+
+/** a colour as a word and its code: a code alone can come out as writing, a word alone as another shade */
+const named = (hex: string) => `${colourName(hex)} ${hex}`
+const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six']
+
+/** how every picture of the set is drawn; areas: how much of it each colour covers (not for stickers) */
+export function kitStyle(p: Palette, areas: boolean, short = false) {
+  return ['How it is drawn: flat colour drawing in the taste of a Japanese stationery sheet, by hand.',
+    `Line: ${named(p.line)}, never darker. Outer contours 2.5 px, inner lines 1 px; lines thin out and break at folds and where two forms meet.`,
+    'Fill: one flat matte colour per surface.' + (short ? '' : ' Cloth has two or three folds as hard-edged shapes one step darker, starting from a pinch point. Plush has a broken, softly tufted outline.'),
+    'Light: even overcast day, no source in the picture. Whites lean to blue.',
+    ...(areas ? [`Colour by area: ${named(p.wall)} 45 %, ${named(p.paper)} 20 %, ${named(p.fill2)} 25 %, ${named(p.fill1)} 10 %.`] : []),
+    'Every object is whole, correctly built and recognisable. No writing.'].join('\n')
+}
+/** said when the model is shown the picked backdrop */
+export const KIT_REF = 'The attached picture is one finished screen of a set of live-stream graphics. Draw another piece of the same set, by the same hand on the same day: the same line colour, the same flat colours, the same shapes for everything that is in both.\n\n'
+
+/** within `most` characters: the full style first, then the short one, then the place told in fewer words */
+function fit(theme: Theme, body: (t: Theme, short: boolean) => string, most?: number) {
+  const full = body(theme, false)
+  if (!most || full.length <= most) return full
+  let room = Infinity, prompt = body(theme, true)
+  const clip = (s: string) => [...s].slice(0, room).join('')
+  while (prompt.length > most && room > 20) { room = Math.max(20, Math.min(room, theme.place.length) - (prompt.length - most) - 8); prompt = body({ ...theme, place: clip(theme.place), waitView: clip(theme.waitView) }, true) }
+  return prompt.slice(0, most)
+}
+
+/** the backdrop the set is drawn after (no picture to go by): the left third left for viewers' lines, the middle for
+ *  whoever stands there, all the place's things in one corner on the right */
+export const setPrompt = (theme: Theme, most?: number) => fit(theme, ({ place, palette }, short) => `A backdrop for a live stream, 16:9: ${place}. Seen straight on at eye level.
+The left third, from top to bottom, is plain bare wall with nothing on it: something is put over it later.
+The middle holds only bare wall, skirting board and floor.
+The things this place is known by are all in the right third, one lived-in corner: close together, some overlapping others, some cut by the right edge.
+
+${kitStyle(palette, true, short)}`, most)
+
+/** the quiet picture for the start, the break and the end: the same place close up, the middle across left plain for
+ *  a title. like: it is shown the backdrop */
+export const waitPrompt = (theme: Theme, like: boolean, most?: number) => fit(theme, ({ place, waitView, palette }, short) => `${like ? KIT_REF : ''}A quiet picture of the same set, 16:9: ${waitView}. Close and wide, seen straight on, filling the picture.${like ? '' : ` It is in this place: ${place}.`}
+Across the middle, from the left edge to the right edge, it stays plain and empty: a title is set there later.
+Small things only along the bottom and at the far left and far right.
+
+${kitStyle(palette, true, short)}`, most)
+
+/** the stickers, all on one sheet so they come out as one set; cut apart after (kitPictures.ts) */
+export const stickerPrompt = (theme: Theme, like: boolean, most?: number) => fit(theme, ({ place, stickers, palette }, short) => `${like ? KIT_REF : `Small things from this place: ${place}.\n`}A sheet with ${COUNT[stickers.length]} small separate things, ${stickers.length > 3 ? `two rows of ${COUNT[Math.ceil(stickers.length / 2)]}` : 'in one row'}, wide empty space between them so that no two come near each other:
+${stickers.map((s, i) => `${i + 1} ${s}`).join('; ')}.
+Each thing is isolated on a transparent background: nothing behind it or under it, no cast shadow, no white rim.
+
+${kitStyle(palette, false, short)}`, most)

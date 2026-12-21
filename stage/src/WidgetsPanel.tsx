@@ -1,11 +1,13 @@
-// 直播素材 (the tool on the left): a look for the whole set, picked or made from a few words, and the set put on the stage
-// in one go or one by one. What is already there is restyled, not added twice.
+// 直播素材 (the tool on the left): a whole set of scenes made from one line (KitMaker.tsx); a look for the overlays, picked
+// or made from a few words, and the set put on the stage in one go or one by one. What is already there is restyled, not
+// added twice.
 import { useEffect, useRef, useState } from 'react'
 import { Sparkles, X } from 'lucide-react'
 import { brainReady, useBrainConfig } from './brain'
 import { features } from './core/platform'
 import { tr } from './i18n'
 import { openOutput, outputOpen } from './link'
+import { KitMaker } from './KitMaker'
 import { PictureMaker } from './PictureMaker'
 import { newWidget, store, useScene } from './scene'
 import { ui } from './shell/ui'
@@ -45,7 +47,9 @@ export function WidgetsPanel({ left, onClose, onSettings }: { left: number; onCl
   const looks = [...(mine ? [{ id: 'mine', label: '生成的', made: mine }] : []), ...LOOKS.map((l) => ({ id: l.id, label: l.label, made: { look: l.look } as Made }))]
   return <div className="card popover add widgets-panel" style={{ left }} onPointerDown={(e) => e.stopPropagation()}>
     <header><span className="title">{tr('直播素材')}</span><button className="icon" data-close="true" aria-label={tr('关闭')} onClick={onClose}><X size={16} /></button></header>
-    <p className="label first">{tr('样式')}</p>
+    <p className="label first">{tr('一句话生成整套')}</p>
+    <KitMaker brain={brain} onSettings={onSettings} />
+    <p className="label">{tr('样式')}</p>
     <div className="looks">{looks.map(({ id, label, made }) => <button key={id} className={`look${same(made.look, picked.look) ? ' on' : ''}`} aria-pressed={same(made.look, picked.look)} onClick={() => wear(made)}>
       <i style={swatch(made.look)}><b style={{ color: made.look.accent }}>Aa</b></i><span>{tr(label)}</span></button>)}</div>
     <div className="row"><input value={style} maxLength={300} placeholder={tr('描述你想要的风格，比如：深海、安静、发光的水母')} aria-label={tr('描述你想要的风格，比如：深海、安静、发光的水母')} onChange={(e) => setStyle(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing && ready) void make() }} />
