@@ -12,7 +12,7 @@ export const isOutput = query.has('output')
 export const isClear = query.has('clear')
 
 export type Msg =
-  | { t: 'hello' } | { t: 'alive' } | { t: 'bye' }                              // output -> editor
+  | { t: 'hello'; clear: boolean } | { t: 'alive'; clear: boolean } | { t: 'bye' }  // output -> editor; clear: it is see-through
   | { t: 'scene'; scene: unknown } | { t: 'conv'; conv: unknown } | { t: 'close' }  // editor -> output
   | { t: 'pose'; id: string; pose: PlaybackPose }
   | { t: 'assets'; key: string; files: [string, Blob][] }
@@ -31,10 +31,10 @@ export const onMsg = (f: (m: Msg) => void) => { handlers.add(f); return () => { 
 let seen = 0
 /** when an output window was last asked for (0: none waiting to say hello) */
 let asked = 0
-/** whether the window last asked for is see-through */
+/** whether the window is see-through: as asked for, then as it says itself (an editor that reloads finds it open) */
 let clearOne = false
 if (!isOutput) onMsg((m) => {
-  if (m.t === 'hello' || m.t === 'alive') seen = performance.now()
+  if (m.t === 'hello' || m.t === 'alive') { seen = performance.now(); if (typeof m.clear === 'boolean') clearOne = m.clear }
   else if (m.t === 'bye') seen = asked = 0
 })
 export const outputOpen = () => !isOutput && seen > 0 && performance.now() - seen < 5000

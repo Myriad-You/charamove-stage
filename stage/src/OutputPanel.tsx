@@ -10,7 +10,7 @@ import { useObs } from './obs'
 import { ui } from './shell/ui'
 
 export function OutputPanel({ open, onClose, onDesktop }: { open: boolean; onClose: () => void; onDesktop?: () => void }) {
-  const { scene, scenes } = useScene(), { obs } = useObs(), automatic = obs?.status === 'on', clear = outputClear({ scenes })
+  const { scene, scenes } = useScene(), { obs } = useObs(), automatic = obs?.status === 'on', followed = automatic && !!obs?.own, clear = outputClear({ scenes })
   const [connected, setConnected] = useState(false)
   // switching between an opaque scene and a transparent one keeps the window, and so OBS's capture of it; so does the
   // last transparent scene going, for a see-through window shows the opaque ones as they are
@@ -20,18 +20,20 @@ export function OutputPanel({ open, onClose, onDesktop }: { open: boolean; onClo
     const more = outputNeedsClear(clear)
     if ((shape !== last.current || more) && outputOpen()) {
       reopenOutput(scene.width, scene.height, clear)
-      // the capture follows by itself only while the app is linked to OBS; one added by hand may stay on the window that went
-      if (more && !automatic) ui.say(tr("有了透明的镜头，输出窗口重新打开了；OBS 里变黑的话，在窗口采集里重新选一次"))
+      // the capture the app made in OBS follows by itself while it is linked; one added by hand may stay on the window
+      // that went. Said after what the set just put in says of itself (kitMake.ts), which one note at a time would hide
+      if (more && !followed) setTimeout(() => ui.say(tr("有了透明的镜头，输出窗口重新打开了；OBS 里变黑的话，在窗口采集里重新选一次"), 8000), 3300)
     }
     last.current = shape
-  }, [shape, scene.width, scene.height, clear, automatic])
+    // connected: one asked for before the project had a transparent scene is looked at again once it is there
+  }, [shape, scene.width, scene.height, clear, connected])  // eslint-disable-line react-hooks/exhaustive-deps
   if (!open) return null
   const steps = <ol className="output-steps">
     <li>{tr("打开输出窗口。")}</li>
     <li>{tr("在 OBS 添加「窗口采集」，选择「{0} · 输出」。", PRODUCT.name)}</li>
     {scene.background === '#00b140' && <li>{tr("给它加「色度键」滤镜，去掉绿色。")}</li>}
     {/* what is see-through shows what OBS has under the capture: a game, in the set's game scene */}
-    {clear && scene.background === 'transparent' && <li>{tr("要垫游戏画面：在 OBS 里把游戏的采集放在「{0} · 输出」的下面。", PRODUCT.name)}</li>}
+    {clear && scene.background === 'transparent' && <li>{tr("要垫游戏画面：在 OBS 里把游戏的采集放在「{0} · 输出」的下面，再缩放到透明的地方。", PRODUCT.name)}</li>}
   </ol>
   return <div className="card popover output-settings" onPointerDown={(e) => e.stopPropagation()}>
     <header><span className="title">{tr("输出到 OBS")}</span><button className="icon" data-close="true" aria-label={tr("关闭")} onClick={onClose}><X size={16} /></button></header>

@@ -47,23 +47,27 @@ export function sittingItems(pics: readonly Pic[], W: number, H: number, { names
   })
 }
 
-/** the cast made small, side by side in the right column, going a little below the stage's bottom edge (the game desk
- *  hides where they are cut off, sleeves too, and their heads stay clear of the chat above); what they wear follows each by itself (attachments.ts), their own subtitles are moved with them, one of everyone with the first of them */
+/** the cast made small in the right column, several of them close together, each a little behind the next, and smaller
+ *  still where the desk would be too narrow for them. The game desk hides the lowest part of each, where a half-length one and its sleeves
+ *  are cut off; the heads stay clear of the chat above. What they wear follows each by itself (attachments.ts), their own
+ *  subtitles are moved with them, one of everyone with the first of them, wide enough to be read, inside the column */
 function inColumn(items: Item[], subtitles: SubtitleItem[], W: number, H: number) {
-  const high = H * .5, low = H * 1.06, mid = W * .885, room = W * .22, shown = items.filter((i): i is CharacterItem => i.kind === 'character' && !i.hidden)
-  const wide = shown.reduce((n, c) => n + c.w * high / c.h, 0), fit = Math.min(1, room / (wide || 1))
+  const high = H * .5, mid = W * GAME_DESK.mid, room = W * .19, over = .35, behind = .27
+  const shown = items.filter((i): i is CharacterItem => i.kind === 'character' && !i.hidden), wides = shown.map((c) => c.w * high / c.h)
+  const wide = wides.reduce((n, w, i) => n + w * (i < wides.length - 1 ? 1 - over : 1), 0), fit = Math.min(1, room / (wide || 1))
   const to = new Map<string, { k: number; x: number; y: number }>()
+  const top = (h: number) => H * GAME_DESK.top - h * (1 - behind)
   let x = mid - wide * fit / 2
-  for (const c of shown) { const k = high * fit / c.h; to.set(c.id, { k, x, y: low - c.h * k }); x += c.w * k }
+  for (const c of shown) { const k = high * fit / c.h; to.set(c.id, { k, x, y: top(c.h * k) }); x += c.w * k * (1 - over) }
   // one off stays off, where it would be if it were the only one
-  for (const c of items) if (c.kind === 'character' && !to.has(c.id)) { const k = high / c.h; to.set(c.id, { k, x: mid - c.w * k / 2, y: low - c.h * k }) }
-  const place = <T extends Item>(i: T, k: number, x: number, y: number): T => ({ ...i, x: Math.round(x), y: Math.round(y), w: Math.round(i.w * k), h: Math.round(i.h * k) })
-  const cast = items.map((i) => { const m = i.kind === 'character' && to.get(i.id); return m ? place(i, m.k, m.x, m.y) : i })
+  for (const c of items) if (c.kind === 'character' && !to.has(c.id)) { const k = high / c.h; to.set(c.id, { k, x: mid - c.w * k / 2, y: top(high) }) }
+  const cast = items.map((i) => { const m = i.kind === 'character' && to.get(i.id); return m ? { ...i, x: Math.round(m.x), y: Math.round(m.y), w: Math.round(i.w * m.k), h: Math.round(i.h * m.k) } : i })
   const said = subtitles.map((s) => {
     const c = items.find((i) => i.kind === 'character' && i.id === s.of) ?? shown[0], m = c && to.get(c.id)
     if (!c || !m) return s
-    const w = s.w * m.k, h = s.h * m.k
-    return { ...place(s, m.k, Math.min(W - w, Math.max(0, m.x + (s.x - c.x) * m.k)), Math.min(H - h, Math.max(0, m.y + (s.y - c.y) * m.k))), size: Math.max(14, Math.round(s.size * Math.max(m.k, .75))) }
+    const size = Math.max(14, Math.round(s.size * Math.max(m.k, .75))), w = Math.round(Math.min(W * .22, Math.max(W * .16, s.w * m.k))), h = Math.round(Math.max(size * 3, s.h * m.k))
+    const x = m.x + (s.x + s.w / 2 - c.x) * m.k - w / 2, y = m.y + (s.y + s.h - c.y) * m.k - h
+    return { ...s, size, w, h, x: Math.round(Math.min(W * .995 - w, Math.max(W * .77, x))), y: Math.round(Math.min(H - h, Math.max(0, y))) }
   })
   return { cast, said }
 }
@@ -103,15 +107,15 @@ export function assembleKit(project: Project, now: Scene, theme: Theme, pics: Ki
   const chat = scene(names.chat, pics.set, [...seated, image(uid(), pics.desk, names.desk, desk.x, desk.y, desk.w, desk.h), ...stickerItems(pics.stickers, W, H, make),
     widget({ type: 'chat', rows: 8 }, W * .055, H * .2, W * .23, H * .64), widget({ type: 'alert', words: theme.words.thanks }, ax, ay, aw, ah), ...subtitles])
 
-  // the game: the frame at the bottom, the game seen through its hole (OBS has it under the window, or keys the green
+  // the game: the frame at the bottom, locked (the hole and the game under it in OBS go together), the game seen through its hole (OBS has it under the window, or keys the green
   // out); the cast in the right column behind a small desk, the chat above them, the thanks over the top of the game,
   // the day's line on the bar under it, two stickers standing on it over the frame's lower edge
   const box = gameBox(W, H), bar = gameBar(W, H), table = deskBox(W, H, GAME_DESK), inner = scallopInner(bar.x, bar.y, bar.w, bar.h, frameScale(size, bar.w, bar.h))
-  const letters = Math.round(Math.min(H * .034, inner.h * .62))
+  const letters = Math.round(Math.min(H * .034, inner.h * .62, inner.w / (wide(theme.words.game) + 2)))
   const { cast: beside, said } = inColumn(dressed(), from.items.flatMap((i) => i.kind === 'subtitle' ? [{ ...i, id: uid() }] : []), W, H)
-  const game: Scene = { ...from, id: uid(), name: names.game, background: make.game, backgroundAsset: undefined, items: [image(uid(), pics.game, names.frame, 0, 0, W, H), ...beside,
+  const game: Scene = { ...from, id: uid(), name: names.game, background: make.game, backgroundAsset: undefined, items: [{ ...image(uid(), pics.game, names.frame, 0, 0, W, H), locked: true }, ...beside,
     image(uid(), pics.gameDesk, names.desk, table.x, table.y, table.w, table.h), ...sittingItems(pics.stickers, W, H, make),
-    widget({ type: 'chat', rows: 6 }, W * .775, H * .09, W * .2, H * .46), widget({ type: 'alert', words: theme.words.thanks }, box.x + (box.w - W * .3) / 2, H * .1, W * .3, H * .13),
+    widget({ type: 'chat', rows: 6 }, W * .775, H * .09, W * .2, H * .46), widget({ type: 'alert', words: theme.words.thanks }, box.x + (box.w - W * .3) / 2, box.y + H * .028, W * .3, H * .13),
     { id: uid(), kind: 'text', text: theme.words.game, size: letters, font: 'round', color: ink, bg: 'transparent', align: 'left', x: Math.round(inner.x + letters * .8), y: Math.round(inner.y), w: Math.round(inner.w - letters * 1.6), h: Math.round(inner.h) },
     ...said] }
 

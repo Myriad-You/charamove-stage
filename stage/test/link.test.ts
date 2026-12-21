@@ -83,3 +83,11 @@ test('a see-through window stays when the last transparent scene goes; an opaque
   assert.deepEqual([outputNeedsClear(true), outputNeedsClear(false)], [true, false])
   closeOutput()
 })
+
+test('an editor that reloads takes the window\'s own word for whether it is see-through: it isn\'t opened again for nothing', async () => {
+  // what was asked for last is an opaque one; the one that says it is there is see-through
+  openOutput(1280, 720, false); await say({ t: 'alive', clear: true })
+  assert.deepEqual([outputOpen(), outputNeedsClear(true)], [true, false])
+  await say({ t: 'alive', clear: false }); assert.equal(outputNeedsClear(true), true)
+  closeOutput()
+})

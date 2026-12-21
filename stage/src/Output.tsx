@@ -22,8 +22,8 @@ export default function Output() {
     if (isClear) document.documentElement.classList.add('clear')
     const bye = () => post({ t: 'bye' })
     window.addEventListener('pagehide', bye)
-    post({ t: 'hello' })
-    const alive = setInterval(() => post({ t: 'alive' }), 2000)
+    post({ t: 'hello', clear: isClear })
+    const alive = setInterval(() => post({ t: 'alive', clear: isClear }), 2000)
     const off = onMsg((m) => {
       if (m.t === 'assets') localModels.set(m.key, new Map(m.files))
       else if (m.t === 'scene') {

@@ -5,7 +5,7 @@ import { test } from 'node:test'
 import { kitLook, PASTEL, pastelTheme, PEOPLE, readTheme, themePrompt, type Theme } from '../src/kitTheme'
 import { setPrompt, stickerPrompt, waitPrompt } from '../src/kitPrompt'
 import { contrast, LOOKS } from '../src/widgets'
-import type { CharacterItem, Project, Scene } from '../src/scene'
+import type { CharacterItem, SubtitleItem, Project, Scene } from '../src/scene'
 
 const kept = new Map<string, string>()
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => kept.set(key, value) } })
@@ -127,10 +127,11 @@ test('the set put together: five scenes, the ones there untouched', () => {
 })
 
 test('the game scene: a 16:9 hole the game shows through, the cast small in the right column behind a desk, the day\'s line on the bar', () => {
-  for (const [W, H] of [[1920, 1080], [1280, 720], [1440, 1080]]) {
+  for (const [W, H] of [[1920, 1080], [1280, 720], [1440, 1080], [1080, 1080]]) {
     const box = gameBox(W, H), bar = gameBar(W, H)
     assert.ok(box.x > 0 && box.y > 0 && box.x + box.w < W * .77 && box.y + box.h < bar.y && bar.y + bar.h < H, `${W}×${H} inside`)
-    if (W / H === 16 / 9) assert.ok(Math.abs(box.w / box.h - 16 / 9) < .01, `${box.w}×${box.h}`)
+    assert.ok(Math.abs(box.w / box.h - 16 / 9) < .01, `${box.w}×${box.h}`)
+    assert.ok(Math.abs(box.y - (H - bar.y - bar.h) - H * .027) <= 2 && bar.y - box.y - box.h < H * .08, 'the frame and its bar together in the middle of the height')
   }
   const project: Project = { active: 's1', scenes: [scene] }, before = JSON.stringify(project), W = 1920, H = 1080
   const [chat, game] = assembleKit(project, scene, base, pics, make), box = gameBox(W, H), bar = gameBar(W, H)
@@ -138,7 +139,7 @@ test('the game scene: a 16:9 hole the game shows through, the cast small in the 
   assert.equal(game.background, 'transparent'); assert.equal(assembleKit(project, scene, base, pics, { ...make, game: '#00b140' })[1].background, '#00b140', 'green on a web page')
   assert.deepEqual(game.items.map((i) => i.kind === 'widget' ? i.type : i.kind), ['image', 'character', 'image', 'image', 'image', 'chat', 'alert', 'text', 'subtitle'])
   const [frame, c, desk, ...rest] = game.items
-  assert.ok(frame.kind === 'image' && frame.asset === 'game' && frame.name === '游戏框' && frame.x === 0 && frame.y === 0 && frame.w === W && frame.h === H, 'the frame under everything, the stage\'s size')
+  assert.ok(frame.kind === 'image' && frame.asset === 'game' && frame.name === '游戏框' && frame.x === 0 && frame.y === 0 && frame.w === W && frame.h === H && frame.locked, 'the frame under everything, the stage\'s size, not to be dragged by its empty wall')
   assert.ok(c.kind === 'character' && Math.abs(c.h - H * .5) <= 1 && Math.abs(c.y + c.h - H * 1.06) <= 1 && Math.abs(c.x + c.w / 2 - W * .885) <= 1 && c.x >= W * .77 && c.x + c.w <= W, 'half the height, a little below the bottom edge, in the right column')
   assert.deepEqual(chat.items[0], { ...scene.items[0], y: 305 }, 'the chat\'s cast as it was')
   const small = deskBox(W, H, GAME_DESK)
@@ -150,14 +151,25 @@ test('the game scene: a 16:9 hole the game shows through, the cast small in the 
   assert.ok(alert.kind === 'widget' && Math.abs(alert.x + alert.w / 2 - (box.x + box.w / 2)) <= 1 && alert.y > box.y, 'the thanks over the top of the game')
   assert.ok(text.kind === 'text' && text.text === WORDS.game && text.align === 'left' && text.font === 'round' && text.color === PASTEL.ink && text.bg === 'transparent', 'the day\'s line, typed over like any text')
   assert.ok(text.x > bar.x && text.x + text.w < bar.x + bar.w && text.y > bar.y && text.y + text.h < bar.y + bar.h && text.size >= 20, 'inside the bar')
-  assert.ok(sub.kind === 'subtitle' && sub.of === 'c1' && sub.id !== 'b1' && sub.x >= 0 && sub.x + sub.w <= W && sub.y < c.y + c.h / 2 && Math.abs(sub.x + sub.w / 2 - (c.x + c.w / 2) - (900 - 960) * c.h / 840) < 2 && sub.size < 34 && sub.size >= 14, 'its bubble with it, as much smaller')
+  assert.ok(sub.kind === 'subtitle' && sub.of === 'c1' && sub.id !== 'b1' && sub.x >= 0 && sub.x + sub.w <= W && sub.y < c.y + c.h / 2 && sub.x >= W * .769 && sub.w >= W * .16 && sub.size < 34 && sub.size >= 14, 'its bubble with it, in the column')
   // one wide and low stands on the bar all the same; what everyone says goes with the first of them
   const low = assembleKit(project, { ...scene, items: scene.items.map((i) => i.kind === 'subtitle' ? { ...i, of: 'all' } : i) }, base, { ...pics, stickers: [pic('wide', 300, 60), pic('b')] }, make)[1]
   const wide = low.items[3], all = low.items.at(-1)!; assert.ok(wide.kind === 'image' && Math.abs(wide.y + wide.h - (bar.y + bar.h * .15)) <= 1, 'on the bar\'s upper edge')
   assert.ok(all.kind === 'subtitle' && all.of === 'all' && all.x === sub.x && all.y === sub.y && all.w === sub.w, 'moved as the first one\'s own')
-  // two of them: side by side in the column, apart
-  const pair = assembleKit(project, { ...scene, items: [...scene.items, character('c2', 1300)] }, base, pics, make)[1].items.filter((i) => i.kind === 'character')
-  assert.equal(pair.length, 2); assert.ok(pair.every((p) => p.x >= W * .77 && p.x + p.w <= W && Math.abs(p.y + p.h - H * 1.06) <= 1)); assert.ok(pair[0].x + pair[0].w <= pair[1].x, 'not over each other')
+  // several of them, on wide stages and squarer ones: close together in the column, each head and most of each well
+  // above the desk, and a bubble wide enough to read
+  for (const [W, H] of [[1920, 1080], [1440, 1080], [1080, 1080]]) for (const n of [1, 2, 3]) {
+    const many = { ...scene, width: W, height: H, items: [...Array(n)].flatMap((_, i) => [character(`c${i}`, 300 * i), { ...scene.items[1], id: `b${i}`, of: `c${i}`, x: 300 * i - 20 } as SubtitleItem]) }
+    const g = assembleKit(project, many, base, pics, make)[1], cast = g.items.filter((i) => i.kind === 'character'), top = deskBox(W, H, GAME_DESK).y, at = `${W}×${H}, ${n}`
+    assert.equal(cast.length, n)
+    for (const p of cast) assert.ok(p.x >= W * .765 && p.x + p.w <= W && Math.abs((top - p.y) / p.h - .73) < .02, at)
+    if (W === 1920) assert.ok(cast.every((p) => p.h >= H * .2), `${at}: ${cast[0].h}`)
+    for (let i = 1; i < n; i++) assert.ok(cast[i].x > cast[i - 1].x + cast[i - 1].w * .6, `${at}: faces apart`)
+    for (const s of g.items) if (s.kind === 'subtitle') assert.ok(s.x >= W * .765 && s.x + s.w <= W && s.w >= W * .155 && s.y >= 0 && s.y + s.h <= H, `${at}: bubble`)
+  }
+  // a day's line longer than asked for stays on one line of the bar
+  const long = assembleKit(project, scene, { ...base, words: { ...WORDS, game: '今'.repeat(32) } }, pics, make)[1].items.find((i) => i.kind === 'text')
+  assert.ok(long?.kind === 'text' && long.size * 32 <= long.w)
 })
 
 test('a text keeps its round letters and its edge; one from before has neither, and what is no colour is left out', async () => {
