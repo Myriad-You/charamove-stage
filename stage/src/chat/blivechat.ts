@@ -30,7 +30,7 @@ function open(_room: string, sink: ChatSink) {
 }
 
 export const blivechat: ChatSource = {
-  name: 'blivechat', aside: true,
+  name: 'blivechat', aside: 'bilibili',
   missing: () => bridge() ? null : 'blivechat 只有桌面版能用',
   giving: GIVING,
   address: (room) => `live.bilibili.com/${room}`,

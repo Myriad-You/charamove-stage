@@ -10,7 +10,8 @@ import type { BlivechatEvent } from '../../protocol/src/blivechat'
 
 const kept = new Map<string, string>()
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => kept.set(key, value) } })
-const { chooseSource, connect, disconnect, chatState, blockUser, onChat, onAudienceMessage, onAudienceEvent } = await import('../src/danmaku')
+const { givingOf, roomsOn, roomsRead } = await import('../src/chat/words')
+const { chooseSource, connect, disconnect, inPlaceOf, chatState, blockUser, onChat, onAudienceMessage, onAudienceEvent } = await import('../src/danmaku')
 
 test('each source keeps its room under a listed preference and has its words in every language', () => {
   assert.ok(SOURCE_IDS.length > 0)
@@ -34,11 +35,11 @@ test('a source of another platform needs nothing of danmaku.ts: cleaning, repeat
   const offs = [onChat((c) => ai.push(`${c.from} ${c.user}: ${c.text}`)), onAudienceMessage((c) => all.push(c.text)), onAudienceEvent((e) => given.push(e))]
   try {
     connect(id, 'not a room')
-    assert.deepEqual([chatState().status, chatState().error, opened.length], ['error', 'no such room', 0])
+    assert.deepEqual([chatState().status, chatState().rooms[id].error, opened.length], ['error', 'no such room', 0])
 
     connect(id, '42')
     const { room, sink } = opened[0]
-    assert.deepEqual([room, chatState().status, chatState().source, chatState().channel, kept.get('elsewhere-room')], ['42', 'connecting', id, '42', '42'])
+    assert.deepEqual([room, chatState().status, chatState().source, chatState().rooms[id].channel, kept.get('elsewhere-room')], ['42', 'connecting', id, '42', '42'])
     sink.on(); assert.equal(chatState().status, 'on')
 
     sink.said('Ana', ' hello\n there ', 'm1'); sink.said('Ana', 'hello there', 'm1')  // the same message again
@@ -49,28 +50,59 @@ test('a source of another platform needs nothing of danmaku.ts: cleaning, repeat
     assert.deepEqual(all, ['hello there', '!command'])
     assert.deepEqual(given.map((g) => g.kind === 'gift' && g.count), [5])
 
-    sink.retrying('back soon'); assert.deepEqual([chatState().status, chatState().error], ['connecting', 'back soon'])
-    sink.on(); assert.deepEqual([chatState().status, chatState().error], ['on', ''])
+    sink.retrying('back soon'); assert.deepEqual([chatState().status, chatState().rooms[id].error], ['connecting', 'back soon'])
+    sink.on(); assert.deepEqual([chatState().status, chatState().rooms[id].error], ['on', ''])
 
     // no such room: left, said, and not tried again
-    sink.failed('no such room here'); assert.deepEqual([chatState().status, chatState().error, opened[0].closed], ['error', 'no such room here', true])
+    sink.failed('no such room here'); assert.deepEqual([chatState().status, chatState().rooms[id].error, opened[0].closed], ['error', 'no such room here', true])
 
     connect(id, '43')
     assert.deepEqual(opened.map((o) => o.closed), [true, false], 'the room read before is left first')
     disconnect()
     assert.deepEqual([opened[1].closed, chatState().status], [true, 'off'])
   } finally {
-    offs.forEach((off) => off()); blockUser('Bob'); delete sources[id]; disconnect()
+    offs.forEach((off) => off()); blockUser('Bob'); disconnect(); delete sources[id]
   }
 })
 
-test('the platform chosen is remembered with its room, and can\'t be changed while a room is read', () => {
-  kept.set('livliv-stage:bilibili', '6')
-  chooseSource('bilibili'); assert.deepEqual([chatState().source, chatState().channel, kept.get('livliv-stage:chat-source')], ['bilibili', '6', 'bilibili'])
+test('the platform chosen is remembered with its room, as an older build kept them, and can be changed while another is read', () => {
   const sources = SOURCES as Record<string, ChatSource>, real = sources.bilibili
-  sources.bilibili = { ...real, open: () => () => {} }
-  try { connect('bilibili', '6'); chooseSource('twitch'); assert.equal(chatState().source, 'bilibili') } finally { sources.bilibili = real; disconnect() }
-  chooseSource('twitch'); assert.equal(chatState().source, 'twitch')
+  sources.bilibili = { ...real, open: (_room, sink) => { sink.on(); return () => {} } }
+  try {
+    connect('bilibili', '6'); assert.deepEqual([chatState().source, chatState().rooms.bilibili.channel, kept.get('livliv-stage:chat-source'), kept.get('livliv-stage:bilibili')], ['bilibili', '6', 'bilibili', '6'])
+    chooseSource('twitch'); assert.deepEqual([chatState().source, chatState().rooms.bilibili.status, kept.get('livliv-stage:chat-source')], ['twitch', 'on', 'twitch'])
+  } finally { sources.bilibili = real; disconnect() }
+})
+
+test('several platforms at once: each comes, goes and fails by itself, and one never eats another\'s messages', () => {
+  const sources = SOURCES as Record<string, ChatSource>, real = { ...sources }, sinks: Record<string, ChatSink> = {}, closed: string[] = []
+  for (const id of SOURCE_IDS) sources[id] = { ...real[id], room: (typed) => typed, open: (_room, sink) => { sinks[id] = sink; return () => closed.push(id) } }
+  const ai: string[] = [], said: string[] = [], given: string[] = [], ids = new Set<string>()
+  const offs = [onChat((c) => ai.push(`${c.from} ${c.text}`)), onAudienceMessage((c) => { said.push(`${c.from} ${c.text}`); ids.add(c.id) }), onAudienceEvent((e) => { given.push(e.from); ids.add(e.id) })]
+  try {
+    connect('twitch', 'ronni'); connect('bilibili', '6')
+    sinks.twitch.on(); assert.deepEqual([chatState().status, chatState().rooms.bilibili.status], ['on', 'connecting'])
+    sinks.bilibili.on(); assert.deepEqual(roomsOn(chatState().rooms), ['twitch', 'bilibili']); assert.equal(roomsRead(chatState().rooms), 'Twitch + Bilibili')
+    assert.deepEqual(givingOf(chatState().rooms, 'twitch'), [real.twitch.giving, real.bilibili.giving])
+    // the same number, name and words on both: two viewers
+    for (const id of ['twitch', 'bilibili']) { sinks[id].said('Ana', 'hello', '1'); sinks[id].said('Ana', 'hello', '1'); sinks[id].given('Ana', { kind: 'sub' }, '1'); sinks[id].given('Ana', { kind: 'sub' }, '1') }
+    assert.deepEqual([said, ai, given, ids.size], [['twitch hello', 'bilibili hello'], ['twitch hello', 'bilibili hello'], ['twitch', 'bilibili'], 2])
+    blockUser('Ana'); sinks.twitch.said('ana', 'again', '2'); sinks.bilibili.given('ANA', { kind: 'sub' }, '2'); blockUser('Ana'); assert.deepEqual([said.length, given.length], [2, 2], 'blocked everywhere')
+
+    // one lost: said of it alone; one left: the other's are still remembered
+    sinks.twitch.retrying('soon'); assert.deepEqual([chatState().status, chatState().rooms.twitch.error, chatState().rooms.bilibili.error], ['on', 'soon', ''])
+    sinks.twitch.failed('gone'); assert.deepEqual([chatState().status, chatState().rooms.twitch.status, closed], ['on', 'error', ['twitch']])
+    disconnect('twitch'); assert.deepEqual([chatState().rooms.twitch.status, chatState().rooms.bilibili.status], ['off', 'on']); assert.equal(roomsRead(chatState().rooms), 'Bilibili 6')
+    sinks.bilibili.said('Ana', 'hello', '1'); assert.equal(said.length, 2)
+
+    // another way into the same platform takes its place: the room would count twice
+    assert.equal(inPlaceOf('blivechat', chatState().rooms), 'bilibili')
+    connect('blivechat', ''); assert.deepEqual([chatState().rooms.bilibili.status, chatState().rooms.blivechat.status, closed], ['off', 'connecting', ['twitch', 'bilibili']])
+    connect('twitch', 'ronni'); assert.equal(chatState().rooms.blivechat.status, 'connecting')
+    sinks.blivechat.on('6'); sinks.twitch.on(); assert.equal(givingOf(chatState().rooms, 'twitch').length, 2)
+    disconnect(); assert.deepEqual([chatState().status, roomsOn(chatState().rooms)], ['off', []])
+    assert.deepEqual(givingOf(chatState().rooms, 'twitch'), [real.twitch.giving], 'none read: the one being set up')
+  } finally { offs.forEach((off) => off()); disconnect(); Object.assign(sources, real); chooseSource('twitch') }
 })
 
 test('Bilibili is read through the desktop app: its events in the editor\'s words, and its own room only', async () => {
@@ -89,7 +121,7 @@ test('Bilibili is read through the desktop app: its events in the editor\'s word
     tell(id, { type: 'said', user: 'Ana', text: '你好', id: 'b1' }); tell(id, { type: 'said', user: 'Ana', text: '你好', id: 'b1' })
     tell(id, { type: 'paid', user: 'Ana', batteries: 300, id: 'b2' }); tell(id, { type: 'guard', user: 'Ana' })
     assert.deepEqual(said, ['你好']); assert.deepEqual(given.map((g) => g.kind === 'cheer' ? g.bits : g.kind), [300, 'sub'])
-    tell(id, { type: 'retrying', why: 'limited' }); assert.deepEqual([chatState().status, chatState().error], ['connecting', 'B站暂时限制了访问，正在重试'])
+    tell(id, { type: 'retrying', why: 'limited' }); assert.deepEqual([chatState().status, chatState().rooms.bilibili.error], ['connecting', 'B站暂时限制了访问，正在重试'])
     tell(id, { type: 'no-room' }); assert.equal(chatState().status, 'error'); assert.deepEqual(closed, [id])
     tell(id, { type: 'on' }); assert.equal(chatState().status, 'error', 'nothing after it is closed')
     answer = false; connect('bilibili', '6'); await new Promise((resolve) => setImmediate(resolve)); assert.equal(chatState().status, 'error')
@@ -97,7 +129,7 @@ test('Bilibili is read through the desktop app: its events in the editor\'s word
 })
 
 test('blivechat: no room to type; the one it has open is shown, and what is missing on its side is said', () => {
-  connect('blivechat', ''); assert.deepEqual([chatState().status, chatState().error], ['error', 'blivechat 只有桌面版能用'], 'in a browser')
+  connect('blivechat', ''); assert.deepEqual([chatState().status, chatState().rooms.blivechat.error], ['error', 'blivechat 只有桌面版能用'], 'in a browser')
   type Tell = (id: string, event: BlivechatEvent) => void
   const opened: string[] = [], closed: string[] = []
   let tell: Tell = () => {}
@@ -106,9 +138,9 @@ test('blivechat: no room to type; the one it has open is shown, and what is miss
   const said: string[] = [], given: GivenBody[] = [], offs = [onAudienceMessage((c) => said.push(c.text)), onAudienceEvent((e) => given.push(e))]
   try {
     connect('blivechat', ''); const [id] = opened
-    tell(id, { type: 'waiting', why: 'closed' }); assert.deepEqual([chatState().status, chatState().error], ['connecting', '等待 blivechat 启动…'])
+    tell(id, { type: 'waiting', why: 'closed' }); assert.deepEqual([chatState().status, chatState().rooms.blivechat.error], ['connecting', '等待 blivechat 启动…'])
     tell('another', { type: 'on', room: '1' }); assert.equal(chatState().status, 'connecting')
-    tell(id, { type: 'on', room: '6' }); assert.deepEqual([chatState().status, chatState().channel, chatState().error], ['on', '6', ''])
+    tell(id, { type: 'on', room: '6' }); assert.deepEqual([chatState().status, chatState().rooms.blivechat.channel, chatState().rooms.blivechat.error], ['on', '6', ''])
     tell(id, { type: 'said', user: 'Ana', text: '你好', id: 'c1' }); tell(id, { type: 'paid', user: 'Ana', batteries: 300, id: 'c2' }); tell(id, { type: 'guard', user: 'Ana' })
     assert.deepEqual(said, ['你好']); assert.deepEqual(given.map((g) => g.kind === 'cheer' ? g.bits : g.kind), [300, 'sub'])
     disconnect(); assert.deepEqual(closed, [id])

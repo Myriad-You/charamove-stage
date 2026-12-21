@@ -16,10 +16,13 @@ import { talk, useConversation } from './conversation'
 import { DRIVERS, KIND_LABEL, LINES, store, useScene, type CharacterItem, type Item, type SubtitleItem, type TextItem } from './scene'
 import { estimate } from './speech'
 import { geometryBounds, imageGeometry, localPoint, moveImage, turn } from './attachments'
+import { copiesPictures, showPicture } from './output/pictures'
 import { propSource, useImageGeometry } from './propGeometry'
 import { CONTROLS, controlOf, controlSettings, type Control } from './workflow'
 import { aiLabelBox, markBox, showsAI } from './paint'
 import { ThrowLayer } from './ThrowLayer'
+import { WidgetView } from './WidgetView'
+import { WIDGET_LABEL } from './widgets'
 
 export type Insets = { top: number; right: number; bottom: number; left: number }
 export type Zoom = 'fit' | number
@@ -65,7 +68,7 @@ export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false }: {
     <div className={`stage-box ${mode}`} ref={box} onPointerDown={deselect} style={{ overflow: zoomed ? 'auto' : 'hidden' }}>
       {zoomed && <div className="scroll-size" style={{ width: left + w + pad + insets.right, height: top + h + pad + foot + insets.bottom }} onPointerDown={deselect} />}
       <div className="stage" style={{ width: scene.width, height: scene.height, transform: `scale(${s})`, left, top, ...bg }} onPointerDown={deselect}>
-        {scene.items.map((it) => (it.kind === 'character' || !it.hidden) && <Placed key={it.id} item={it} edit={edit} drag={drag} onMenu={onMenu} onHover={setHover} />)}
+        {scene.items.map((it) => (it.kind === 'character' || !it.hidden) && <Placed key={it.id} item={it} edit={edit} scale={s} drag={drag} onMenu={onMenu} onHover={setHover} />)}
         <ThrowLayer w={scene.width} h={scene.height} scale={s} />
         {showsAI(scene) && <AiLabel w={scene.width} h={scene.height} />}
         {mark && <Mark w={scene.width} h={scene.height} />}
@@ -198,7 +201,7 @@ function useDrag(s: number, setGuides: (g: Guide[]) => void): Drag {
   }
 }
 
-function Placed({ item, edit, drag, onMenu, onHover }: { item: Item; edit: boolean; drag: Drag; onMenu: (m: MenuAt) => void; onHover: (id: string | null) => void }) {
+function Placed({ item, edit, scale, drag, onMenu, onHover }: { item: Item; edit: boolean; scale: number; drag: Drag; onMenu: (m: MenuAt) => void; onHover: (id: string | null) => void }) {
   const [editing, setEditing] = useState(false), picture = useImageGeometry(item), hidden = picture?.hidden ?? item.hidden
   return (
     <div className={`placed ${item.kind}${edit ? ' editable' : ''}${item.locked ? ' locked' : ''}`} style={{ left: picture?.x ?? item.x, top: picture?.y ?? item.y, width: picture?.w ?? item.w, height: picture?.h ?? item.h, transform: picture ? 'rotate(' + picture.rotation + 'rad) scaleX(' + (picture.flip ? -1 : 1) + ')' : undefined, visibility: hidden ? 'hidden' : undefined, pointerEvents: hidden ? 'none' : undefined }}
@@ -206,10 +209,11 @@ function Placed({ item, edit, drag, onMenu, onHover }: { item: Item; edit: boole
       onContextMenu={(e) => { if (!edit) return; e.preventDefault(); store.select(item.id); onMenu({ id: item.id, x: e.clientX, y: e.clientY }) }}
       onPointerEnter={() => onHover(item.id)} onPointerLeave={() => onHover(null)}
       onDoubleClick={() => { if (edit && item.kind === 'text' && !item.locked) setEditing(true) }}>
-      {item.kind === 'character' && <CharacterView item={item} />}
+      {item.kind === 'character' && (copiesPictures ? <CharacterPicture item={item} /> : <CharacterView item={item} />)}
       {item.kind === 'text' && <TextView item={item} editing={editing} done={() => setEditing(false)} />}
       {item.kind === 'image' && <AssetImage item={item} edit={edit} />}
       {item.kind === 'subtitle' && <SubtitleView item={item} edit={edit} />}
+      {item.kind === 'widget' && <WidgetView item={item} edit={edit} scale={scale} />}
     </div>
   )
 }
@@ -227,7 +231,7 @@ function Selection({ item, s, drag }: { item: Item; s: number; drag: Drag }) {
   const keep = item.kind === 'character' || item.kind === 'image'
   const handles: Handle[] = keep ? ['nw', 'ne', 'se', 'sw'] : ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']
   const small = item.kind === 'image' ? w < 24 || h < 12 : w < 40 || h < 40
-  const label = item.kind === 'character' ? null : item.kind === 'subtitle' ? tr("字幕 · {0}", subtitleOf(item, scene.items)) : tr(KIND_LABEL[item.kind])
+  const label = item.kind === 'character' ? null : item.kind === 'subtitle' ? tr("字幕 · {0}", subtitleOf(item, scene.items)) : tr(item.kind === 'widget' ? WIDGET_LABEL[item.type] : KIND_LABEL[item.kind])
   // the toolbar above, or under the item when there is no room above it
   const above = bounds.y * s > 52, half = item.kind === 'character' ? 160 : 100
   const toolbarX = Math.max(Math.min(half, scene.width * s / 2), Math.min(scene.width * s - half, x + w / 2))
@@ -341,12 +345,22 @@ function paintStill(to: HTMLCanvasElement, still: HTMLCanvasElement) {
   to.getContext('2d')?.drawImage(still, 0, 0)
 }
 
+const Thinking = ({ of }: { of: string }) => useConversation().thinking === of ? <span className="thinking"><i /><i /><i /></span> : null
+const characterClass = (item: CharacterItem) => `character${item.mirror ? ' flip' : ''}${item.shadow ? ' shadow' : ''}`
+const characterStyle = (item: CharacterItem) => ({ imageRendering: item.tuning.pixelated && can(formatOf(item.model)).pixelated ? 'pixelated' as const : undefined })
+
+/** a character in the output window: the one the editor draws (output/pictures.ts) */
+function CharacterPicture({ item }: { item: CharacterItem }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => showPicture(item.id, canvas.current!), [item.id])
+  return <><canvas ref={canvas} style={characterStyle(item)} className={characterClass(item)} /><Thinking of={item.id} /></>
+}
+
 function CharacterView({ item }: { item: CharacterItem }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const actor = useRef<Actor | null>(null)
   const [, redraw] = useState(0)
   const [revision, setRevision] = useState(0), [error, setError] = useState('')
-  const conv = useConversation()
   // one player for the item's life, later changes go through sync below; another kind of model (LivLiv, VRM, PNG)
   // needs a new canvas (its context kind) and a new player
   const format = formatOf(item.model)
@@ -381,11 +395,11 @@ function CharacterView({ item }: { item: CharacterItem }) {
   useEffect(() => { void actor.current?.sync(item) }, [item])
   const a = actor.current ?? actors.get(item.id)
   return <>
-    <canvas key={format + revision + (park ? ' parked' : '')} ref={canvas} style={{ imageRendering: item.tuning.pixelated && can(format).pixelated ? 'pixelated' : undefined }} className={`character${item.mirror ? ' flip' : ''}${item.shadow ? ' shadow' : ''}`} />
+    <canvas key={format + revision + (park ? ' parked' : '')} ref={canvas} style={characterStyle(item)} className={characterClass(item)} />
     {a?.status === 'loading' && <span className="badge">{tr("载入中…")}</span>}
     {(error || a?.status === 'error') && <span className="badge err">{crowded.has(item.id) ? tr("角色太多，这个角色显示不出来") : error || a?.error}<button onClick={() => setRevision((n) => n + 1)}>{tr("重新加载")}</button></span>}
     {a?.status === 'ready' && a.error && <span className="badge err">{tr(a.error ?? '')}</span>}
-    {conv.thinking === item.id && <span className="thinking"><i /><i /><i /></span>}
+    <Thinking of={item.id} />
   </>
 }
 

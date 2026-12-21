@@ -15,7 +15,7 @@ const root = fileURLToPath(new URL('..', import.meta.url)), artifacts = await mk
 const require = createRequire(import.meta.url), { WebSocketServer } = require('ws'), { decode, encode } = require('../dist/bilibiliWire.js')
 const SESSION = 'secret%2C1800000000%2Cabc*11', IMG = 'https://i0.hdslb.com/bfs/wbi/7cd084941338484aae1ad9425b84077c.png', SUB = 'https://i0.hdslb.com/bfs/wbi/4932caff0ff746eab6f01bf08b70ac45.png'
 const errors = [], logs = [], cookies = [], joined = [], rooms = []
-let app, phone = 86101
+let app, twitch, phone = 86101
 const bilibili = createServer((request, response) => {
   const url = new URL(request.url, 'http://x'), cookie = request.headers.cookie ?? '', member = cookie.includes(`SESSDATA=${SESSION}`)
   if (cookie) cookies.push(cookie)
@@ -95,6 +95,25 @@ try {
   send({ cmd: 'GUARD_BUY', data: { username: '小李', gift_name: '舰长' } })
   await panel.getByText('主播晚上好', { exact: true }).waitFor(); await panel.getByText('唱首歌吧', { exact: true }).waitFor()
   await picture(page, '已登录收到弹幕')
+
+  // Twitch beside it (a pretend chat server): both read at once, each left by itself
+  await page.routeWebSocket(/irc-ws\.chat\.twitch\.tv/, (socket) => {
+    twitch = socket
+    socket.onMessage((line) => { if (String(line).startsWith('JOIN')) socket.send(':me!me@me.tmi.twitch.tv JOIN #ronni\r\n') })
+  })
+  await panel.locator('.chat-sources').getByRole('button', { name: 'Twitch', exact: true }).click()
+  await panel.getByLabel('Twitch 频道名', { exact: true }).fill('ronni'); await connect.click()
+  await panel.getByText('已连接 twitch.tv/ronni', { exact: false }).waitFor()
+  await panel.locator('.chat-rooms').getByText('live.bilibili.com/6', { exact: true }).waitFor()
+  await panel.getByText('Cheer（Bits） / 礼物和醒目留言（电池）', { exact: true }).waitFor()
+  twitch.send('@id=1;display-name=Ronni :ronni!ronni@ronni.tmi.twitch.tv PRIVMSG #ronni :hi from twitch\r\n')
+  send({ cmd: 'DANMU_MSG', info: [[], 'B站这边也在', [1, '小明']] })
+  await panel.getByText('hi from twitch', { exact: true }).waitFor(); await panel.getByText('B站这边也在', { exact: true }).waitFor()
+  await panel.locator('.chat-sources').scrollIntoViewIfNeeded(); await page.waitForTimeout(300); await picture(page, '两个平台同时读')
+  await panel.getByRole('button', { name: '断开', exact: true }).click()
+  await panel.locator('.chat-rooms').getByText('live.bilibili.com/6', { exact: true }).waitFor()
+  send({ cmd: 'DANMU_MSG', info: [[], '断开 Twitch 以后', [1, '小明']] }); await panel.getByText('断开 Twitch 以后', { exact: true }).waitFor()
+  await panel.locator('.chat-sources').getByRole('button', { name: 'Bilibili', exact: true }).click()
 
   // kept encrypted, never in the page's reach or a log, sent to Bilibili alone
   const file = await readFile(join(artifacts, 'profile', 'keys.json'), 'utf8')

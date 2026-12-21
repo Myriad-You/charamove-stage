@@ -18,10 +18,12 @@ import { actors, onActors } from './actors'
 import { type CharacterItem, type Scene } from './scene'
 import { imageGeometry } from './attachments'
 import type { AnchorName } from '@livliv-dev/player'
-import { GREEN, paintAiLabel, paintBackground, paintCharacter, paintImage, paintMark, paintSubtitle, paintText, pictures, showsAI, spans, subtitleAt } from './paint'
-import { onTape, type Take, type Track } from './tape'
+import { font, GREEN, paintAiLabel, paintBackground, paintCharacter, paintImage, paintMark, paintSubtitle, paintText, pictures, showsAI, spans, subtitleAt } from './paint'
+import { offTape, onTape, type Take, type Track } from './tape'
 import { flightsAt, paintFlights } from './throwPlan'
 import { propImagesReady } from './throwProps'
+import { NOTHING } from './widgetFeed'
+import { paintWidget } from './widgetPaint'
 
 export const FPS = 30
 const RATE = 48000
@@ -196,7 +198,7 @@ export async function renderTake(take: Take, name: string, onProgress: (share: n
     output.addAudioTrack(audio)
     await output.start()
     try {
-      const sp = spans(take.convs), si = { n: 0 }, ci = { n: 0 }
+      const sp = spans(take.convs), si = { n: 0 }, ci = { n: 0 }, wi = { n: 0 }, shown = take.widgets?.length ? take.widgets : [{ t: 0, live: NOTHING }]
       // a second at the first pose first: hair and body settle where the take starts
       for (const d of doubles.values()) for (let i = 0; i < FPS; i++) d.draw(d.track.poses[0].t, dt, 8, 8)
       let sent = 0
@@ -219,6 +221,7 @@ export async function renderTake(take: Take, name: string, onProgress: (share: n
           if (it.hidden) continue
           if (it.kind === 'text') paintText(g, it)
           else if (it.kind === 'image') paintImage(g, it, pics, imageGeometry(it, scene, (id) => drawn.has(id) ? doubles.get(id) : undefined))
+          else if (it.kind === 'widget') { g.save(); g.translate(it.x, it.y); paintWidget(g, it, at(shown, t, wi).live, offTape(take, t) + (take.clock ?? 0), font()); g.restore() }
           else { const s = subtitleAt(it, scene, conv, sp, t); if (s) paintSubtitle(g, it, s, t) }
         }
         if (thrown.length) paintFlights(g, flightsAt(thrown, t), props)

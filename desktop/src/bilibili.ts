@@ -37,6 +37,8 @@ const BROWSER = { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)
 const SIGNED_OUT = -101, LIMITED = new Set([-352, -412]), NO_ROOM = 60004
 /** the login poll's answers while there is none yet */
 const NOT_SCANNED = 86101, NOT_CONFIRMED = 86090, CODE_EXPIRED = 86038
+/** a poll that didn't get through is asked again; this many in a row and the sign-in has failed */
+export const MISSES = 3
 export const POLL = 2_000, CODE_LASTS = 180_000, BEAT = 30_000, AUTH_WAIT = 15_000, SILENT = 70_000
 /** how long before the next try: 2, 4, 8 … seconds, at most a minute */
 export const retryWait = (attempt: number) => Math.min(60, 2 ** attempt) * 1000
@@ -130,10 +132,16 @@ export function bilibiliHost({ fetch, connect, load, save }: BilibiliDeps) {
       const link = made.url, key = made.qrcode_key
       if (typeof link !== 'string' || !site(link) || typeof key !== 'string' || !/^[\w-]{1,200}$/.test(key)) { show({ step: 'failed', why: 'refused' }); return }
       show({ step: 'waiting', link })
-      for (const until = Date.now() + CODE_LASTS; Date.now() < until;) {
+      for (let missed = 0, until = Date.now() + CODE_LASTS; Date.now() < until;) {
         await pause(POLL, signal)
         if (signal.aborted) return
-        const { reply, cookies } = await ask(`https://passport.bilibili.com/x/passport-login/web/qrcode/poll?qrcode_key=${key}`, signal)
+        // a moment without network while the streamer reaches for their phone isn't the end of it
+        let answer: Awaited<ReturnType<typeof ask>>
+        try { answer = await ask(`https://passport.bilibili.com/x/passport-login/web/qrcode/poll?qrcode_key=${key}`, signal); missed = 0 } catch (error) {
+          if (signal.aborted || ++missed >= MISSES) throw error
+          continue
+        }
+        const { reply, cookies } = answer
         const data = object(reply.data), code = Number(data.code)
         if (code === NOT_SCANNED) continue
         if (code === NOT_CONFIRMED) { if (mine.state.step !== 'scanned') show({ step: 'scanned' }); continue }

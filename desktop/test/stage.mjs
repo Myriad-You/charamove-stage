@@ -105,7 +105,8 @@ try {
   await page.locator('.start-page .goal-tile', { hasText: 'AI 来开播' }).locator('.goal-main').click()
   await page.locator('.popover.checklist footer .primary', { hasText: '开播' }).click()
   await page.locator('.status-line .st-tag', { hasText: '直播间' }).click()
-  await page.locator('.live-settings .test-chat summary').click()
+  // its test message is open already while no 直播间 is connected
+  const testChat = page.locator('.live-settings .test-chat'); if (await testChat.getAttribute('open') === null) await testChat.locator('summary').click()
   await page.getByLabel('模拟一条弹幕').fill('test desktop cancellation'); await page.locator('.live-settings').getByRole('button', { name: '发送', exact: true }).click()
   await until(() => pending.has('/hold-ai/chat/completions'), 'live model request did not arrive')
   await page.locator('.console').getByRole('button', { name: '结束', exact: true }).click()

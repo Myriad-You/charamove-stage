@@ -11,6 +11,7 @@ import { readReactionSettings, type ReactionSettings } from './reactions'
 import { useSyncExternalStore } from 'react'
 import { defaultTuning, readTuning, type CharacterTuning } from './tuning'
 import { isOutput, onMsg, outputOpen, post } from './link'
+import { placeOf, readWidget, type Look, type WidgetItem, type WidgetSettings, type WidgetType, type WidgetWords } from './widgets'
 import { cardOf, local, sampleAt, type Card } from './samples'
 import type { Format } from './bodies/formats'
 
@@ -134,8 +135,8 @@ export type SubtitleItem = Box & {
   /** seconds a line stays after it was said */
   linger: number
 }
-export type Item = CharacterItem | TextItem | ImageItem | SubtitleItem
-export const KIND_LABEL: Record<Item['kind'], string> = { character: '角色', text: '文字', image: '图片', subtitle: '字幕' }
+export type Item = CharacterItem | TextItem | ImageItem | SubtitleItem | WidgetItem
+export const KIND_LABEL: Record<Item['kind'], string> = { character: '角色', text: '文字', image: '图片', subtitle: '字幕', widget: '直播素材' }
 
 /** who speaks when. free: whoever is named, else by how chatty and how long silent; round: left to right on the
  *  stage; host: the host and the guests take turns */
@@ -223,6 +224,7 @@ function normalize(i: Item): Item {
     return { ...i, style, showName: i.showName ?? i.of === 'all', typewriter: i.typewriter ?? false, linger: i.linger ?? 2.5 }
   }
   if (i.kind === 'image') return { ...i, rotation: typeof i.rotation === 'number' && Number.isFinite(i.rotation) ? i.rotation : 0, flip: i.flip === true, attachment: readAttachment(i.attachment) ?? undefined }
+  if (i.kind === 'widget') return { ...i, ...(readWidget(i, widgetWords(), i.id) as WidgetSettings) } as WidgetItem
   if (i.kind !== 'character') return i
   const old = i.driver as string
   const driver: DriverKind = old === 'ai' || old === 'idle' ? 'auto' : (i.driver ?? 'auto')
@@ -257,7 +259,7 @@ function withoutLive(i: CharacterItem): CharacterItem {
 export function loadable(s: Partial<Scene> | null, keepRemote = true): Scene | null {
   if (!s || !Array.isArray(s.items)) return null
   const value: Scene = { ...emptyScene(), ...s, id: typeof s.id === 'string' && s.id ? s.id : uid(), talk: { ...TALK, ...s.talk, depth: s.talk?.depth === 'discussion' ? 'discussion' : 'casual', proactiveSeconds: [30, 60, 120].includes(s.talk?.proactiveSeconds ?? 0) ? s.talk!.proactiveSeconds : 0, chatMinutes: [15, 30, 60, 120].includes(s.talk?.chatMinutes ?? 0) ? s.talk!.chatMinutes : 60, chatGenerations: Number.isInteger(s.talk?.chatGenerations) && s.talk!.chatGenerations! >= 1 && s.talk!.chatGenerations! <= 500 ? s.talk!.chatGenerations : 100, triggersOn: s.talk?.triggersOn === true, triggers: readAudienceRules(s.talk?.triggers ?? []) ?? [],
-    goal: GOAL_IDS.includes(s.talk?.goal as Goal) ? s.talk!.goal : undefined, audience: AUDIENCE_IDS.includes(s.talk?.audience as Audience) ? s.talk!.audience : undefined, you: YOU_IDS.includes(s.talk?.you as You) ? s.talk!.you : undefined }, items: s.items.map(normalize) }
+    goal: GOAL_IDS.includes(s.talk?.goal as Goal) ? s.talk!.goal : undefined, audience: AUDIENCE_IDS.includes(s.talk?.audience as Audience) ? s.talk!.audience : undefined, you: YOU_IDS.includes(s.talk?.you as You) ? s.talk!.you : undefined }, items: s.items.filter((i) => i.kind !== 'widget' || readWidget(i, widgetWords(), i.id)).map(normalize) }
   if (value.talk.start !== undefined && !START_KINDS.includes(value.talk.start)) delete value.talk.start
   if (value.talk.throws !== undefined) value.talk.throws = readThrows(value.talk.throws)
   return keepRemote ? value : persistentScene(value)
@@ -462,6 +464,13 @@ export const store = {
     items.splice(j, 0, it)
     scene = { ...scene, items }; emit()
   },
+  /** one change over everything in every scene, undone in one step */
+  patchAll(change: (i: Item) => Item) {
+    const next = (s: Scene): Scene => { const items = s.items.map(change); return items.some((i, n) => i !== s.items[n]) ? { ...s, items } : s }
+    const now = project().scenes, changed = now.map(next)
+    if (changed.every((s, n) => s === now[n])) return
+    remember('patch-all'); scenes = changed; scene = scenes.find((s) => s.id === scene.id)!; emit()
+  },
   select(id: string | null) { selected = id; emit() },
   setMode(m: Mode) { mode = m; if (m === 'show') selected = null; emit() },
   switchScene(id: string) {
@@ -560,7 +569,7 @@ export function reshape(items: Item[], ow: number, oh: number, nw: number, nh: n
     if (i.kind === 'image' && i.attachment) return i
     const w = Math.round(i.w * k), h = Math.round(i.h * k)
     const cx = nw / 2 + (i.x + i.w / 2 - ow / 2) * k, bottom = nh - (oh - (i.y + i.h)) * k
-    return { ...i, w, h, x: Math.round(cx - w / 2), y: Math.round(bottom - h), ...(i.kind === 'subtitle' || i.kind === 'text' ? { size: Math.max(14, Math.round(i.size * Math.max(k, 0.75))) } : {}) }
+    return { ...i, w, h, x: Math.round(cx - w / 2), y: Math.round(bottom - h), ...(i.kind === 'subtitle' || i.kind === 'text' || i.kind === 'widget' ? { size: Math.max(14, Math.round(i.size * Math.max(k, 0.75))) } : {}) }
   })
 }
 
@@ -569,6 +578,14 @@ export function bubbleFor(c: CharacterItem): SubtitleItem {
   const w = Math.round(c.w * 1.1), h = Math.round(c.h * 0.2)
   return { id: uid(), kind: 'subtitle', of: c.id, style: 'bubble', size: 34, showName: false, typewriter: true, linger: 2.5,
     x: Math.round(c.x + (c.w - w) / 2), y: Math.max(0, c.y - Math.round(h * 0.4)), w, h }
+}
+
+/** the words a new one of the 直播素材 starts with */
+function widgetWords(): WidgetWords { return { thanks: tr('谢谢 {name}！'), goal: tr('今日目标'), soon: tr('马上开播'), done: tr('开始啦！') } }
+/** one of the 直播素材 (widgets.ts), where its kind goes */
+export function newWidget(s: Scene, type: WidgetType, look: Look): WidgetItem {
+  const id = uid(), { size, ...box } = placeOf(type, s.width, s.height)
+  return { id, kind: 'widget', ...readWidget({ type, look, size }, widgetWords(), id)!, ...box }
 }
 
 /** one caption strip for everyone, along the bottom */

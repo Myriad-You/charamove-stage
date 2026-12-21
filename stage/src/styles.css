@@ -129,9 +129,10 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent-soft); outli
 .dropdown .item span { font-size: 12px; line-height: 18px; color: var(--fg-3); white-space: normal; text-align: left; }
 
 /* ---------------------------------------------------------------- left: add */
-.rail { position: absolute; left: 12px; top: 64px; z-index: var(--z-panel); width: 196px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 6px;
+.rail { position: absolute; left: 12px; top: 64px; z-index: var(--z-panel); width: 196px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 6px;
   background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
-.rail .tool { flex-direction: column; gap: 2px; border: 0; border-radius: 10px; padding: 9px 0; width: auto; font-size: 12px; line-height: 16px; color: var(--fg-2); background: none; }
+.rail { padding-right: 14px; }
+.rail .tool { flex-direction: column; gap: 2px; border: 0; min-width: 0; border-radius: 10px; padding: 9px 0; width: auto; font-size: 12px; line-height: 16px; color: var(--fg-2); background: none; }
 .rail .tool:hover:not(:disabled) { color: var(--fg); }
 .rail .tool.on { background: var(--accent-soft); color: var(--accent); }
 
@@ -997,6 +998,17 @@ button.account-cta:hover:not(:disabled) { background:#68549e;border-color:#68549
 .card-import-result p + p { margin-top: 4px; }
 .card-import-result .link { margin-top: 6px; display: inline-flex; align-items: center; gap: 4px; }
 .audience-panel .chat-sources { margin-bottom: 8px; }
+/* how each platform's room goes, on its tab and in the list of the others */
+.chat-dot { display: inline-block; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.chat-sources .chat-dot { margin-right: 6px; vertical-align: 1px; }
+.chat-dot.on { background: #2f9e63; }
+.chat-dot.connecting { background: #d99a2b; }
+.chat-dot.error { background: #cf4545; }
+.audience-panel ul.chat-rooms { display: grid; gap: 6px; margin: 10px 0 12px; padding: 0; list-style: none; }
+.audience-panel ul.chat-rooms li { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+.audience-panel ul.chat-rooms li > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.audience-panel ul.chat-rooms span { margin-left: 8px; color: var(--fg-2); }
+.audience-panel ul.chat b small { margin-left: 6px; font-weight: 400; color: var(--fg-2); }
 .bilibili-account, .chat-setup { margin: 8px 0 12px; }
 .bilibili-account .row, .chat-setup .row { align-items: center; justify-content: space-between; }
 .bilibili-account .row .hint, .chat-setup .row .hint { margin: 0; min-width: 0; overflow-wrap: anywhere; }
@@ -1017,3 +1029,19 @@ button.account-cta:hover:not(:disabled) { background:#68549e;border-color:#68549
 .obs-pairs .field { margin-top: 8px; }
 .obs-air { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .obs-air > button, .obs-air .row { margin-top: 6px; }
+.widget-item { position: absolute; pointer-events: none; }
+.looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; margin: 6px 0 12px; }
+.look { border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; border: 1px solid transparent; background: none; font-size: 12px; line-height: 16px; }
+.look.on { border-color: var(--accent); background: var(--accent-soft); }
+.look i { display: grid; place-items: center; width: 44px; height: 30px; border: 2px solid; border-radius: 8px; font-style: normal; }
+.look i b { font-size: 14px; line-height: 1; }
+.widget-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 6px 0 12px; }
+.widget-kinds button { justify-content: space-between; }
+.widget-kinds small { color: var(--fg-3); }
+.widget-kinds .on small { color: var(--accent); }
+.widget-timer b { flex: 1; font-size: 22px; line-height: 30px; }
+.widget-colours { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; font-size: 12px; text-align: center; }
+.widget-colours label { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--fg-2); }
+.widget-colours input { width: 36px; height: 28px; padding: 2px; }
+.picture-maker { display: grid; gap: 8px; margin: 6px 0; }
+.picture-maker .hint { margin: 0; }

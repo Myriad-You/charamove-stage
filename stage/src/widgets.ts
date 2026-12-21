@@ -1,0 +1,114 @@
+// 直播素材: the parts of a live picture that show the room rather than the cast — viewers' chat, thanks for a gift, a
+// countdown, a goal. This file has what a stage keeps of one (its place is a Box as any item's, scene.ts) and how a set
+// of them looks; what they show at a moment is widgetFeed.ts, how it is drawn widgetPaint.ts (the same in the editor,
+// the output window and a video), how a look is made from a few words widgetLook.ts. No page in here.
+
+export const WIDGETS = ['chat', 'alert', 'goal', 'countdown'] as const
+export type WidgetType = (typeof WIDGETS)[number]
+export const WIDGET_LABEL: Record<WidgetType, string> = { chat: '弹幕框', alert: '礼物提醒', goal: '目标条', countdown: '倒计时' }
+
+export const FONTS = ['sans', 'round', 'serif', 'hand'] as const, SHAPES = ['box', 'pill', 'none'] as const
+export const DECOS = ['none', 'stars', 'hearts', 'petals', 'bubbles', 'pixels'] as const
+/** colours are #rrggbb; alpha: how solid the background is; shape: each line in a box or a pill, or bare words */
+export type Look = {
+  bg: string; alpha: number; ink: string; accent: string; line: string; radius: number
+  font: (typeof FONTS)[number]; shape: (typeof SHAPES)[number]; deco: (typeof DECOS)[number]
+}
+export const LOOKS: { id: string; label: string; look: Look }[] = [
+  { id: 'cream', label: '奶油', look: { bg: '#fffaf0', alpha: .94, ink: '#4a3a2c', accent: '#b8641b', line: '#f0d9b5', radius: 22, font: 'round', shape: 'box', deco: 'none' } },
+  { id: 'sakura', label: '樱花', look: { bg: '#fff1f6', alpha: .94, ink: '#5a2a40', accent: '#c93a74', line: '#f7b6cf', radius: 28, font: 'round', shape: 'pill', deco: 'petals' } },
+  { id: 'night', label: '夜空', look: { bg: '#161a36', alpha: .86, ink: '#f2f3ff', accent: '#ffd66b', line: '#4b55a8', radius: 18, font: 'sans', shape: 'box', deco: 'stars' } },
+  { id: 'neon', label: '霓虹', look: { bg: '#0d0b16', alpha: .86, ink: '#f7f5ff', accent: '#39e6d0', line: '#ff4fa3', radius: 6, font: 'sans', shape: 'box', deco: 'pixels' } },
+  { id: 'letter', label: '信纸', look: { bg: '#fdfbf5', alpha: .96, ink: '#2f2b27', accent: '#a2392f', line: '#cfc4b0', radius: 4, font: 'serif', shape: 'box', deco: 'none' } },
+  { id: 'clear', label: '无底', look: { bg: '#000000', alpha: 0, ink: '#ffffff', accent: '#ffd84d', line: '#000000', radius: 0, font: 'sans', shape: 'none', deco: 'none' } },
+]
+
+/** what a goal counts: 电池 or Bits given, or memberships (上舰) and subscriptions */
+export type GoalOf = 'cheer' | 'sub'
+/** key: what it shows goes by this, kept when a scene is copied, so a goal or a countdown is the same one in every scene */
+export type WidgetSettings = { key: string; look: Look; size: number } & (
+  /** rows: lines at most; stay: seconds a line stays, 0 until pushed out */
+  | { type: 'chat'; rows: number; stay: number }
+  /** words: the headline, {name} the viewer; secs: how long one shows; volume: its sound, 0 none */
+  | { type: 'alert'; words: string; secs: number; volume: number }
+  | { type: 'goal'; title: string; of: GoalOf; target: number }
+  | { type: 'countdown'; title: string; secs: number; done: string })
+export type WidgetItem = { id: string; x: number; y: number; w: number; h: number; hidden?: boolean; locked?: boolean; kind: 'widget' } & WidgetSettings
+
+const HEX = /^#[0-9a-f]{6}$/i
+const object = (value: unknown) => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}
+const among = <T,>(list: readonly T[], value: unknown, other: T) => list.includes(value as T) ? value as T : other
+const number = (value: unknown, min: number, max: number, other: number) => typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : other
+export const words = (value: unknown, most: number, other: string) => typeof value === 'string' && value.trim() ? [...value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim()].slice(0, most).join('') : other
+
+const channel = (c: number) => { const v = c / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4 }
+const light = (hex: string) => { const n = parseInt(hex.slice(1), 16); return .2126 * channel(n >> 16) + .7152 * channel(n >> 8 & 255) + .0722 * channel(n & 255) }
+export function contrast(a: string, b: string) { const x = light(a), y = light(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05) }
+
+/** a look from anywhere (a saved stage, a model's answer), whole and readable: words too close to their background are
+ *  made dark or white. Bare words have no background to be judged by (they are drawn with an edge) */
+export function readLook(value: unknown, base: Look = LOOKS[0].look): Look {
+  const v = object(value), colour = (key: 'bg' | 'ink' | 'accent' | 'line') => HEX.test(String(v[key])) ? String(v[key]).toLowerCase() : base[key]
+  const look: Look = {
+    bg: colour('bg'), alpha: number(v.alpha, 0, 1, base.alpha), ink: colour('ink'), accent: colour('accent'), line: colour('line'), radius: Math.round(number(v.radius, 0, 60, base.radius)),
+    font: among(FONTS, v.font, base.font), shape: among(SHAPES, v.shape, base.shape), deco: among(DECOS, v.deco, base.deco),
+  }
+  if (look.shape === 'none') return look
+  // a background that lets the picture through can't be read on
+  look.alpha = Math.max(.5, look.alpha)
+  const clear = contrast('#1d1a17', look.bg) > contrast('#ffffff', look.bg) ? '#1d1a17' : '#ffffff'
+  if (contrast(look.ink, look.bg) < 4.5) look.ink = clear
+  if (contrast(look.accent, look.bg) < 3) look.accent = look.ink
+  return look
+}
+
+/** a widget's own settings as saved, made whole; null when it is none of ours */
+export function readWidget(value: unknown, words_: WidgetWords, key: string): WidgetSettings | null {
+  const v = object(value), type = v.type as WidgetType
+  if (!WIDGETS.includes(type)) return null
+  const all = { key: typeof v.key === 'string' && /^[\w-]{1,64}$/.test(v.key) ? v.key : key, look: readLook(v.look), size: Math.round(number(v.size, 12, 120, 30)) }
+  // an emptied title stays empty
+  const title = (key: 'title' | 'done' | 'words', other: string) => v[key] === '' ? '' : words(v[key], 60, other)
+  if (type === 'chat') return { ...all, type, rows: Math.round(number(v.rows, 1, 20, 8)), stay: Math.round(number(v.stay, 0, 600, 0)) }
+  if (type === 'alert') return { ...all, type, words: title('words', words_.thanks), secs: number(v.secs, 2, 20, 6), volume: number(v.volume, 0, 1, .6) }
+  if (type === 'goal') return { ...all, type, title: title('title', words_.goal), of: v.of === 'sub' ? 'sub' : 'cheer', target: Math.round(number(v.target, 1, 1e8, 1000)) }
+  return { ...all, type, title: title('title', words_.soon), secs: Math.round(number(v.secs, 1, 86_400, 300)), done: title('done', words_.done) }
+}
+/** the words a new one starts with, in the streamer's language (scene.ts) */
+export type WidgetWords = { thanks: string; goal: string; soon: string; done: string }
+
+/** where each goes on a stage this size: chat low on the left, thanks over the cast's heads, the goal and the countdown
+ *  in the top corners. On an upright stage, clear of where a phone's app puts its own chat and buttons */
+export function placeOf(type: WidgetType, W: number, H: number) {
+  const upright = H > W
+  const [x, y, w, h] = ({
+    chat: upright ? [.05, .46, .62, .24] : [.03, .42, .27, .52],
+    alert: upright ? [.12, .2, .76, .13] : [.32, .04, .36, .22],
+    goal: upright ? [.05, .115, .55, .05] : [.71, .05, .26, .1],
+    countdown: upright ? [.63, .115, .32, .06] : [.03, .05, .2, .15],
+  } as const)[type]
+  return { x: Math.round(x * W), y: Math.round(y * H), w: Math.round(w * W), h: Math.round(h * H), size: Math.max(16, Math.round(Math.min(W, H) * .028)) }
+}
+/** left of a countdown, as it is read: 4:59, 1:02:03 */
+export function clock(seconds: number) {
+  const s = Math.max(0, Math.ceil(seconds)), two = (n: number) => String(n).padStart(2, '0')
+  return s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`
+}
+
+// ---------------------------------------------------------------- a look made by a model (widgetLook.ts asks it)
+
+export type Made = { look: Look; thanks?: string; goal?: string; soon?: string; done?: string }
+export const lookPrompt = (language: string) => `You design matching overlays for a live stream: a chat box, a thank-you alert for gifts, a goal bar and a countdown. The user describes a style. Answer with one JSON object and nothing else:
+{"bg":"#rrggbb","alpha":0.5-1,"ink":"#rrggbb","accent":"#rrggbb","line":"#rrggbb","radius":0-40,"font":${JSON.stringify(FONTS)},"shape":${JSON.stringify(SHAPES)},"deco":${JSON.stringify(DECOS)},"thanks":"","goal":"","soon":"","done":""}
+bg is the background of each box, alpha how solid it is, ink the words, accent names and numbers, line the border. ink must be easy to read on bg. For font, shape and deco choose one value from the list; shape none means bare words with no box.
+thanks is the alert's headline and must contain {name}; goal names the goal; soon stands over the countdown before the stream begins; done replaces it at zero. Write these four in ${language}, at most 14 characters each in Chinese or Japanese, 28 in English, in the style's mood, with no emoji.`
+
+/** the answer read: the first JSON object in it, each part used only if it is what was asked for */
+export function readMade(answer: string): Made | null {
+  const from = answer.indexOf('{'), to = answer.lastIndexOf('}')
+  let value: Record<string, unknown>
+  try { value = JSON.parse(answer.slice(from, to + 1)) } catch { return null }
+  if (!value || typeof value !== 'object' || !/^#[0-9a-f]{6}$/i.test(String(value.bg))) return null
+  const text = (key: string) => words(value[key], 40, '') || undefined, thanks = text('thanks')
+  return { look: readLook(value), ...(thanks?.includes('{name}') ? { thanks } : {}), goal: text('goal'), soon: text('soon'), done: text('done') }
+}

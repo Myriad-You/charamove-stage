@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { messages } from '../src/locales/messages'
+import { LANGUAGES } from '../src/i18n'
+import { clock, contrast, LOOKS, lookPrompt, placeOf, readLook, readMade, readWidget, WIDGET_LABEL, WIDGETS, type WidgetItem } from '../src/widgets'
+
+const kept = new Map<string, string>()
+Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => kept.set(key, value) } })
+Object.assign(globalThis, { location: { search: '', pathname: '/', hostname: 'localhost', origin: 'http://localhost' }, BroadcastChannel: undefined, window: globalThis, addEventListener: () => {}, document: { activeElement: null } })
+const feed = await import('../src/widgetFeed'), { stillFor, wrap } = await import('../src/widgetPaint')
+const WORDS = { thanks: 'Thanks {name}', goal: 'Goal', soon: 'Soon', done: 'Go' }
+
+test('looks: every one readable and named in four languages; a broken one is made whole and readable', () => {
+  for (const { label, look } of LOOKS) {
+    assert.ok(LANGUAGES.every((l) => messages[label]?.[l.id]), label)
+    assert.deepEqual(readLook(look), look, label)
+    if (look.shape !== 'none') assert.ok(contrast(look.ink, look.bg) >= 4.5 && contrast(look.accent, look.bg) >= 3, label)
+  }
+  assert.deepEqual(readLook(null), LOOKS[0].look)
+  const odd = readLook({ bg: '#fff0f0', ink: '#ffffff', accent: '#ffeeee', line: 'url(x)', alpha: 0, radius: 1e9, font: 'x', shape: 'pill', deco: 3 })
+  assert.ok(contrast(odd.ink, odd.bg) >= 4.5 && contrast(odd.accent, odd.bg) >= 3)
+  assert.deepEqual([odd.alpha, odd.radius, odd.font, odd.shape, odd.deco, odd.line], [.5, 60, 'round', 'pill', 'none', LOOKS[0].look.line])
+})
+
+test('a saved one is read whole, an emptied title stays empty, another kind is none of ours; each has a place on both stage shapes', () => {
+  for (const type of WIDGETS) {
+    assert.ok(LANGUAGES.every((l) => messages[WIDGET_LABEL[type]]?.[l.id]))
+    const w = readWidget({ type }, WORDS, 'k')!; assert.equal(w.key, 'k'); assert.deepEqual(readWidget(w, WORDS, 'other'), w)
+    for (const [W, H] of [[1920, 1080], [1080, 1920]]) { const p = placeOf(type, W, H); assert.ok(p.x >= 0 && p.y >= 0 && p.x + p.w <= W && p.y + p.h <= H) }
+  }
+  assert.equal(readWidget({ type: 'script' }, WORDS, 'k'), null)
+  const goal = readWidget({ type: 'goal', title: '', target: -5, of: 'x' }, WORDS, 'k'); assert.ok(goal?.type === 'goal' && goal.title === '' && goal.target === 1 && goal.of === 'cheer')
+})
+
+test('thanks: the same viewer waiting is thanked once for all of it, and a long queue goes faster', () => {
+  type Gift = Parameters<typeof feed.queueGift>[1]
+  const queue: Gift[] = [], gift = (user: string, count: number, kind: Gift['kind'] = 'cheer', note = ''): Gift => ({ id: user + count, user, from: 'bilibili', note, kind, count })
+  feed.queueGift(queue, gift('A', 100, 'cheer', 'hi')); feed.queueGift(queue, gift('B', 5)); feed.queueGift(queue, gift('A', 50)); feed.queueGift(queue, gift('A', 1, 'sub'))
+  assert.deepEqual(queue.map((g) => [g.user, g.kind, g.count, g.note]), [['A', 'cheer', 150, 'hi'], ['B', 'cheer', 5, ''], ['A', 'sub', 1, '']])
+  assert.deepEqual([feed.showFor(6, 0), feed.showFor(6, 6), feed.showFor(3, 50)], [6, 3, 2])
+  assert.equal(feed.giftWords({ from: 'bilibili', kind: 'cheer', count: 30 }), '30 电池'); assert.equal(feed.giftWords({ from: 'twitch', kind: 'cheer', count: 30 }), '30 Bits')
+})
+
+test('a countdown: started, stopped where it stands, gone on with, run out and started over', () => {
+  const left = (now: number) => Math.round(feed.leftOf(feed.liveNow().timers.t, 60, now))
+  assert.equal(left(0), 60); feed.startTimer('t', 60, 1000); assert.equal(left(11_000), 50)
+  feed.pauseTimer('t', 11_000); assert.equal(left(99_000), 50); feed.startTimer('t', 60, 100_000); assert.equal(left(110_000), 40)
+  assert.equal(left(500_000), 0); feed.startTimer('t', 60, 500_000); assert.equal(left(500_000), 60); feed.resetTimer('t'); assert.equal(left(0), 60)
+  assert.deepEqual([clock(299.2), clock(59), clock(3723), clock(-4)], ['5:00', '0:59', '1:02:03', '0:00'])
+})
+
+test('a goal is kept for the next start', () => {
+  feed.setGoal('g', 12.4); assert.equal(feed.liveNow().goals.g, 12); assert.deepEqual(JSON.parse(kept.get('livliv-stage:goals')!), { g: 12 })
+  feed.setGoal('g', -4); assert.equal(feed.liveNow().goals.g, 0)
+})
+
+test('drawn only while something changes', () => {
+  const item = (w: object) => ({ id: 'i', x: 0, y: 0, w: 1, h: 1, kind: 'widget', ...readWidget({ key: 'i', ...w }, WORDS, 'i')! }) as WidgetItem
+  const live = { ...feed.NOTHING, chat: [{ id: '1', user: 'a', text: 'b', at: 0 }], alert: { id: '', user: '', gift: '', note: '', at: 0, until: 6000 }, timers: { i: { ends: 10_500, left: 10 } } }
+  assert.deepEqual([0, 5000, 9800, 11_000].map((now) => stillFor(item({ type: 'chat', stay: 10 }), live, now)), [0, 4680, 0, Infinity])
+  assert.equal(stillFor(item({ type: 'chat', stay: 0 }), live, 5000), Infinity)
+  assert.deepEqual([100, 3000, 5900, 7000].map((now) => stillFor(item({ type: 'alert' }), live, now)), [0, 2680, 0, Infinity])
+  assert.deepEqual([stillFor(item({ type: 'countdown' }), live, 1000), stillFor(item({ type: 'countdown' }), live, 20_000), stillFor(item({ type: 'goal' }), live, 0)], [500, Infinity, Infinity])
+})
+
+test('words broken to fit: Chinese anywhere, English between words, a long word cut, the rest as …', () => {
+  const width = (s: string) => [...s].length
+  assert.deepEqual(wrap(width, '今天唱什么歌呀', 4, 9), ['今天唱什', '么歌呀'])
+  assert.deepEqual(wrap(width, 'good evening all', 8, 9), ['good', 'evening', 'all'])
+  assert.deepEqual(wrap(width, 'aaaaaaaaaa', 4, 9), ['aaaa', 'aaaa', 'aa'])
+  assert.deepEqual(wrap(width, '一二三四五六七八九', 4, 2), ['一二三四', '五六七…'])
+  assert.deepEqual(wrap(width, '   ', 4, 2), [])
+})
+
+test('a made style: JSON found in the answer, each part checked; anything else is no style', () => {
+  const made = readMade('好的：```json\n{"bg":"#102030","ink":"#102031","accent":"#FFCC00","line":"#334455","alpha":0.9,"radius":12,"font":"serif","shape":"box","deco":"bubbles","thanks":"海风谢谢 {name}","goal":"深海计划","soon":"","done":{"a":1}}\n```')!
+  assert.deepEqual([made.look.bg, made.look.ink, made.look.accent, made.look.deco, made.thanks, made.goal, made.soon, made.done], ['#102030', '#ffffff', '#ffcc00', 'bubbles', '海风谢谢 {name}', '深海计划', undefined, undefined])
+  assert.equal(readMade('{"bg":"#102030","thanks":"谢谢"}')!.thanks, undefined, 'without {name} it can\'t thank anybody')
+  for (const bad of ['', 'no', '{"bg":"red"}', '[1]', '{']) assert.equal(readMade(bad), null, bad)
+  assert.match(lookPrompt('Japanese'), /in Japanese/)
+})
