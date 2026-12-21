@@ -4929,7 +4929,6 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "直播间弹幕（可选）": {"zh-Hans": "直播间弹幕（可选）", "zh-Hant": "直播間彈幕（可選）", "en": "Live chat (optional)", "ja": "配信のコメント（任意）"},
   "可选：弹幕、礼物和订阅触发动作和投喂": {"zh-Hans": "可选：弹幕、礼物和订阅触发动作和投喂", "zh-Hant": "可選：彈幕、禮物和訂閱觸發動作和投餵", "en": "Optional: chat, gifts and subs trigger moves and throws", "ja": "任意：コメント、ギフト、サブスクで動きや差し入れ"},
   "直播平台": {"zh-Hans": "直播平台", "zh-Hant": "直播平台", "en": "Streaming platform", "ja": "配信プラットフォーム"},
-  "先断开再换平台": {"zh-Hans": "先断开再换平台", "zh-Hant": "先斷開再換平台", "en": "Disconnect first to switch platforms", "ja": "切り替えるには先に切断してください"},
   "连不上 B站，正在重试": {"zh-Hans": "连不上 B站，正在重试", "zh-Hant": "連不上 B站，正在重試", "en": "Can't reach Bilibili. Trying again", "ja": "bilibili に接続できません。再試行中です"},
   "连不上 B站，请重新连接": {"zh-Hans": "连不上 B站，请重新连接", "zh-Hant": "連不上 B站，請重新連接", "en": "Can't reach Bilibili. Please connect again", "ja": "bilibili に接続できません。もう一度接続してください"},
   "B站暂时限制了访问，正在重试": {"zh-Hans": "B站暂时限制了访问，正在重试", "zh-Hant": "B站暫時限制了存取，正在重試", "en": "Bilibili is limiting requests for now. Trying again", "ja": "bilibili が一時的にアクセスを制限しています。再試行中です"},
@@ -4973,5 +4972,9 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "选择 blivechat 文件夹": {"zh-Hans": "选择 blivechat 文件夹", "zh-Hant": "選擇 blivechat 資料夾", "en": "Choose blivechat's folder", "ja": "blivechat のフォルダーを選ぶ"},
   "插件装好了，重启 blivechat 后生效": {"zh-Hans": "插件装好了，重启 blivechat 后生效", "zh-Hant": "外掛裝好了，重新啟動 blivechat 後生效", "en": "Plugin added. Restart blivechat to use it", "ja": "プラグインを追加しました。blivechat を再起動すると有効になります"},
   "移除插件": {"zh-Hans": "移除插件", "zh-Hant": "移除外掛", "en": "Remove plugin", "ja": "プラグインを削除"},
-  "更换": {"zh-Hans": "更换", "zh-Hant": "更換", "en": "Change", "ja": "変更"}
+  "更换": {"zh-Hans": "更换", "zh-Hant": "更換", "en": "Change", "ja": "変更"},
+  "没连接": {"zh-Hans": "没连接", "zh-Hant": "沒連接", "en": "Not connected", "ja": "未接続"},
+  "其他平台": {"zh-Hans": "其他平台", "zh-Hant": "其他平台", "en": "Other platforms", "ja": "ほかのプラットフォーム"},
+  "断开 {0}": {"zh-Hans": "断开 {0}", "zh-Hant": "斷開 {0}", "en": "Disconnect {0}", "ja": "{0} を切断"},
+  "和 {0} 是同一个平台：连接后会断开那边，免得同一条弹幕算两次": {"zh-Hans": "和 {0} 是同一个平台：连接后会断开那边，免得同一条弹幕算两次", "zh-Hant": "和 {0} 是同一個平台：連接後會斷開那邊，免得同一條彈幕算兩次", "en": "Same platform as {0}: connecting here disconnects it, so nothing is counted twice", "ja": "{0} と同じプラットフォームです。二重に数えないよう、接続すると向こうは切断されます"}
 }

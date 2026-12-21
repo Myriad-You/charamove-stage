@@ -4,7 +4,7 @@ import { actors, onActors } from '../actors'
 import { brainReady, useBrainConfig, useLivLiv } from '../brain'
 import { chooseEngine, engineReason } from '../brains/select'
 import { features } from '../core/platform'
-import { SOURCES } from '../chat/sources'
+import { roomsRead } from '../chat/words'
 import { useChat } from '../danmaku'
 import { useInputs } from '../devices'
 import { currentMotion, useMotion } from '../networkTracking'
@@ -40,7 +40,7 @@ export function useChecks(goal: Goal, partner: boolean): Check[] {
     face: me ? { name: me.name, tracking: actor?.inputPhase === 'on' && !!actor.tracking?.face, calibrated: !!actor && actor.calibratedAt > 0 } : null,
     partner, hear: livliv.voice || asrReady(speech), microphone: !!actor?.micActive,
     phone: { here: features.tracking, on: currentMotion().active },
-    twitch: { status: chat.status, source: SOURCES[chat.source].name, channel: chat.channel },
+    twitch: { status: chat.status, rooms: roomsRead(chat.rooms) },
     game: { here: features.games, engine, reason: engineReason(engine, ai.length) },
     realtime: { ready: !!(realtime.key && realtime.base && realtime.model), provider: realtime.provider === 'openai' ? 'OpenAI' : '阿里云百炼' },
     voicebox: {
