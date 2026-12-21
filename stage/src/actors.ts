@@ -15,6 +15,7 @@ import { AUTO_AWAY, participants, store, type CharacterItem, type ModelRef } fro
 import { ReactionDirector, type ReactionCue, type ReactionMove, type ReactionPhase } from './reactions'
 import { estimate, say, type Utterance } from './speech'
 import { isOutput, outputOpen, post } from './link'
+import { pictureDrawn } from './output/pictures'
 import { length, livlivLine, type Clip } from './livliv'
 import { activeSpeech, apiVoice, sessionRoute, speakApi, speakLive, speechProviderOf, voiceRoute } from './voiceApi'
 import { crowd, released } from './contexts'
@@ -139,6 +140,7 @@ export class Actor {
       this.lastPose = pose
       if (!this.stepping) this.loopAt = performance.now()
       if (outputOpen()) post({ t: 'pose', id: this.item.id, pose })
+      pictureDrawn(this.item.id, canvas)
       for (const f of frameTaps) f(this)
     }
     if (!isOutput) {

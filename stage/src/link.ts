@@ -1,7 +1,8 @@
 // The editor and its output window (?output=1: only the stage, for OBS to capture), linked by a BroadcastChannel
 // (same origin, same browser). The editor is the one truth: it sends the scene, the conversation and, every frame,
-// each character's pose as it drew it; the output only draws what it is sent (so both move alike, and only the
-// editor makes a sound). The editor sends poses only while an output says it is open.
+// each character's pose as it drew it; the characters' pictures are copied from the editor's own canvases
+// (output/pictures.ts), so both show the same frame, and only the editor makes a sound. The editor sends poses only
+// while an output says it is open.
 import type { PlaybackPose } from '@livliv-dev/player'
 import type { Flight } from './throwPlan'
 const query = new URLSearchParams(location.search)
@@ -37,17 +38,19 @@ export const outputOpen = () => !isOutput && seen > 0 && performance.now() - see
 
 /** opens the output window at the scene's own pixels, for OBS to capture it sharp, or as big as fits the screen (the
  *  40 leaves room for a title bar). A transparent scene gets a see-through window: the shell makes it (security.ts).
- *  noopener: the browser gives it a renderer process of its own, so its characters' WebGL contexts don't count against
- *  the editor's (contexts.ts: a renderer keeps 16 live, the desktop app 32). It then can't be found again by its name:
- *  one asked for under 5 s ago that hasn't said hello yet is not asked for again */
+ *  It keeps its opener (no noopener): it copies the characters the editor drew (output/pictures.ts), which takes one
+ *  process for both, and holds no WebGL context of its own (contexts.ts). It has no name, or the one told to go just
+ *  before would be found by it and be the new one: one asked for under 5 s ago that hasn't said hello yet is not asked
+ *  for again */
 export function openOutput(w: number, h: number, clear: boolean) {
   if (asked && seen < asked && performance.now() - asked < 5000) return
   asked = performance.now()
-  // one still open that went quiet (covered and slowed down, so it stopped saying it is alive) can't be found by its
-  // name either: it is told to go, so the new one isn't a second
+  // one still open that went quiet (covered and slowed down, so it stopped saying it is alive) is told to go, so the
+  // new one isn't a second
   post({ t: 'close' })
   const k = Math.min(1 / (window.devicePixelRatio || 1), screen.availWidth / w, (screen.availHeight - 40) / h)
-  window.open(`${location.pathname}?output=1${clear ? '&clear=1' : ''}`, 'livliv-stage-output', `width=${Math.round(w * k)},height=${Math.round(h * k)},noopener`)
+  const opened = window.open(`${location.pathname}?output=1${clear ? '&clear=1' : ''}`, '_blank', `width=${Math.round(w * k)},height=${Math.round(h * k)}`)
+  if (!opened) asked = 0  // the browser refused it: pressing again asks again
 }
 
 export function closeOutput() { post({ t: 'close' }); seen = asked = 0 }

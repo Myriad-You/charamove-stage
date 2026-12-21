@@ -62,7 +62,7 @@ jobs:
           - group: voice
             suites: handsfree voice-setup realtime journey goals voicebox-dropout
           - group: editor
-            suites: browser settings ux shots figure projects mixer profiles card-import site-phone
+            suites: browser output-copy settings ux shots figure projects mixer profiles card-import site-phone
           - group: live
             suites: audience props throws widgets gamepad live collab collab-pose
           # every way a session starts, compared with its recorded behaviour (test/traces), the persona prompts word for

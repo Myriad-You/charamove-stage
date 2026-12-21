@@ -45,8 +45,9 @@ export interface ChatSource {
   /** what to type to choose a room, said where it is typed, and what to say when it can't be one */
   ask?: string
   wrong?: string
-  /** another way to a platform listed already: offered only where it can be read */
-  aside?: true
+  /** another way to a platform listed already (its id in chat/sources.ts): offered only where it can be read, and read
+   *  instead of it, never beside it: the same room would count twice */
+  aside?: string
   /** why it can't be read here (a key of locales/messages.ts), or null; absent: it can be everywhere */
   missing?(): string | null
   giving: GivingWords

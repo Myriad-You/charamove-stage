@@ -70,7 +70,7 @@ test('不参与 says what happens', () => {
 const standard: EngineChoice = { engine: 'standard', reason: 'web' } as EngineChoice
 const context = (over: Partial<CheckContext> = {}): CheckContext => ({
   model: 'qwen-flash', ai: [{ name: 'Nana', voice: 'api', muted: false }], face: null, partner: false, hear: false, microphone: false,
-  phone: { here: false, on: false }, twitch: { status: 'off', channel: '' }, game: { here: false, engine: standard, reason: '网页版' },
+  phone: { here: false, on: false }, twitch: { status: 'off', rooms: '' }, game: { here: false, engine: standard, reason: '网页版' },
   realtime: { ready: false, provider: '' }, ...over,
 })
 

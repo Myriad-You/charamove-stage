@@ -31,6 +31,7 @@
     "test:profiles": "node test/profiles.mjs",
     "test:shots": "node test/shots.mjs",
     "test:figure": "node test/figure.mjs",
+    "test:output-copy": "node test/output-copy.mjs",
     "test:projects": "node test/projects.mjs",
     "test:mixer": "node test/mixer.mjs",
     "test:audience": "node test/audience.mjs",

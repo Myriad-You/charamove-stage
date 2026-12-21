@@ -48,7 +48,7 @@ test('perform checklist reflects active microphone accurately', () => {
   const base: CheckContext = {
     model: 'qwen-flash', ai: [], face: { name: 'Me', tracking: true, calibrated: true },
     partner: false, hear: false, microphone: false,
-    phone: { here: false, on: false }, twitch: { status: 'off', channel: '' },
+    phone: { here: false, on: false }, twitch: { status: 'off', rooms: '' },
     game: { here: false, engine: standard, reason: '网页版' }, realtime: { ready: false, provider: '' },
   }
   assert.equal(checklist('perform', base).find((c) => c.id === 'microphone')?.state, 'optional')
