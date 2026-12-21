@@ -15,7 +15,7 @@ await mkdir(artifacts, { recursive: true })
 const PLAN = { place: 'a small bedroom in soft pastel colours: a window with tied curtains, the end of a bed with a plush sheep', waitView: 'the window seen close, curtains tied at the sides, a plain evening sky',
   palette: { wall: '#f3eefa', paper: '#fcfafe', line: '#8a5fab', fill1: '#fcdbef', fill2: '#d1bce9', ink: '#4a3a66', accent: '#b03c78' },
   stickers: ['a stack of books with a mug', 'two tulips with a ribbon', 'a ribbon bow', 'a star on a cord', 'a sleeping plush sheep', 'an envelope with a heart'],
-  words: { start: '马上开播', startSub: '今晚唱歌，先去倒杯水吧', break: '休息一下', breakSub: '马上回来', end: '今天就到这里', endSub: '下次见', thanks: '谢谢 {name}', soon: '马上开播', done: '开始啦！' } }
+  words: { start: '马上开播', startSub: '今晚唱歌，先去倒杯水吧', break: '休息一下', breakSub: '马上回来', end: '今天就到这里', endSub: '下次见', thanks: '谢谢 {name}', done: '开始啦！' } }
 const file = async (name) => (await readFile(join(samples, name))).toString('base64')
 let server, browser, page, output, pictures
 try {
@@ -107,6 +107,23 @@ try {
     if (i === 1) await page.evaluate(async () => { const { startTimer } = await import('/src/widgetFeed.ts'); const c = window.__stage.store.get().items.find((w) => w.type === 'countdown'); startTimer(c.key, 272) })
     await output.waitForTimeout(1600); await output.screenshot({ path: join(artifacts, `${i + 1}-${['chat', 'start', 'break', 'end'][i]}.png`) })
   }
+  // the title is still a text: the same letters and edge on the stage, in the output and in a video; kept in a project
+  await page.evaluate((id) => window.__stage.store.switchScene(id), ids[1]); await output.waitForFunction(() => document.querySelectorAll('.text-item').length === 2 && document.querySelector('.text-item').textContent === '马上开播')
+  const css = (target) => target.evaluate(() => [...document.querySelectorAll('.stage .text-item')].map((e) => { const s = getComputedStyle(e); return [s.fontFamily.includes('Yuanti SC'), s.fontFamily.includes('Hiragino Maru'), s.color, s.backgroundColor, s.webkitTextStrokeColor, parseFloat(s.webkitTextStrokeWidth) > 10, s.paintOrder.startsWith('stroke')] }))
+  const styled = await css(output); assert.deepEqual(styled[0], [true, false, 'rgb(252, 250, 254)', 'rgba(0, 0, 0, 0)', 'rgb(138, 95, 171)', true, true]); assert.deepEqual([styled[1][0], styled[1][2], styled[1][3], styled[1][5]], [true, 'rgb(74, 58, 102)', 'rgb(252, 250, 254)', false]); assert.deepEqual(await css(page), styled)
+  const kept = await page.evaluate(async () => {
+    const { paintText } = await import('/src/paint.ts'), { projectFile, openProject } = await import('/src/project.ts'), { store } = window.__stage, t = store.get().items.find((i) => i.kind === 'text')
+    const seen = (it) => { const g = new OffscreenCanvas(1920, 1080).getContext('2d'); paintText(g, it); const d = g.getImageData(0, 0, 1920, 1080).data, n = { edge: 0, fill: 0 }; for (let i = 0; i < d.length; i += 4) if (d[i + 3] === 255) { if (d[i] === 138 && d[i + 1] === 95 && d[i + 2] === 171) n.edge++; if (d[i] === 252 && d[i + 1] === 250 && d[i + 2] === 254) n.fill++ } return n }
+    const back = (await openProject(new File([await projectFile(store.project())], 'x.livstage'))).project.scenes.at(-3).items.find((i) => i.kind === 'text')
+    return { edged: seen(t), plain: seen({ ...t, edge: undefined }), back: [back.text, back.font, back.edge] }
+  })
+  assert.ok(kept.edged.edge > 2000 && kept.edged.fill > 2000 && kept.plain.edge === 0, JSON.stringify(kept)); assert.deepEqual(kept.back, ['马上开播', 'round', '#8a5fab']); report.title = kept
+  // its outline taken off in the panel on the right, its words typed anew; both undone
+  const title = () => page.evaluate(() => { const t = window.__stage.store.get().items.find((i) => i.kind === 'text'); return [t.text, t.edge ?? null, t.font] })
+  await page.evaluate(() => { const { store } = window.__stage; store.select(store.get().items.find((i) => i.kind === 'text').id) })
+  await page.getByRole('button', { name: '不描边', exact: true }).click(); await page.locator('label.field', { hasText: '内容' }).locator('textarea').fill('快开始了')
+  assert.deepEqual(await title(), ['快开始了', null, 'round'])
+  await page.evaluate(() => { window.__stage.store.undo(); window.__stage.store.undo() }); assert.deepEqual(await title(), ['马上开播', '#8a5fab', 'round'])
   // one undo: all four gone, the scene before back
   await page.evaluate(() => window.__stage.store.undo())
   assert.deepEqual(await page.evaluate(() => window.__stage.store.project().scenes.map((s) => s.id)), before)

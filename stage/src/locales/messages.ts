@@ -5130,4 +5130,6 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "竖屏舞台还不能生成整套：先在「画面」里换成 16:9": {"zh-Hans": "竖屏舞台还不能生成整套：先在「画面」里换成 16:9", "zh-Hant": "直式舞台還不能生成整套：先在「畫面」裡換成 16:9", "en": "An upright stage can't have a set made yet: switch to 16:9 under “Canvas” first", "ja": "縦型ステージではまだセットを作れません：先に「画面」で 16:9 に切り替えてください"},
   "一句话生成整套": {"zh-Hans": "一句话生成整套", "zh-Hant": "一句話生成整套", "en": "A whole set from one line", "ja": "ひとことでセット一式"},
   "贴纸没画出来，其余的都放好了": {"zh-Hans": "贴纸没画出来，其余的都放好了", "zh-Hant": "貼紙沒畫出來，其餘的都放好了", "en": "The stickers didn't come out; the rest is in place", "ja": "ステッカーは描けませんでしたが、残りは配置しました"},
+  "描边": {"zh-Hans": "描边", "zh-Hant": "描邊", "en": "Outline", "ja": "縁取り"},
+  "不描边": {"zh-Hans": "不描边", "zh-Hant": "不描邊", "en": "No outline", "ja": "縁取りなし"},
 }

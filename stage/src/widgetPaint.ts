@@ -12,7 +12,9 @@ const FAMILY: Record<Look['font'], string> = {
 // Hiragino Maru has Japanese forms only: in Simplified Chinese 鱼, 过, 爱 fall through to another font, of another
 // weight, in the middle of a line. There the rounded Chinese fonts come first and it isn't asked for at all
 const ROUND_HANS = '"Yuanti SC","YouYuan","Arial Rounded MT Bold",'
-export const fontOf = (look: Look, size: number, weight: number, base: string) => `${weight} ${size}px ${look.font === 'round' && getLocale() === 'zh-Hans' ? ROUND_HANS : FAMILY[look.font]}${base}`
+/** the fonts of a kind, before the app's own (a text on the stage can be rounded too: paint.ts, Stage.tsx) */
+export const familyOf = (font: Look['font']) => font === 'round' && getLocale() === 'zh-Hans' ? ROUND_HANS : FAMILY[font]
+export const fontOf = (look: Look, size: number, weight: number, base: string) => `${weight} ${size}px ${familyOf(look.font)}${base}`
 const rgba = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16); return `rgb(${n >> 16} ${n >> 8 & 255} ${n & 255} / ${a})` }
 const ease = (k: number) => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3
 
@@ -213,7 +215,8 @@ function countdown({ g, it: whole, now, base }: Draw, live: Live) {
   g.textAlign = 'center'; g.textBaseline = 'middle'
   const room = it.w * .9, title = over ? '' : it.title, small = Math.min(it.size, it.h * .24)
   const text = over ? it.done : clock(left)
-  let big = it.h * (title ? .46 : .6)
+  // with no title the clock has the frame to itself
+  let big = it.h * (title ? .46 : scalloped(look) ? .82 : .6)
   g.font = fontOf(look, big, 800, base)
   big = Math.max(12, big * Math.min(1, room / g.measureText(over ? text : text.replace(/\d/g, '0')).width))
   if (title) { g.font = fontOf(look, small, 600, base); put(g, look, short(g, title, room), it.w / 2, it.h * .26, look.ink, small) }

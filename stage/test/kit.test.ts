@@ -12,7 +12,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
 Object.assign(globalThis, { location: { search: '', pathname: '/', hostname: 'localhost', origin: 'http://localhost' }, BroadcastChannel: undefined, window: globalThis, addEventListener: () => {}, document: { activeElement: null, documentElement: {} }, HTMLElement: class {} })
 const { pieces } = await import('../src/kitPictures'), { assembleKit } = await import('../src/kitAssemble')
 
-const WORDS = { start: '马上开播', startSub: '先去倒杯水吧', break: '休息一下', breakSub: '马上回来', end: '今天就到这里', endSub: '下次见', thanks: '谢谢 {name}！', soon: '马上开播', done: '开始啦！' }
+const WORDS = { start: '马上开播', startSub: '先去倒杯水吧', break: '休息一下', breakSub: '马上回来', end: '今天就到这里', endSub: '下次见', thanks: '谢谢 {name}！', done: '开始啦！' }
 const base = pastelTheme(WORDS)
 
 test('a plan is read from the answer; what is missing or off is the pastel set\'s, and its words are readable', () => {
@@ -87,22 +87,33 @@ test('the set put together: four scenes after the others, the ones there untouch
   assert.equal(JSON.stringify(project), before); assert.equal(next.scenes.length, 6); assert.equal(next.scenes[0], scene)
   const [chat, start, rest, end] = next.scenes.slice(2)
   assert.equal(next.active, chat.id); assert.deepEqual(next.scenes.slice(2).map((s) => [s.name, s.backgroundAsset]), [['闲聊', 'set'], ['马上开播', 'wait'], ['休息', 'wait'], ['下播', 'wait']])
-  // the chat: the cast as it is, the desk in front of it, the overlays, two stickers out and two hidden, the subtitle new
+  // the chat: the cast a little lower, the desk in front of it, the overlays, two stickers out and two hidden, the subtitle new
   assert.deepEqual(chat.items.map((i) => i.kind === 'widget' ? i.type : i.kind), ['character', 'image', 'image', 'image', 'image', 'image', 'chat', 'alert', 'subtitle'])
-  assert.equal(chat.items[0], scene.items[0]); const sub = chat.items.at(-1)!; assert.ok(sub.kind === 'subtitle' && sub.of === 'c1' && sub.id !== 'b1')
+  assert.deepEqual(chat.items[0], { ...scene.items[0], y: 305 }, 'it stood on the bottom edge: lower, its sleeves behind the desk')
+  const sub = chat.items.at(-1)!; assert.ok(sub.kind === 'subtitle' && sub.of === 'c1' && sub.id !== 'b1' && sub.y === 165, 'its bubble with it')
+  const floating = assembleKit(project, { ...scene, items: scene.items.map((i) => i.kind === 'character' ? { ...i, y: 100 } : i.kind === 'subtitle' ? { ...i, of: 'all' } : i) }, base, pics, make).scenes[2]
+  assert.deepEqual([floating.items[0].y, floating.items.at(-1)!.y], [100, 100], 'one put elsewhere stays, and the caption of everyone')
   const desk = chat.items[1]; assert.ok(desk.kind === 'image' && desk.asset === 'desk' && Math.abs(desk.y - 1080 * .86) < 1 && Math.abs(desk.x + desk.w / 2 - 960) < 2)
   assert.deepEqual(chat.items.slice(2, 6).map((i) => !!i.hidden), [false, false, true, true])
   const [box, alert] = chat.items.filter((i) => i.kind === 'widget')
   assert.ok(box.kind === 'widget' && box.look.frame === 'scallop' && box.x === Math.round(1920 * .055) && box.y === Math.round(1080 * .2) && box.w === Math.round(1920 * .23))
-  assert.ok(alert.kind === 'widget' && alert.type === 'alert' && alert.words === WORDS.thanks && alert.y + alert.h <= 240, 'the thanks clear of the head')
-  // the quiet screens: the cast off, the words in ink, the countdown before the start only
+  assert.ok(alert.kind === 'widget' && alert.type === 'alert' && alert.words === WORDS.thanks && alert.y + alert.h <= 305, 'the thanks clear of the head')
+  // the quiet screens: the cast off, the title outlined, the line under it on paper, the countdown before the start only
   for (const s of [start, rest, end]) assert.ok(s.items.filter((i) => i.kind === 'character').every((c) => c.hidden && c.id === 'c1'))
   const texts = (s: Scene) => s.items.flatMap((i) => i.kind === 'text' ? [i.text] : [])
   assert.deepEqual([texts(start), texts(rest), texts(end)], [['马上开播', '先去倒杯水吧'], ['休息一下', '马上回来'], ['今天就到这里', '下次见']])
-  const countdown = start.items.find((i) => i.kind === 'widget'); assert.ok(countdown?.kind === 'widget' && countdown.type === 'countdown' && countdown.title === WORDS.soon && countdown.done === WORDS.done && countdown.look.frame === 'scallop')
+  const countdown = start.items.find((i) => i.kind === 'widget'); assert.ok(countdown?.kind === 'widget' && countdown.type === 'countdown' && countdown.title === '' && countdown.done === WORDS.done && countdown.look.frame === 'scallop')
   assert.ok(![rest, end].some((s) => s.items.some((i) => i.kind === 'widget')))
-  assert.ok(start.items.every((i) => i.kind !== 'text' || i.color === PASTEL.ink))
+  for (const s of [start, rest, end]) assert.deepEqual(s.items.flatMap((i) => i.kind === 'text' ? [[i.font, i.color, i.bg, i.edge]] : []), [['round', PASTEL.paper, 'transparent', PASTEL.line], ['round', PASTEL.ink, PASTEL.paper, undefined]])
+  const long = assembleKit(project, scene, { ...base, words: { ...WORDS, end: '今'.repeat(16) } }, pics, make).scenes[5].items.find((i) => i.kind === 'text'); assert.ok(long?.kind === 'text' && long.size * 16 <= long.w, 'a long title on one line')
   const ids = next.scenes.slice(2).flatMap((s) => s.items.filter((i) => i.kind !== 'character').map((i) => i.id)); assert.equal(new Set(ids).size, ids.length, 'every new item has its own id')
+})
+
+test('a text keeps its round letters and its edge; one from before has neither, and what is no colour is left out', async () => {
+  const { loadable } = await import('../src/scene'), plain = scene.items.find((i) => i.kind === 'text')!
+  const read = (more: object) => loadable({ ...scene, talk: undefined, items: [{ ...plain, ...more } as typeof plain] })!.items[0]
+  assert.deepEqual(read({}), plain); assert.deepEqual(read({ font: 'round', edge: '#8a5fab' }), { ...plain, font: 'round', edge: '#8a5fab' })
+  assert.deepEqual(read({ font: 'x', edge: 'red; background: url(x)' }), plain)
 })
 
 test('put on the stage in one step: one undo takes all four back', async () => {

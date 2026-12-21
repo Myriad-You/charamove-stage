@@ -120,7 +120,8 @@ export function readExprModes(value: unknown): Record<string, ExprMode> | undefi
   }
   return Object.keys(out).length ? out : undefined
 }
-export type TextItem = Box & { kind: 'text'; text: string; size: number; color: string; bg: string }
+/** font: round, the overlays' rounded letters, else the app's own; edge: the colour of an outline round them, else none */
+export type TextItem = Box & { kind: 'text'; text: string; size: number; color: string; bg: string; font?: 'round'; edge?: string }
 export type ImageItem = Box & { kind: 'image'; url: string; name: string; asset?: string; rotation?: number; flip?: boolean; attachment?: PropAttachment }
 /** what a character says, where it is put: `of` one character's id, or 'all' (whoever speaks). bubble: a speech
  *  bubble; bar: a caption strip; pop: variety-show lettering; plain: words with a soft shadow */
@@ -224,6 +225,10 @@ function normalize(i: Item): Item {
     return { ...i, style, showName: i.showName ?? i.of === 'all', typewriter: i.typewriter ?? false, linger: i.linger ?? 2.5 }
   }
   if (i.kind === 'image') return { ...i, rotation: typeof i.rotation === 'number' && Number.isFinite(i.rotation) ? i.rotation : 0, flip: i.flip === true, attachment: readAttachment(i.attachment) ?? undefined }
+  if (i.kind === 'text') {
+    const { font, edge, ...rest } = i
+    return { ...rest, ...(font === 'round' ? { font } : {}), ...(typeof edge === 'string' && /^#[0-9a-f]{6}$/i.test(edge) ? { edge } : {}) }
+  }
   if (i.kind === 'widget') return { ...i, ...(readWidget(i, widgetWords(), i.id) as WidgetSettings) } as WidgetItem
   if (i.kind !== 'character') return i
   const old = i.driver as string

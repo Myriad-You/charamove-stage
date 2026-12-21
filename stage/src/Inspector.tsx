@@ -350,6 +350,12 @@ function TextPanel({ t, patch }: { t: TextItem; patch: (p: Partial<TextItem>) =>
         {['#1f1d1a', '#ffffff', ...COLORS].map((col) => <button key={col} className={`swatch${t.color === col ? ' on' : ''}`} style={{ background: col }} aria-label={col} onClick={() => patch({ color: col })} />)}
       </div>
     </div>
+    <div className="field"><span>{tr("描边")}</span>
+      <div className="row">
+        <button className={`swatch clear${t.edge ? '' : ' on'}`} aria-label={tr("不描边")} title={tr("不描边")} onClick={() => patch({ edge: undefined })} />
+        {['#ffffff', '#1f1d1a', ...COLORS].map((col) => <button key={col} className={`swatch${t.edge === col ? ' on' : ''}`} style={{ background: col }} aria-label={col} onClick={() => patch({ edge: col })} />)}
+      </div>
+    </div>
     <div className="field"><span>{tr("底色")}</span>
       <div className="row">
         {['transparent', '#ffffff', '#1f1d1a', ...COLORS].map((col) => <button key={col} className={`swatch${t.bg === col ? ' on' : ''}${col === 'transparent' ? ' clear' : ''}`}

@@ -24,7 +24,7 @@ const set = (patch: Partial<Kit>) => { kit = { ...kit, ...patch }; listeners.for
 export const useKit = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f) } }, () => kit)
 
 /** the words the set starts with where the model gives none, in the streamer's language */
-const defaults = () => pastelTheme({ start: tr('马上开播'), startSub: tr('先去倒杯水吧'), break: tr('休息一下'), breakSub: tr('马上回来'), end: tr('今天就到这里'), endSub: tr('下次见'), thanks: tr('谢谢 {name}！'), soon: tr('马上开播'), done: tr('开始啦！') })
+const defaults = () => pastelTheme({ start: tr('马上开播'), startSub: tr('先去倒杯水吧'), break: tr('休息一下'), breakSub: tr('马上回来'), end: tr('今天就到这里'), endSub: tr('下次见'), thanks: tr('谢谢 {name}！'), done: tr('开始啦！') })
 const net = { send: aiFetch, failed }
 const message = (e: unknown) => e instanceof Error ? e.message : String(e)
 
