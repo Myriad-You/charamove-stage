@@ -165,7 +165,10 @@ test('the game scene: a 16:9 hole the game shows through, the cast small in the 
     for (const p of cast) assert.ok(p.x >= W * .765 && p.x + p.w <= W && Math.abs((top - p.y) / p.h - .73) < .02, at)
     if (W === 1920) assert.ok(cast.every((p) => p.h >= H * .2), `${at}: ${cast[0].h}`)
     for (let i = 1; i < n; i++) assert.ok(cast[i].x > cast[i - 1].x + cast[i - 1].w * .6, `${at}: faces apart`)
-    for (const s of g.items) if (s.kind === 'subtitle') assert.ok(s.x >= W * .765 && s.x + s.w <= W && s.w >= W * .155 && s.y >= 0 && s.y + s.h <= H, `${at}: bubble`)
+    const said = g.items.filter((i) => i.kind === 'subtitle')
+    assert.ok(said.length === n && said[0].y + said[0].h > cast[0].y && said[0].y + said[0].h < cast[0].y + cast[0].h * .3, `${at}: over its own head`)
+    for (let i = 1; i < n; i++) assert.ok(said[i].y + said[i].h <= said[i - 1].y + 1, `${at}: bubbles clear of each other`)
+    for (const s of said) assert.ok(s.x >= W * .765 && s.x + s.w <= W && s.w >= W * .155 && s.y >= 0 && s.y + s.h <= H, `${at}: bubble`)
   }
   // a day's line longer than asked for stays on one line of the bar
   const long = assembleKit(project, scene, { ...base, words: { ...WORDS, game: '今'.repeat(32) } }, pics, make)[1].items.find((i) => i.kind === 'text')

@@ -48,11 +48,13 @@ export function sittingItems(pics: readonly Pic[], W: number, H: number, { names
 }
 
 /** the cast made small in the right column, several of them close together, each a little behind the next, and smaller
- *  still where the desk would be too narrow for them. The game desk hides the lowest part of each, where a half-length one and its sleeves
- *  are cut off; the heads stay clear of the chat above. What they wear follows each by itself (attachments.ts), their own
- *  subtitles are moved with them, one of everyone with the first of them, wide enough to be read, inside the column */
+ *  still where the desk would be too narrow for them. The game desk hides the lowest part of each, where a half-length
+ *  one and its sleeves are cut off; the heads stay clear of the chat above. What they wear follows each by itself
+ *  (attachments.ts). Their own subtitles are moved with them, one of everyone with the first of them, wide enough to be
+ *  read, inside the column; so wide, those of several would lie over each other as they take turns (a line stays a
+ *  while after it is said), so each stands a bubble of two lines above the one before it */
 function inColumn(items: Item[], subtitles: SubtitleItem[], W: number, H: number) {
-  const high = H * .5, mid = W * GAME_DESK.mid, room = W * .19, over = .35, behind = .27
+  const high = H * .5, mid = W * GAME_DESK.mid, room = W * .1875, over = .35, behind = .27
   const shown = items.filter((i): i is CharacterItem => i.kind === 'character' && !i.hidden), wides = shown.map((c) => c.w * high / c.h)
   const wide = wides.reduce((n, w, i) => n + w * (i < wides.length - 1 ? 1 - over : 1), 0), fit = Math.min(1, room / (wide || 1))
   const to = new Map<string, { k: number; x: number; y: number }>()
@@ -66,7 +68,7 @@ function inColumn(items: Item[], subtitles: SubtitleItem[], W: number, H: number
     const c = items.find((i) => i.kind === 'character' && i.id === s.of) ?? shown[0], m = c && to.get(c.id)
     if (!c || !m) return s
     const size = Math.max(14, Math.round(s.size * Math.max(m.k, .75))), w = Math.round(Math.min(W * .22, Math.max(W * .16, s.w * m.k))), h = Math.round(Math.max(size * 3, s.h * m.k))
-    const x = m.x + (s.x + s.w / 2 - c.x) * m.k - w / 2, y = m.y + (s.y + s.h - c.y) * m.k - h
+    const x = m.x + (s.x + s.w / 2 - c.x) * m.k - w / 2, y = m.y + (s.y + s.h - c.y) * m.k - h - Math.max(0, shown.indexOf(c as CharacterItem)) * size * 3.7
     return { ...s, size, w, h, x: Math.round(Math.min(W * .995 - w, Math.max(W * .77, x))), y: Math.round(Math.min(H - h, Math.max(0, y))) }
   })
   return { cast, said }

@@ -124,7 +124,7 @@ export async function deskFile(p: Palette, W: number, H: number, at = CHAT_DESK)
 export const kitSize = (W: number, H: number) => Math.max(16, Math.round(Math.min(W, H) * .024))
 /** where the game shows in the game scene: most of the stage on the left, 16:9, with room above it for the frame and
  *  below it for the bar; OBS shows it through the hole the frame leaves (or a chroma key, through green). On a stage less
- *  wide than 16:9 it is lower, and it and its bar stand in the middle of the height */
+ *  wide than 16:9 it is less high, and it and its bar stand in the middle of the height */
 export function gameBox(W: number, H: number) {
   const w = Math.round(W * .715), h = Math.round(Math.min(w * 9 / 16, H * .713))
   return { x: Math.round(W * .032), y: Math.round(H * .072 + (H * .713 - h) / 2), w, h }
