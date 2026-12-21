@@ -5151,6 +5151,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "原来的镜头不在了，画好的图还留着": {"zh-Hans": "原来的镜头不在了，画好的图还留着", "zh-Hant": "原來的鏡頭不在了，畫好的圖還留著", "en": "The scene it was for is gone. The picture is kept", "ja": "元のシーンがもうありません。描いた画像は残っています"},
   "设为当前镜头的背景": {"zh-Hans": "设为当前镜头的背景", "zh-Hant": "設為目前鏡頭的背景", "en": "Use as this scene's background", "ja": "今のシーンの背景にする"},
   "放到当前镜头": {"zh-Hans": "放到当前镜头", "zh-Hant": "放到目前鏡頭", "en": "Put it on this scene", "ja": "今のシーンに置く"},
+  "还有 {0} 套画好没放，这两个按钮管最近的一套": {"zh-Hans": "还有 {0} 套画好没放，这两个按钮管最近的一套", "zh-Hant": "還有 {0} 套畫好沒放，這兩個按鈕管最近的一套", "en": "{0} sets are drawn and not put in yet; these buttons are for the latest one", "ja": "描き終えて未配置のセットが {0} 個あります。この 2 つのボタンは最後のものが対象です"},
   "不要了": {"zh-Hans": "不要了", "zh-Hant": "不要了", "en": "Discard", "ja": "破棄"},
   "选一张后还要画 {0} 张图，用你的 {1} 密钥按服务商价格收费": {"zh-Hans": "选一张后还要画 {0} 张图，用你的 {1} 密钥按服务商价格收费", "zh-Hant": "選一張後還要畫 {0} 張圖，用你的 {1} 金鑰按服務商價格收費", "en": "Once you pick one, {0} more pictures, on your {1} key at the service's own price", "ja": "1 枚選ぶと、あと {0} 枚描きます。あなたの {1} キーを使い、サービスの料金がかかります"},
   "贴纸没画出来，其余的放好了：加了 4 个镜头，现在在「闲聊」；可以在「直播素材」里只补贴纸": {"zh-Hans": "贴纸没画出来，其余的放好了：加了 4 个镜头，现在在「闲聊」；可以在「直播素材」里只补贴纸", "zh-Hant": "貼紙沒畫出來，其餘的放好了：加了 4 個鏡頭，現在在「閒聊」；可以在「直播素材」裡只補貼紙", "en": "The stickers didn't come out; the rest is in: 4 scenes added, you're on “Just chatting”. You can add only the stickers in Stream overlays", "ja": "ステッカーは描けませんでしたが、残りは配置しました：シーンを 4 つ追加し、「雑談」を表示中です。「配信パーツ」でステッカーだけ追加できます"},

@@ -29,6 +29,7 @@ export function KitMaker({ brain, onSettings }: { brain: BrainConfig; onSettings
       : <button key={i} aria-label={s ? tr('重画定调画面 {0}', i + 1) : tr('定调画面 {0}', i + 1)} disabled={!s || busy} onClick={() => void redrawKit(brain, pick.id, i)}><span>{s ? <>×<br />{tr('重画')}</> : '…'}</span></button>)}</div>}
     {!busy && kit.sets.map((s, i) => s && 'error' in s && <p key={i} className="hint error">{tr('定调画面 {0} 没画出来：{1}。单独重画会再收一张的费用', i + 1, tr(s.error))}</p>)}
     {!busy && kit.held.length > 0 && <div className="row"><button className="primary wide" disabled={upright} onClick={() => void putKit()}>{tr('放到这个项目')}</button><button onClick={dropHeld}>{tr('不要了')}</button></div>}
+    {!busy && kit.held.length > 1 && <p className="hint">{tr('还有 {0} 套画好没放，这两个按钮管最近的一套', kit.held.length)}</p>}
     {!busy && some && <button className={`${kit.held.length ? '' : 'primary '}wide`} disabled={!chosen || upright} onClick={() => void finishKit(brain, pick.id, picked)}>{chosen ? tr('用这张做整套') : tr('先点一张定调画面')}</button>}
     <p className="hint" role="status">{status || <>{cost}{(!some || left > 0) && <><br />
       {service.sees ? tr('这句话会发给文字模型；选中的定调画面会一起发给图片服务，后面几张照着它画') : tr('这句话会发给文字模型，写好的画面描述会发给图片服务')}</>}</>}</p>

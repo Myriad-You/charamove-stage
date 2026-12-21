@@ -100,6 +100,15 @@ try {
   await button('定调画面 3').click(); hold(); await button('用这张做整套').click(); await kit.getByText('正在画其余的画面').waitFor()
   await page.evaluate(async () => { const { emptyScene } = await import('/src/scene.ts'); window.__stage.store.replace({ ...emptyScene(), name: 'Third' }) }); release(null); await alert('项目换了')
   await button('不要了').click(); assert.equal(await button('放到这个项目').count(), 0); assert.equal(await kit.getByRole('alert').count(), 0); assert.deepEqual(await scenes(), ['Third'])
+  // two waiting: said, and only the latest is let go; the other, made again from its backdrop, no longer waits for a second go
+  const leave = async (backdrop, name) => {
+    await button(backdrop).click(); hold(); await button('用这张做整套').click(); await kit.getByText('正在画其余的画面').waitFor()
+    await page.evaluate(async (name) => { const { emptyScene } = await import('/src/scene.ts'); window.__stage.store.replace({ ...emptyScene(), name }) }, name); release(null); await alert('项目换了')
+  }
+  service.answer = () => null; await kit.getByRole('textbox').fill('窗边的小书房'); await button('重新画三张').click(); await images(3); await idle()
+  await leave('定调画面 1', 'Fourth'); await leave('定调画面 2', 'Fifth'); await kit.getByText('还有 2 套画好没放').waitFor()
+  await button('不要了').click(); await kit.getByText('还有 2 套画好没放').waitFor({ state: 'detached' }); await button('放到这个项目').waitFor()
+  await button('定调画面 1').click(); assert.equal(await asked(async () => { await button('用这张做整套').click(); await page.waitForFunction(() => window.__stage.store.project().scenes.length === 5); await idle() }), 0); assert.equal(await button('放到这个项目').count(), 0); await undo(); assert.deepEqual(await scenes(), ['Fifth']); report.waiting = 'the latest first, and never twice'
 
   // 画一张: closed and opened again it is still being drawn; its scene gone, the picture waits for another
   const maker = panel.locator('.picture-maker'), draw = maker.getByRole('button', { name: '画一张', exact: true })

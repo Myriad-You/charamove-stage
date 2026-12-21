@@ -143,10 +143,10 @@ export const finishKit = (brain: BrainConfig, model: string, pick: number) => go
   if (wait.status === 'rejected') throw wait.reason
   await put({ theme, file, rest, there, lost: sheet.status === 'rejected' ? message(sheet.reason) : '' }, here, false)
 })
-/** the set that waited longest, put into the project that is open now */
-export const putKit = () => go('put', 0, async (_, here) => { if (kit.held[0]) await put(kit.held[0], here, true) })
-/** the sets that waited, let go */
-export function dropHeld() { if (!run) set({ held: [], error: '' }) }
+/** the set that was kept last, put into the project that is open now */
+export const putKit = () => go('put', 0, async (_, here) => { const last = kit.held.at(-1); if (last) await put(last, here, true) })
+/** the same one, let go */
+export function dropHeld() { if (!run) set({ held: kit.held.slice(0, -1), error: '' }) }
 
 async function put(job: Job, here: () => boolean, anywhere: boolean) {
   set({ step: 'put' })
@@ -155,14 +155,15 @@ async function put(job: Job, here: () => boolean, anywhere: boolean) {
   if (!here()) return
   const other = !anywhere && !store.project().scenes.some((s) => job.there.includes(s.id))
   if (other || store.get().height > store.get().width) {
-    set({ held: kit.held.includes(job) ? kit.held : [...kit.held, job] })
+    set({ held: [...kit.held.filter((j) => j.rest !== rest), job] })
     tell(other ? tr('项目换了，画好的图还留着') : tr('舞台现在是竖屏，整套还没放：换回 16:9 再放，画好的图还留着'))
     return
   }
   // while someone may be watching, the stage stays on the scene it is on
   const stay = outputOn(), [chat] = store.addScenes((now, from) => assembleKit(now, from, theme, pics, { names: names(), background: imageBackground, uid }), !stay)
-  const lost = job.lost && tr('贴纸没画出来，其余的都放好了：{0}', job.lost)
-  set({ held: kit.held.filter((j) => j !== job), lost: lost ? { scene: chat.id, theme, file } : null, error: lost })
+  // the pictures are shared by every try at this set: stickers drawn since are there, and a copy that waited is done with
+  const lost = !rest.stickers && job.lost && tr('贴纸没画出来，其余的都放好了：{0}', job.lost)
+  set({ held: kit.held.filter((j) => j.rest !== rest), lost: lost ? { scene: chat.id, theme, file } : null, error: lost || '' })
   ui.say(lost ? (stay ? tr('贴纸没画出来，其余的放好了：加了 4 个镜头，没有切过去，「闲聊」在「镜头」里；可以在「直播素材」里只补贴纸') : tr('贴纸没画出来，其余的放好了：加了 4 个镜头，现在在「闲聊」；可以在「直播素材」里只补贴纸'))
     : stay ? tr('整套做好了：加了 4 个镜头，没有切过去；聊天用的叫「闲聊」，在「镜头」里') : tr('整套做好了：加了 4 个镜头，现在在「闲聊」'))
 }
