@@ -11,6 +11,7 @@ import type { VoiceboxProfile, VoiceboxResult } from './voicebox'
 import type { RealtimeSocketEvent } from './realtime'
 import type { BilibiliRoomEvent, BilibiliState } from './bilibili'
 import type { BlivechatEvent, BlivechatState } from './blivechat'
+import type { ObsSetup, ObsState } from './obs'
 
 /** a global hotkey: the keys and the command they send */
 export type Binding = { accelerator: string; do: string }
@@ -73,6 +74,15 @@ export type DesktopApi = DesktopInfo & {
     open(id: string, room: string): Promise<boolean>
     close(id: string): Promise<void>
     onRoom(callback: (id: string, event: BilibiliRoomEvent) => void): () => void
+  }
+  /** OBS, through its own WebSocket server: the password goes in (null: the one kept) and never comes back; stream does
+   *  nothing outside a press of the streamer's */
+  obs?: {
+    get(): Promise<ObsState>; connect(address: string, password: string | null): Promise<ObsState>; disconnect(): Promise<ObsState>; forget(): Promise<ObsState>
+    setUp(): Promise<ObsSetup>
+    scene(name: string): Promise<boolean>
+    stream(on: boolean): Promise<boolean>
+    onState(callback: (state: ObsState) => void): () => void
   }
   /** blivechat on this computer, whose plugin Stage is: choose asks for its folder and puts the plugin there */
   blivechat?: {

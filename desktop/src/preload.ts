@@ -18,6 +18,8 @@
 //                                        bilibili.ts)
 //   blivechat.get() / choose() / remove() / open(id) / close(id)   the chat blivechat gives its plugins, Stage being one
 //                                        (the Stage editor only; blivechat.ts)
+//   obs.get() / connect(address, password) / disconnect() / forget() / setUp() / scene(name) / stream(on)   OBS on this
+//                                        computer (the Stage editor only; obs.ts); stream only within a click or a key
 //   updates.get() / set(check) / dismiss(version)   a newer release on GitHub, checked at most once a day (the Stage
 //                                        editor only; null in a development run: updates.ts)
 // The page's side and this one share one description of all this, the protocol package's DesktopApi: what is given here
@@ -35,6 +37,7 @@ import type { CmdBody } from '#protocol/commands'
 import type { RealtimeSocketEvent } from '#protocol/realtime'
 import type { BilibiliRoomEvent, BilibiliState } from '#protocol/bilibili'
 import type { BlivechatEvent, BlivechatState } from '#protocol/blivechat'
+import type { ObsSetup, ObsState } from '#protocol/obs'
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
 
 const info = ipcRenderer.sendSync('livliv:info') as DesktopInfo | null
@@ -135,6 +138,22 @@ if (info) {
           const listener = (_event: IpcRendererEvent, id: string, value: BlivechatEvent) => callback(id, value)
           ipcRenderer.on('livliv:blivechat-room', listener)
           return () => { ipcRenderer.removeListener('livliv:blivechat-room', listener) }
+        },
+      },
+      // OBS, through its own WebSocket server (obs.ts): the password goes in and never comes back
+      obs: {
+        get: (): Promise<ObsState> => invoke('livliv:obs', 'get'),
+        connect: (address: string, password: string | null): Promise<ObsState> => invoke('livliv:obs', 'connect', address, password),
+        disconnect: (): Promise<ObsState> => invoke('livliv:obs', 'disconnect'),
+        forget: (): Promise<ObsState> => invoke('livliv:obs', 'forget'),
+        setUp: (): Promise<ObsSetup> => invoke('livliv:obs', 'setUp'),
+        scene: (name: string): Promise<boolean> => invoke('livliv:obs', 'scene', name),
+        // on air and off: only while the streamer's own press is being handled
+        stream: (on: boolean): Promise<boolean> => navigator.userActivation.isActive ? invoke('livliv:obs', 'stream', on) : Promise.resolve(false),
+        onState: (callback: (state: ObsState) => void) => {
+          const listener = (_event: IpcRendererEvent, value: ObsState) => callback(value)
+          ipcRenderer.on('livliv:obs-state', listener)
+          return () => { ipcRenderer.removeListener('livliv:obs-state', listener) }
         },
       },
       voicebox: {

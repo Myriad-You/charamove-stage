@@ -20,6 +20,7 @@ import type { SecretsStore } from './secrets'
 import type { RealtimeSockets } from './realtimeSocket'
 import type { BilibiliHost } from './bilibili'
 import type { BlivechatHost } from './blivechat'
+import type { ObsHost } from './obs'
 import type { UpdateCheck } from './updates'
 
 export type IpcDeps = {
@@ -33,6 +34,7 @@ export type IpcDeps = {
   realtimeSockets?: RealtimeSockets
   bilibili?: BilibiliHost
   blivechat?: BlivechatHost
+  obs?: ObsHost
   updates?: UpdateCheck
   capabilities: () => string[]
   local: () => { port: number; commandUrl: string } | null
@@ -98,6 +100,20 @@ export function registerIpc(deps: IpcDeps) {
     if (op === 'open') return blivechat.open(event.sender, id)
     if (op === 'close') return blivechat.close(id)
     throw new Error('Unknown blivechat operation')
+  })
+  // OBS (obs.ts): the Stage editor only. Going on air and off comes only from here, so neither the local API, a key, the
+  // AI nor a viewer can ask for it
+  handle('livliv:obs', (event, op, a, b) => {
+    const obs = deps.obs
+    if (!obs || APP !== 'stage' || event.sender !== mainContents()) throw new Error('Stage editor only')
+    if (op === 'get') return obs.state()
+    if (op === 'connect') return obs.connect(a, b)
+    if (op === 'disconnect') return obs.disconnect()
+    if (op === 'forget') return obs.forget()
+    if (op === 'setUp') return obs.setUp()
+    if (op === 'scene') return obs.scene(a)
+    if (op === 'stream' && typeof a === 'boolean') return obs.stream(a)
+    throw new Error('Unknown OBS operation')
   })
   // a newer release on GitHub (updates.ts): the Stage editor only; null in a development run, which never checks
   handle('livliv:updates', (event, op, value) => {

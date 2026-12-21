@@ -73,7 +73,7 @@ Stage 1.0 从「你来做什么」开始。选一个目标：准备清单只列�
   不需要密钥的[本机模型](#不用密钥的本机模型)，或者 livliv.ai 帐号。一对一聊天由 [Project AIRI](https://github.com/moeru-ai/airi) 提供记忆。
 - **声音。** OpenAI、阿里云百炼、硅基流动、Aniwaffle、Kokoro，或者用 [Voicebox](https://voicebox.sh) 在你的电脑上免费发声（桌面版）。
   支持按住说话和实时通话。
-- **直播。** Twitch 弹幕、B站弹幕（桌面版，可以直接读，也可以由 [blivechat](https://github.com/xfgryujk/blivechat) 转来）、输出到 OBS、用摄像头面捕、手柄、游戏连接和 Neuro SDK，还能请朋友一起上台。
+- **直播。** Twitch 弹幕、B站弹幕（桌面版，可以直接读，也可以由 [blivechat](https://github.com/xfgryujk/blivechat) 转来）、输出到 OBS（桌面版能替你设好 OBS，并一起切换场景）、用摄像头面捕、手柄、游戏连接和 Neuro SDK，还能请朋友一起上台。
   **AI 来开播** 遇到网络抖动或服务繁忙不会马上停。
 - **直播素材。** 弹幕框、礼物提醒、目标条、倒计时，直接画在舞台上，OBS 和录像里都有。自带六套样式，也可以说一句想要的风格，
   让你自己的模型生成；还能画背景和贴图。

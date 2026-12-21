@@ -1016,6 +1016,19 @@ button.account-cta:hover:not(:disabled) { background:#68549e;border-color:#68549
 .bilibili-code { display: block; width: 180px; height: 180px; margin: 4px auto 0; border: 1px solid var(--line); border-radius: 10px; }
 .chat-setup .row .hint { flex: 1; }
 .chat-setup .row .link { flex: none; }
+/* OBS in 输出到 OBS (ObsLink.tsx) */
+.output-settings { max-height: calc(100vh - 90px); overflow-y: auto; }
+.obs-link { margin: 14px 0; padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+.obs-link h4 { margin: 0 0 6px; font-size: 13px; }
+.obs-link .row { align-items: center; }
+.obs-link .row h4, .obs-link .row .hint { flex: 1; min-width: 0; margin: 0; }
+.obs-link .row input { flex: 1; min-width: 0; }
+.obs-link .link { flex: none; }
+.obs-link details { margin-top: 10px; font-size: 12px; }
+.obs-link summary { cursor: pointer; color: var(--fg-3); }
+.obs-pairs .field { margin-top: 8px; }
+.obs-air { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.obs-air > button, .obs-air .row { margin-top: 6px; }
 .widget-item { position: absolute; pointer-events: none; }
 .looks { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; margin: 6px 0 12px; }
 .look { border-radius: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 4px; border: 1px solid transparent; background: none; font-size: 12px; line-height: 16px; }

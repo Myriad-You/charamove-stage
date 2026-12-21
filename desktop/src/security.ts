@@ -44,12 +44,13 @@ export function hardenSession() {
   s.setUserAgent(`${s.getUserAgent().replace(/\s(Electron|livliv-desktop|LivLiv)\/\S+/g, '')} LivLivDesktop/${VERSION}`)
 }
 
-/** LivLiv Stage's output window, what OBS captures. See-through when its scene is; a transparent window can't be resized on Windows and has no frame (the page moves it and the editor closes it) */
+/** LivLiv Stage's output window, what OBS captures. See-through when its scene is; a transparent window can't be resized on Windows and has no frame (the page moves it and the editor closes it).
+ *  macOS's captures take a window whole, its title bar and round corners too: there it never has them */
 const outputWindow = (clear: boolean): BrowserWindowConstructorOptions => ({
   useContentSize: true, autoHideMenuBar: true,
   ...(clear
     ? { transparent: true, backgroundColor: '#00000000', frame: false, hasShadow: false, resizable: false, maximizable: false, fullscreenable: false }
-    : { backgroundColor: '#000000' }),
+    : { backgroundColor: '#000000', ...(process.platform === 'darwin' ? { frame: false, roundedCorners: false, hasShadow: false } : {}) }),
   webPreferences: webPreferences(),
 })
 
@@ -59,11 +60,17 @@ const outputWindow = (clear: boolean): BrowserWindowConstructorOptions => ({
 const outputs = new Set<BrowserWindow>()
 /** an output window is open: quitting then asks the editor first (main.ts) */
 export const outputOpen = () => [...outputs].some((w) => !w.isDestroyed())
+/** the one opened last, for OBS to capture (obs.ts) */
+export const lastOutput = () => [...outputs].filter((w) => !w.isDestroyed()).at(-1) ?? null
+let opened = () => {}
+export const onOutputOpened = (f: () => void) => { opened = f }
 function keepOutput(child: BrowserWindow, editor: WebContents) {
   child.webContents.setBackgroundThrottling(false)
+  // no title bar to move it by: the stage itself, as when it is see-through (stage/src/styles.css)
+  if (process.platform === 'darwin') child.webContents.on('dom-ready', () => { void child.webContents.insertCSS('.app.output { -webkit-app-region: drag }').catch(() => {}) })
   if (process.platform !== 'darwin') child.removeMenu()  // nothing to show on Alt in the capture
   const blocker = powerSaveBlocker.start('prevent-app-suspension')
-  outputs.add(child)
+  outputs.add(child); opened()
   child.once('closed', () => { outputs.delete(child); powerSaveBlocker.stop(blocker) })
   BrowserWindow.fromWebContents(editor)?.once('closed', () => { if (!child.isDestroyed()) child.close() })
 }

@@ -32,6 +32,8 @@ export type Settings = {
   updates: UpdateSettings
   /** the blivechat folder Stage's plugin was put in, or '' (blivechat.ts) */
   blivechat: string
+  /** where OBS is, and whether Stage looks for it as it starts (obs.ts); its password is in secrets.ts */
+  obs: { address: string; on: boolean }
 }
 
 const FORMAT = 2
@@ -45,6 +47,7 @@ const DEFAULTS = (): Settings => ({
   stage: { clickThrough: 'alpha', alwaysOnTop: true, bounds: {} },
   updates: defaultUpdates(),
   blivechat: '',
+  obs: { address: '', on: false },
 })
 
 const file = () => join(app.getPath('userData'), 'settings.json')
@@ -77,6 +80,7 @@ function merge(saved: Record<string, unknown>): Settings {
     },
     updates: readUpdates(saved.updates),
     blivechat: typeof saved.blivechat === 'string' ? saved.blivechat : '',
+    obs: { address: typeof o<Settings['obs']>(saved.obs).address === 'string' ? o<Settings['obs']>(saved.obs).address! : '', on: o<Settings['obs']>(saved.obs).on === true },
   }
 }
 
