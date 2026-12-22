@@ -37,3 +37,31 @@ test('a switch on either side brings the other, once; connecting moves neither',
   pair(second, ''); store.switchScene(second); assert.deepEqual([asked, JSON.parse(kept.get('livliv-stage:obs-scenes')!)], [['Break'], { gone: 'Old', [first]: 'Game' }])
   off(); Reflect.deleteProperty(globalThis, 'window')
 })
+
+test('a switch in OBS while a curtain closes here is the last word; OBS telling what it was asked for is not', async () => {
+  const { goTo, outputBy, keepTime } = await import('../src/cut')
+  let does = true
+  const asked: string[] = [], state = (scene: string): ObsState => ({ address: '', password: true, status: 'on', version: '33', scenes: ['Game', 'Break', 'Ad'], scene, own: null, stream: { state: 'off', time: 0, dropped: 0, failed: false } })
+  let tell = (_: ObsState) => {}
+  const obs = { get: async () => state('Game'), onState: (f: typeof tell) => { tell = f; return () => {} }, scene: async (name: string) => { asked.push(name); return does } }
+  Object.defineProperty(globalThis, 'window', { configurable: true, value: Object.assign(globalThis, { livlivDesktop: { obs } }) })
+  const first = store.get().id, second = store.addScene(true)!, third = store.addScene(true)!
+  const wipe = { wall: '#ffffff', paper: '#ffffff', line: '#333333', fill1: '#ffcccc', fill2: '#ccccff', stickers: [] }
+  for (const id of [first, second, third]) { store.switchScene(id); store.set({ wipe }) }
+  store.switchScene(first); outputBy(() => true)
+  const off = watchObs(); await new Promise((r) => setImmediate(r)); for (const id of Object.keys(obsState().pairs)) pair(id, '')
+  pair(first, 'Game'); pair(second, 'Break'); pair(third, '')
+  const covered = () => keepTime(Date.now() + 1000)
+  tell(state('Game'))
+  goTo(second); tell(state('Ad')); covered(); assert.deepEqual([store.get().id, asked], [first, []], 'gone to the ad in OBS: it stays there')
+  goTo(second); tell(state('Game')); covered(); assert.deepEqual([store.get().id, asked], [first, []], 'back to the one shown here: no longer to the other')
+  goTo(second); covered(); assert.deepEqual([store.get().id, asked], [second, ['Break']])
+  goTo(third); tell(state('Break')); covered(); assert.equal(store.get().id, third, 'OBS has only done as asked')
+  // turned down by OBS, then picked there by hand: that is a choice like any other
+  tell(state('Game')); assert.equal(store.get().id, first)
+  does = false; goTo(second); covered(); await new Promise((r) => setImmediate(r)); store.switchScene(first)
+  goTo(third); tell(state('Break')); covered(); assert.equal(store.get().id, second)
+  // told late, after going back here already: both on the same one in the end
+  does = true; tell(state('Game')); goTo(second); covered(); store.switchScene(first); tell(state('Break')); assert.equal(store.get().id, second)
+  off(); outputBy(() => false); store.switchScene(first); Reflect.deleteProperty(globalThis, 'window')
+})

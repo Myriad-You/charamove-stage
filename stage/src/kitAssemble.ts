@@ -1,34 +1,52 @@
-// 一句话生成整套, put together: five new scenes to go after the ones there are — the chat, with the cast as it stands in
+// 一句话生成整套, put together: six new scenes to go after the ones there are — the chat, with the cast as it stands in
 // the scene being edited; the game, the cast small beside a frame the game shows through; and the three quiet screens
-// (starting soon, a break, the end) with the cast stepped off. The scenes already there are left as they are;
-// store.addScenes puts the new ones in place, so one undo takes them all.
+// (starting soon, a break, the end) with the cast stepped off; and the room's cover (kitCover.ts). Each is come to behind
+// a curtain in the set's colours (wipe.ts). The scenes already there are left as they are; store.addScenes puts the new
+// ones in place, so one undo takes them all. An upright stage has the same six, the first five laid out for it in
+// kitUpright.ts.
 import type { CharacterItem, ImageItem, Item, Project, Scene, SubtitleItem, TextItem } from './scene'
 import { deskBox, gameBar, gameBox, GAME_DESK, kitSize } from './kitPictures'
 import { frameScale, scallopInner } from './widgetPaint'
+import { coverScene, type Head } from './kitCover'
 import { kitLook, type Theme } from './kitTheme'
-import { readWidget, type WidgetItem, type WidgetSettings } from './widgets'
+import { uprightKit, uprightSitting, uprightStickers } from './kitUpright'
+import { WIPE_STICKERS, type Wipe } from './wipe'
+import { readWidget, type GiftPic, type WidgetItem, type WidgetSettings } from './widgets'
 
 export type Pic = { key: string; url: string; w: number; h: number }
 /** the pictures, kept as assets: the backdrop picked, the quiet picture, the desk, the stickers cut from their sheet,
- *  the game scene's frame and its small desk */
-export type KitPictures = { set: Pic; wait: Pic; desk: Pic; stickers: Pic[]; game: Pic; gameDesk: Pic }
-export type KitNames = { chat: string; game: string; frame: string; start: string; break: string; end: string; desk: string; sticker: (n: number) => string }
-/** game: the game scene's background, what OBS sees through: transparent in the desktop app, green on a web page */
-type Make = { names: KitNames; background: (url: string) => string; game: string; uid: () => string }
+ *  the gift alerts' three (none when they weren't drawn), the game scene's frame and its small desk, the strip on the
+ *  cover */
+export type KitPictures = { set: Pic; wait: Pic; desk: Pic; stickers: Pic[]; gifts: Pic[]; game: Pic; gameDesk: Pic; strip: Pic }
+export type KitNames = { chat: string; game: string; frame: string; start: string; break: string; end: string; cover: string; strip: string; desk: string; sticker: (n: number) => string }
+/** game: the game scene's background, what OBS sees through: transparent in the desktop app, green on a web page. head: where a
+ *  character's face is in its picture, when that is known */
+type Make = { names: KitNames; background: (url: string) => string; game: string; uid: () => string; head?: (id: string) => Head | null }
+
+/** the gift alerts' pictures, as an alert has them */
+export const giftArt = (pics: readonly Pic[]): { art?: GiftPic[] } => pics.length ? { art: pics.map((p) => ({ asset: p.key, url: p.url })) } : {}
 
 const fitIn = (p: Pic, w: number, h: number) => { const k = Math.min(w / p.w, h / p.h); return { w: Math.round(p.w * k), h: Math.round(p.h * k) } }
 
-/** the scene the cast is taken from: the one being edited, or, with nobody showing in it, the nearest one with somebody */
+const setOf = ({ off: _off, ...wipe }: Wipe) => JSON.stringify(wipe)
+/** a set's game: its frame lies over all of the stage */
+const isGame = (s: Scene) => s.items.some((i) => i.kind === 'image' && i.locked && !i.x && !i.y && i.w === s.width && i.h === s.height)
+/** the scene the cast is taken from: the one being edited, or, with nobody showing in it, the nearest one with somebody.
+ *  In a set's game and on its cover they are placed for that picture alone: from either, it is the chat of that set (the
+ *  same curtain; the cover has the chat's backdrop too), if it is still there */
 function castScene(project: Project, from: Scene): Scene {
-  const at = project.scenes.findIndex((s) => s.id === from.id), far = (s: Scene) => Math.abs(project.scenes.indexOf(s) - at)
-  const seen = (s: Scene) => s.items.some((i) => i.kind === 'character' && !i.hidden)
-  return seen(from) ? from : project.scenes.filter(seen).sort((a, b) => far(a) - far(b))[0] ?? from
+  const near = (to: Scene) => { const at = project.scenes.findIndex((s) => s.id === to.id), far = (s: Scene) => Math.abs(project.scenes.indexOf(s) - at); return (a: Scene, b: Scene) => far(a) - far(b) }
+  const seen = (s: Scene) => s.items.some((i) => i.kind === 'character' && !i.hidden), bare = (s: Scene) => !s.items.some((i) => i.kind === 'widget')
+  const found = seen(from) ? from : project.scenes.filter(seen).sort(near(from))[0] ?? from, { wipe } = found, game = isGame(found)
+  if (!wipe || !game && !bare(found)) return found
+  return project.scenes.filter((s) => s.id !== found.id && s.wipe && setOf(s.wipe) === setOf(wipe) && seen(s) && !isGame(s) && !bare(s) && (game || s.backgroundAsset === found.backgroundAsset)).sort(near(found))[0] ?? found
 }
 
 const image = (id: string, p: Pic, name: string, x: number, y: number, w: number, h: number, hidden = false): ImageItem =>
   ({ id, kind: 'image', asset: p.key, url: p.url, name, x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), rotation: 0, flip: false, ...(hidden ? { hidden } : {}) })
 /** two stickers stand on the desk at its ends; the others wait, hidden, for the streamer to show where they like */
 export function stickerItems(pics: readonly Pic[], W: number, H: number, { names, uid }: Pick<Make, 'names' | 'uid'>): ImageItem[] {
+  if (H > W) return uprightStickers(pics, W, H).map((b, i) => image(uid(), pics[i], names.sticker(i + 1), b.x, b.y, b.w, b.h, b.hidden))
   const desk = deskBox(W, H)
   return pics.map((p, i) => {
     const { w, h } = fitIn(p, W * .09, H * .12), name = names.sticker(i + 1)
@@ -40,6 +58,7 @@ export function stickerItems(pics: readonly Pic[], W: number, H: number, { names
 /** in the game scene, the first two stickers stand on the bar, one at each end, over the lower edge of the game's frame
  *  (one very low only stands there) */
 export function sittingItems(pics: readonly Pic[], W: number, H: number, { names, uid }: Pick<Make, 'names' | 'uid'>): ImageItem[] {
+  if (H > W) return uprightSitting(pics, W, H).map((b, i) => image(uid(), pics[i], names.sticker(i + 1), b.x, b.y, b.w, b.h))
   const box = gameBox(W, H), bar = gameBar(W, H)
   return pics.slice(0, 2).map((p, i) => {
     const { w, h } = fitIn(p, W * .075, H * .11), x = i ? box.x + box.w - W * .03 - w : box.x + W * .03
@@ -74,7 +93,10 @@ function inColumn(items: Item[], subtitles: SubtitleItem[], W: number, H: number
   return { cast, said }
 }
 
-/** the five scenes, the chat first, the game after it */
+/** the stickers on the curtain of a set */
+export const wipeStickers = (pics: readonly Pic[]): Wipe['stickers'] => pics.slice(0, WIPE_STICKERS).map(({ key, url }) => ({ key, url }))
+
+/** the six scenes, the chat first, the game after it, the cover last */
 export function assembleKit(project: Project, now: Scene, theme: Theme, pics: KitPictures, make: Make): Scene[] {
   const from = castScene(project, now), { names, background, uid } = make
   const W = from.width, H = from.height, look = kitLook(theme.palette), size = kitSize(W, H), { ink, paper, line } = theme.palette
@@ -97,6 +119,10 @@ export function assembleKit(project: Project, now: Scene, theme: Theme, pics: Ki
   // wherever it goes), the desk in front of them, their subtitles in front of that
   const cast = from.items.filter((i) => i.kind === 'character'), whose = new Set(cast.map((c) => c.id))
   const dressed = () => from.items.flatMap((i): Item[] => i.kind === 'character' ? [i] : i.kind === 'image' && i.attachment && whose.has(i.attachment.of) ? [{ ...i, id: uid() }] : [])
+  // whichever way the stage stands: the cover last, the curtain on all of them
+  const { wall, fill1, fill2 } = theme.palette, wipe: Wipe = { wall, paper, line, fill1, fill2, stickers: wipeStickers(pics.stickers) }
+  const whole = (scenes: Scene[]) => [...scenes, coverScene(from, dressed(), theme, pics, make)].map((s) => ({ ...s, wipe }))
+  if (H > W) return whole(uprightKit(theme, pics, make, { from, dressed, widget, text, scene, image, wide, size, stickers: stickerItems, sitting: sittingItems, gifts: giftArt }))
   // one standing on the stage's bottom edge goes down a little, its own bubble with it: a sleeve cut off by the side of
   // its picture ended above the desk, higher still as it sways. One the streamer put elsewhere stays
   const down = Math.round(H * .06), lower = new Set(cast.filter((c) => Math.abs(c.y + c.h - H) <= 2).map((c) => c.id))
@@ -107,7 +133,7 @@ export function assembleKit(project: Project, now: Scene, theme: Theme, pics: Ki
   const aw = W * .3, ax = (W - aw) / 2, ay = H * .03, heads = shown.filter((c) => c.x < ax + aw && c.x + c.w > ax).map((c) => c.y)
   const ah = Math.min(H * .2, Math.max(H * .12, Math.min(H, ...heads) - H * .015 - ay))
   const chat = scene(names.chat, pics.set, [...seated, image(uid(), pics.desk, names.desk, desk.x, desk.y, desk.w, desk.h), ...stickerItems(pics.stickers, W, H, make),
-    widget({ type: 'chat', rows: 8 }, W * .055, H * .2, W * .23, H * .64), widget({ type: 'alert', words: theme.words.thanks }, ax, ay, aw, ah), ...subtitles])
+    widget({ type: 'chat', rows: 8 }, W * .055, H * .2, W * .23, H * .64), widget({ type: 'alert', words: theme.words.thanks, ...giftArt(pics.gifts) }, ax, ay, aw, ah), ...subtitles])
 
   // the game: the frame at the bottom, locked (the hole and the game under it in OBS go together), the game seen through its hole (OBS has it under the window, or keys the green
   // out); the cast in the right column behind a small desk, the chat above them, the thanks over the top of the game,
@@ -117,7 +143,7 @@ export function assembleKit(project: Project, now: Scene, theme: Theme, pics: Ki
   const { cast: beside, said } = inColumn(dressed(), from.items.flatMap((i) => i.kind === 'subtitle' ? [{ ...i, id: uid() }] : []), W, H)
   const game: Scene = { ...from, id: uid(), name: names.game, background: make.game, backgroundAsset: undefined, items: [{ ...image(uid(), pics.game, names.frame, 0, 0, W, H), locked: true }, ...beside,
     image(uid(), pics.gameDesk, names.desk, table.x, table.y, table.w, table.h), ...sittingItems(pics.stickers, W, H, make),
-    widget({ type: 'chat', rows: 6 }, W * .775, H * .09, W * .2, H * .46), widget({ type: 'alert', words: theme.words.thanks }, box.x + (box.w - W * .3) / 2, box.y + H * .028, W * .3, H * .13),
+    widget({ type: 'chat', rows: 6 }, W * .775, H * .09, W * .2, H * .46), widget({ type: 'alert', words: theme.words.thanks, ...giftArt(pics.gifts) }, box.x + (box.w - W * .3) / 2, box.y + H * .028, W * .3, H * .13),
     { id: uid(), kind: 'text', text: theme.words.game, size: letters, font: 'round', color: ink, bg: 'transparent', align: 'left', x: Math.round(inner.x + letters * .8), y: Math.round(inner.y), w: Math.round(inner.w - letters * 1.6), h: Math.round(inner.h) },
     ...said] }
 
@@ -127,5 +153,5 @@ export function assembleKit(project: Project, now: Scene, theme: Theme, pics: Ki
     // no title of its own: the one above it says it
     ...(countdown ? [widget({ type: 'countdown', title: '', done: w.done, secs: 300 }, W * .415, H * .475, W * .17, H * .115)] : []),
     text(sub, H * (countdown ? .615 : .535), H * .066, H * .036, { color: ink, bg: paper })])
-  return [chat, game, quiet(names.start, w.start, w.startSub, true), quiet(names.break, w.break, w.breakSub, false), quiet(names.end, w.end, w.endSub, false)]
+  return whole([chat, game, quiet(names.start, w.start, w.startSub, true), quiet(names.break, w.break, w.breakSub, false), quiet(names.end, w.end, w.endSub, false)])
 }

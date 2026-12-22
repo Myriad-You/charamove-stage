@@ -17,6 +17,8 @@ import { onRemoteSounds, remoteSounds } from './collab/streams'
 import { onThrown } from './throws'
 import type { Flight } from './throwPlan'
 import { liveNow, onLive, onRung, type Live } from './widgetFeed'
+import { onWipe } from './cut'
+import { HOLD, type Taped } from './wipe'
 
 /** a pose at `t` seconds into the take: the params in the track's key order, the move (x, y, s; a full-body
  *  character's crouch and dip after them: its feet stay on the ground), the expressions */
@@ -46,6 +48,8 @@ export type Take = {
   /** what the 直播素材 showed, each time it changed (widgetFeed.ts); clock: Date.now() less performance.now() */
   widgets?: { t: number; live: Live }[]
   clock?: number
+  /** the curtains between scenes (cut.ts), the first behind */
+  wipes?: Taped[]
   mic: { blob: Blob; at: number } | null
   remote: { blob: Blob; at: number; gain: { at: number; value: number }[] }[]
 }
@@ -114,7 +118,7 @@ export async function record(mic: boolean, inputStatus?: (error: Error | null) =
   if (microphone) { offInput = onInputs(switchMicrophone); switchMicrophone() }
 
   const t0 = performance.now()
-  const take: Take = { t0, cuts: [], seconds: 0, tracks: new Map(), scenes: [{ t: 0, scene: store.get() }], convs: [], clips: [], throws: [], widgets: [{ t: 0, live: liveNow() }], clock: Date.now() - t0, mic: null, remote: [] }
+  const take: Take = { t0, cuts: [], seconds: 0, tracks: new Map(), scenes: [{ t: 0, scene: store.get() }], convs: [], clips: [], throws: [], widgets: [{ t: 0, live: liveNow() }], wipes: [], clock: Date.now() - t0, mic: null, remote: [] }
   const sec = () => onTape(take, performance.now())
   let waiting: Cut | null = null
   const soundsNow = () => [...remoteSounds(), ...[...actors.values()].flatMap((actor) => actor.liveAudio ? [{ id: 'realtime:' + actor.item.id, stream: actor.liveAudio, volume: 1 }] : [])]
@@ -147,6 +151,11 @@ export async function record(mic: boolean, inputStatus?: (error: Error | null) =
     onHeard((h) => take.clips.push(h)),
     onLive(() => take.widgets!.push({ t: sec(), live: liveNow() })),
     onRung((r) => take.clips.push({ who: 'widget', blob: r.blob, start: r.at, stop: null, gain: [{ at: r.at, value: r.volume }] })),
+    onWipe((p) => {
+      const on = (at: number) => onTape(take, at - take.clock!), one: Taped = { id: p.id, wipe: p.wipe, at: on(p.at), cover: p.open === null ? null : on(p.open - HOLD) }
+      const i = take.wipes!.findIndex((w) => w.id === p.id)
+      if (i < 0) take.wipes!.push(one); else take.wipes![i] = { ...one, at: take.wipes![i].at }
+    }),
     onThrown((f, ago) => take.throws.push({ t: sec() - ago / 1000, f })),
   ]
   // Keep the original source for export even when a friend leaves and releases their session assets.

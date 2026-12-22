@@ -73,17 +73,18 @@ export function areStickers(found: readonly Piece[], data: ArrayLike<number>, w:
   return false
 }
 
-/** the sheet as files, one a sticker; asked: how many it was to have. One that isn't stickers is an error */
-export async function cutSheet(file: Blob, asked: number): Promise<File[]> {
+/** the sheet as files, one a sticker; asked: how many it was to have. One that isn't stickers is an error. gifts: each has
+ *  its place (kitPrompt.ts), so it is all of them or an error, what hangs loosely (a ribbon, a tag) taken with its own */
+export async function cutSheet(file: Blob, asked: number, gifts = false): Promise<File[]> {
   const image = await createImageBitmap(file), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!
   try {
     c.width = image.width; c.height = image.height; g.drawImage(image, 0, 0)
-    const { data } = g.getImageData(0, 0, c.width, c.height), found = pieces(data, c.width, c.height), files: File[] = []
-    if (!areStickers(found, data, c.width, c.height, asked)) throw new Error(tr('图里没有分开的透明底贴纸'))
+    const { data } = g.getImageData(0, 0, c.width, c.height), found = pieces(data, c.width, c.height, gifts ? { most: asked, gap: Math.round(Math.min(c.width, c.height) * .03) } : {}), files: File[] = []
+    if (!areStickers(found, data, c.width, c.height, asked) || (gifts && found.length < asked)) throw new Error(gifts ? tr('图里没有分开的三件礼物') : tr('图里没有分开的透明底贴纸'))
     for (const [i, p] of found.entries()) {
       const one = document.createElement('canvas'); one.width = p.w; one.height = p.h
       one.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(p.data), p.w, p.h), 0, 0)
-      files.push(await png(one, `sticker-${i + 1}.png`))
+      files.push(await png(one, `${gifts ? 'gift' : 'sticker'}-${i + 1}.png`))
     }
     return files
   } finally { image.close() }
@@ -95,13 +96,18 @@ export type DeskAt = { mid: number; width: number; top: number }
 export const CHAT_DESK: DeskAt = { mid: .5, width: .4, top: .86 }
 /** the game scene's: a small one in the right column, under the chat, the cast behind it */
 export const GAME_DESK: DeskAt = { mid: .885, width: .21, top: .925 }
+/** the same two on an upright stage: the chat's nearly from edge to edge, the game's under the right half; both higher,
+ *  for a phone's app lays its own chat over the bottom of the picture */
+export const UPRIGHT_DESK: DeskAt = { mid: .5, width: .97, top: .72 }, UPRIGHT_GAME_DESK: DeskAt = { mid: .76, width: .44, top: .78 }
+export const chatDesk = (W: number, H: number) => H > W ? UPRIGHT_DESK : CHAT_DESK
+export const gameDesk = (W: number, H: number) => H > W ? UPRIGHT_GAME_DESK : GAME_DESK
 /** the desk's box on a stage W × H */
-export function deskBox(W: number, H: number, at = CHAT_DESK) {
-  const k = H / 1080, top = Math.round(H * at.top), w = Math.round(W * at.width), over = Math.round(16 * k)
+export function deskBox(W: number, H: number, at = chatDesk(W, H)) {
+  const k = Math.min(W, H) / 1080, top = Math.round(H * at.top), w = Math.round(W * at.width), over = Math.round(16 * k)
   return { x: Math.round(W * at.mid - w / 2) - over, y: top, w: w + 2 * over, h: H - top, k, over }
 }
 /** the desk as a picture its box's size: a white top, a scalloped edge under it, a cloth in fill1 with its folds */
-export async function deskFile(p: Palette, W: number, H: number, at = CHAT_DESK): Promise<File> {
+export async function deskFile(p: Palette, W: number, H: number, at = chatDesk(W, H)): Promise<File> {
   const box = deskBox(W, H, at), { k, over } = box, c = document.createElement('canvas'), g = c.getContext('2d')!
   c.width = box.w; c.height = box.h
   const x = over, y = 2 * k, w = box.w - 2 * over, low = box.h + 10
@@ -120,30 +126,34 @@ export async function deskFile(p: Palette, W: number, H: number, at = CHAT_DESK)
   return png(c, 'desk.png')
 }
 
-/** the size of a set's overlay words on a stage W × H: the scallops of every frame of the set go by it */
-export const kitSize = (W: number, H: number) => Math.max(16, Math.round(Math.min(W, H) * .024))
+/** the size of a set's overlay words on a stage W × H: the scallops of every frame of the set go by it. An upright stage
+ *  is as wide as a phone, so they are bigger there */
+export const kitSize = (W: number, H: number) => Math.max(16, Math.round(Math.min(W, H) * (H > W ? .031 : .024)))
 /** where the game shows in the game scene: most of the stage on the left, 16:9, with room above it for the frame and
  *  below it for the bar; OBS shows it through the hole the frame leaves (or a chroma key, through green). On a stage less
- *  wide than 16:9 it is less high, and it and its bar stand in the middle of the height */
+ *  wide than 16:9 it is less high, and it and its bar stand in the middle of the height. Upright: across the top,
+ *  nearly as wide as the stage, under where a phone's app has its own bar */
 export function gameBox(W: number, H: number) {
+  if (H > W) { const h = Math.round(Math.min(W * .912 * 9 / 16, H * .29)), w = Math.round(h * 16 / 9); return { x: Math.round((W - w) / 2), y: Math.round(H * .12), w, h } }
   const w = Math.round(W * .715), h = Math.round(Math.min(w * 9 / 16, H * .713))
   return { x: Math.round(W * .032), y: Math.round(H * .072 + (H * .713 - h) / 2), w, h }
 }
 /** the bar under the game the day's line is written on */
 export function gameBar(W: number, H: number) {
   const box = gameBox(W, H)
+  if (H > W) return { x: Math.round(W * .03), y: Math.round(box.y + box.h + H * .043), w: Math.round(W * .94), h: Math.round(H * .058) }
   return { x: Math.round(W * .04), y: Math.round(box.y + box.h + H * .075), w: Math.round(W * .7), h: Math.round(H * .095) }
 }
 
 /** the game scene's ground, a picture the stage's size: the wall in stripes, a floor, the game's scalloped frame with
  *  nothing inside it (truly see-through), and the bar's frame. The desk goes in front of the cast, so it is its own */
 export async function gameFrameFile(p: Palette, W: number, H: number): Promise<File> {
-  const c = document.createElement('canvas'), g = c.getContext('2d')!, look = kitLook(p), size = kitSize(W, H), k = H / 1080
+  const c = document.createElement('canvas'), g = c.getContext('2d')!, look = kitLook(p), size = kitSize(W, H), k = Math.min(W, H) / 1080, bands = H > W ? 14 : 24
   c.width = W; c.height = H
-  const at = (i: number) => Math.round(i * W / 24)
+  const at = (i: number) => Math.round(i * W / bands)
   g.fillStyle = p.wall; g.fillRect(0, 0, W, H)
-  g.fillStyle = mix(p.wall, p.paper, .45); for (let i = 1; i < 24; i += 2) g.fillRect(at(i), 0, at(i + 1) - at(i), H)
-  const floor = Math.round(H * .88)
+  g.fillStyle = mix(p.wall, p.paper, .45); for (let i = 1; i < bands; i += 2) g.fillRect(at(i), 0, at(i + 1) - at(i), H)
+  const floor = Math.round(H * (H > W ? .84 : .88))
   g.fillStyle = mix(p.wall, p.fill2, .55); g.fillRect(0, floor, W, H - floor)
   g.fillStyle = p.line; g.fillRect(0, floor - 1.2 * k, W, 2.4 * k)
   // the frame's inner box is the game's box: what the frame holds is cut out, its inner line kept whole
@@ -155,4 +165,14 @@ export async function gameFrameFile(p: Palette, W: number, H: number): Promise<F
   const bar = gameBar(W, H)
   scallop(g, look, bar.x, bar.y, bar.w, bar.h, frameScale(size, bar.w, bar.h), p.paper)
   return png(c, 'game-frame.png')
+}
+
+/** the size of the strip under a cover's title (kitCover.ts) */
+export const coverStrip = (W: number, H: number) => { const h = Math.round(Math.min(W, H) * .125); return { w: Math.round(Math.min(W * .74, h * 5.6)), h } }
+/** the strip as a picture its size: the game scene's bar, by itself */
+export async function coverStripFile(p: Palette, W: number, H: number): Promise<File> {
+  const { w, h } = coverStrip(W, H), c = document.createElement('canvas')
+  c.width = w; c.height = h
+  scallop(c.getContext('2d')!, kitLook(p), 0, 0, w, h, frameScale(kitSize(W, H) * 1.3, w, h), p.paper)
+  return png(c, 'cover-strip.png')
 }

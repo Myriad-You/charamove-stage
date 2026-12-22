@@ -2,6 +2,7 @@
 // when what it shows changes (widgetPaint.ts).
 import { useEffect, useRef } from 'react'
 import { tr, useLocale } from './i18n'
+import { giftPicture, onGiftPicture } from './giftPictures'
 import { font } from './paint'
 import { giftWords, liveNow, onLive } from './widgetFeed'
 import { paintWidget, stillFor, type Samples } from './widgetPaint'
@@ -26,16 +27,18 @@ export function WidgetView({ item, edit, scale }: { item: WidgetItem; edit: bool
       const W = Math.round((item.w + ox * 2) * k), H = Math.round((item.h + oy * 2) * k), now = Date.now()
       if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H }
       g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H); g.setTransform(k, 0, 0, k, ox * k, oy * k)
-      paintWidget(g, item, liveNow(), now, font(), edit ? samples() : undefined)
+      paintWidget(g, item, liveNow(), now, font(), edit ? samples() : undefined, giftPicture)
       const still = stillFor(item, liveNow(), now)
       if (!still) frame = requestAnimationFrame(draw)
       else if (still < Infinity) timer = window.setTimeout(draw, Math.min(still + 5, 60_000))
     }
     const kick = () => { if (!frame) frame = requestAnimationFrame(draw) }
     kick()
+    // a gift's picture is there before the gift is
+    if (item.type === 'alert') item.art?.forEach((pic) => pic && giftPicture(pic))
     void document.fonts.ready.then(kick)
-    const off = onLive(kick)
-    return () => { off(); cancelAnimationFrame(frame); clearTimeout(timer) }
+    const off = onLive(kick), offPicture = onGiftPicture(kick)
+    return () => { off(); offPicture(); cancelAnimationFrame(frame); clearTimeout(timer) }
   }, [item, edit, scale, locale])
   return <canvas ref={ref} className="widget-item" width={1} height={1} aria-hidden="true" style={{ left: `${-OVER * 100}%`, top: `${-OVER * 100}%`, width: `${100 + OVER * 200}%`, height: `${100 + OVER * 200}%` }} />
 }

@@ -1,5 +1,5 @@
 // What the image model is asked for in 一句话生成整套 (kitTheme.ts has what they are drawn from): one backdrop that sets
-// the tone, then a quiet picture and a sheet of stickers drawn after it. Each line is here because a picture without
+// the tone, then a quiet picture, a sheet of stickers and one of gifts drawn after it. Each line is here because a picture without
 // it came out worse: the drawing told as numbers (line colour and width, one flat colour a surface, each colour's share
 // of the picture), not as moods ("cosy", "glowing" bring yellow light and clutter); no light source, so no glow; and
 // what is left empty told as what is there ("only bare wall"), for whatever is named, a person too, gets drawn.
@@ -33,8 +33,14 @@ function fit(theme: Theme, body: (t: Theme, short: boolean) => string, most?: nu
 }
 
 /** the backdrop the set is drawn after (no picture to go by): the left third left for viewers' lines, the middle for
- *  whoever stands there, all the place's things in one corner on the right */
-export const setPrompt = (theme: Theme, most?: number) => fit(theme, ({ place, palette }, short) => `A backdrop for a live stream, 16:9: ${place}. Seen straight on at eye level.
+ *  whoever stands there, all the place's things in one corner on the right. Upright, a desk stands across the bottom
+ *  quarter and whoever is there takes most of the width: the things rise beside the head, and the wall over it is left */
+export const setPrompt = (theme: Theme, most?: number, upright = false) => fit(theme, ({ place, palette }, short) => upright ? `A backdrop for a live stream, tall 9:16: ${place}. Seen straight on at eye level.
+${short ? 'The top third is plain bare wall. Below it the left and the middle hold only bare wall and floor. On the right the place\'s things rise in one lived-in corner, large, overlapping, most cut by the right edge.' : `The top third, from side to side, is plain bare wall with nothing on it: something is put over it later.
+Below it the left and the middle hold only bare wall, skirting board and floor; the floor is the bottom quarter.
+The things this place is known by are all on the right, one lived-in corner from a third of the way down to the floor: large, one above another, some overlapping others, most cut by the right edge.`}
+
+${kitStyle(palette, true, short)}` : `A backdrop for a live stream, 16:9: ${place}. Seen straight on at eye level.
 The left third, from top to bottom, is plain bare wall with nothing on it: something is put over it later.
 The middle holds only bare wall, skirting board and floor.
 The things this place is known by are all in the right third, one lived-in corner: close together, some overlapping others, some cut by the right edge.
@@ -42,16 +48,29 @@ The things this place is known by are all in the right third, one lived-in corne
 ${kitStyle(palette, true, short)}`, most)
 
 /** the quiet picture for the start, the break and the end: the same place close up, the middle across left plain for
- *  a title. like: it is shown the backdrop */
-export const waitPrompt = (theme: Theme, like: boolean, most?: number) => fit(theme, ({ place, waitView, palette }, short) => `${like ? KIT_REF : ''}A quiet picture of the same set, 16:9: ${waitView}. Close and wide, seen straight on, filling the picture.${like ? '' : ` It is in this place: ${place}.`}
+ *  a title. like: it is shown the backdrop. Upright, the title, the countdown and a line stand one under another, and a
+ *  phone's app covers the lowest part: the empty part is the upper two thirds */
+export const waitPrompt = (theme: Theme, like: boolean, most?: number, upright = false) => fit(theme, ({ place, waitView, palette }, short) => upright ? `${like ? KIT_REF : ''}A quiet picture of the same set, tall 9:16: ${waitView}. Close, seen straight on, filling the picture from top to bottom.${like ? '' : ` It is in this place: ${place}.`}
+${short ? 'The upper two thirds stay plain and empty.' : 'From the top down to two thirds of the height, from the left edge to the right edge, it stays plain and empty: a title is set there later.'}
+Small things only in the bottom third, at the left and at the right.
+
+${kitStyle(palette, true, short)}` : `${like ? KIT_REF : ''}A quiet picture of the same set, 16:9: ${waitView}. Close and wide, seen straight on, filling the picture.${like ? '' : ` It is in this place: ${place}.`}
 Across the middle, from the left edge to the right edge, it stays plain and empty: a title is set there later.
 Small things only along the bottom and at the far left and far right.
 
 ${kitStyle(palette, true, short)}`, most)
 
+const ALONE = 'Each thing is isolated on a transparent background: nothing behind it or under it, no cast shadow, no white rim.'
 /** the stickers, all on one sheet so they come out as one set; cut apart after (kitPictures.ts) */
 export const stickerPrompt = (theme: Theme, like: boolean, most?: number) => fit(theme, ({ place, stickers, palette }, short) => `${like ? KIT_REF : `Small things from this place: ${place}.\n`}A sheet with ${COUNT[stickers.length]} small separate things, ${stickers.length > 3 ? `two rows of ${COUNT[Math.ceil(stickers.length / 2)]}` : 'in one row'}, wide empty space between them so that no two come near each other:
 ${stickers.map((s, i) => `${i + 1} ${s}`).join('; ')}.
-Each thing is isolated on a transparent background: nothing behind it or under it, no cast shadow, no white rim.
+${ALONE}
+
+${kitStyle(palette, false, short)}`, most)
+/** the gift alerts' three pictures, on one sheet, in the order of their Tier (widgets.ts). As high as each other: how big
+ *  each is shown is the alert's (widgetPaint.ts), and a small one would be blurred */
+export const giftPrompt = (theme: Theme, like: boolean, most?: number) => fit(theme, ({ place, gifts, palette }, short) => `${like ? KIT_REF : `Small things from this place: ${place}.\n`}A sheet with ${COUNT[gifts.length]} small separate things in one row across the middle, all about the same height, wide empty space between them so that no two come near each other. From left to right:
+${gifts.map((s, i) => `${i + 1} ${s}`).join('; ')}.
+Each has a simple shape that reads at a small size. ${ALONE}
 
 ${kitStyle(palette, false, short)}`, most)

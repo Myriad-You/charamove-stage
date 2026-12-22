@@ -2,7 +2,7 @@
 // output window (WidgetView.tsx) and a video (render.ts) draw the same picture for the same moment.
 import { getLocale } from './i18n'
 import { leftOf, running, type ChatLine, type Live, type Thanks } from './widgetFeed'
-import { clock, type Look, type WidgetItem } from './widgets'
+import { clock, type GiftPic, type Look, type WidgetItem } from './widgets'
 
 type G = CanvasRenderingContext2D
 const IN = 260, OUT = 320  // ms: coming in, going out
@@ -172,27 +172,68 @@ function chat({ g, it: whole, now, base }: Draw, lines: readonly ChatLine[], fai
   }
 }
 
-function alert({ g, it, now, base }: Draw, a: Thanks) {
+// ---------------------------------------------------------------- thanks, and a picture of what was given
+
+/** a gift's picture, or undefined while it isn't loaded (giftPictures.ts, or a video's own) */
+export type GiftPictures = (pic: GiftPic) => HTMLImageElement | undefined
+/** ms the picture springs and sways after coming in; still from then on, and nothing is drawn again */
+const SWAY = 1500
+/** the space kept for it: it springs a little bigger, and leans, without leaving the widget's box */
+const ROOM = 1.1, cell = ({ w, h }: { w: number; h: number }) => ({ w: Math.max(w * ROOM, w + h * .09), h: h * ROOM })
+/** how big each Tier's is: beside the words, by the height of their box; above them, by the size of the words */
+const BESIDE = [.62, 1.15, .86], ABOVE = [3, 4.8, 3.9]
+/** a picture of about `size` each way whatever its shape (a wide one as big to the eye as a high one), within h and w */
+const sized = (aspect: number, size: number, h: number, w: number) => { const k = Math.min(size, h * Math.sqrt(aspect), w / Math.sqrt(aspect)); return { w: k * Math.sqrt(aspect), h: k / Math.sqrt(aspect) } }
+
+/** where the picture goes in this widget: on the middle of the box's upper edge, or, in one too low for both, at the left
+ *  of the words. By the widget alone (two lines, a big gift), so every gift is in the same place */
+function giftAbove(it: WidgetItem, edge: number, over: number) {
+  const { size } = it, h = size * (2.9 * 1.36 + .8) + edge, w = size * 10 + edge, tall = h + size * ABOVE[1] * ROOM - over
+  return Math.min(1, it.h / tall, it.w / w) >= .9 * Math.min(1, it.h / h, it.w / (w + h - over))
+}
+/** the picture as it comes in: from nothing to a little too big and back, then leaning from side to side, less and less */
+export function giftMotion(age: number) {
+  const t = Math.min(1, Math.max(0, (age - 60) / 420)) - 1, left = Math.max(0, 1 - age / SWAY)
+  return { scale: Math.max(0, 1 + 2.4 * t ** 3 + 1.4 * t ** 2), lean: age > 480 && left > 0 ? Math.sin((age - 480) / 105) * left * .075 : 0 }
+}
+
+function alert({ g, it, now, base }: Draw, a: Thanks, pictures?: GiftPictures) {
   if (it.type !== 'alert') return
   const { look, size } = it, age = now - a.at, left = a.until - now
   if (age < 0 || left <= 0) return
-  const here = Math.min(ease(age / IN), ease(left / OUT)), pad = size * .8, room = it.w - pad * 2, width = (s: string) => g.measureText(s).width
+  const here = Math.min(ease(age / IN), ease(left / OUT)), pad = size * .8, width = (s: string) => g.measureText(s).width
+  // a scalloped edge goes round the words, not over them
+  const k0 = frameScale(size, it.w, it.h), edge = scalloped(look) ? frameInset(k0) * 2 : 0
+  // the picture lies over the box's edge, as far in as the words are not; bare words have no edge to lie over
+  const tier = a.tier ?? 0, pic = it.art?.[tier], image = pic ? pictures?.(pic) : undefined, aspect = image ? image.width / image.height : 1
+  const over = look.shape === 'none' ? 0 : edge / 2 + pad * .4, above = !!image && giftAbove(it, edge, over)
+  // beside the words, it takes some of their room (as high as two lines make the box)
+  const two = size * (2.9 * 1.36 + .8) + edge, takes = !image ? 0 : edge + (above ? 0 : cell(sized(aspect, two * BESIDE[tier], two * 1.15, two * 1.2)).w - over)
+  const room = !image ? it.w - pad * 2 : Math.max(it.w * .4, it.w / Math.min(1, it.h / two) - pad * 2 - takes)
   const rows: { text: string; size: number; weight: number; colour: string }[] = []
   const add = (text: string, k: number, weight: number, colour: string, most: number) => { const s = size * k; g.font = fontOf(look, s, weight, base); for (const t of wrap(width, text, room, most)) rows.push({ text: t, size: s, weight, colour }) }
   add(it.words.replaceAll('{name}', a.user) || a.user, 1.3, 700, look.ink, 2)
   add(a.gift, 1.6, 800, look.accent, 1)
   if (a.note) add(a.note, 1, 500, look.ink, 2)
-  // a scalloped edge goes round the words, not over them
-  const k0 = frameScale(size, it.w, it.h), edge = scalloped(look) ? frameInset(k0) * 2 : 0
-  const H = rows.reduce((h, r) => h + r.size * 1.36, 0) + pad + edge, W = Math.min(it.w, Math.max(...rows.map((r) => { g.font = fontOf(look, r.size, r.weight, base); return width(r.text) })) + pad * 2 + edge)
+  const H = rows.reduce((h, r) => h + r.size * 1.36, 0) + pad + edge, W = Math.min(image ? Infinity : it.w, Math.max(...rows.map((r) => { g.font = fontOf(look, r.size, r.weight, base); return width(r.text) })) + pad * 2 + edge)
   // more than its box has room for: smaller, all of it
-  const k = Math.min(1, it.h / H) * (.86 + .14 * here)
+  const fits = Math.min(1, it.h / H), p = !image ? { w: 0, h: 0 } : above ? sized(aspect, size * ABOVE[tier], size * ABOVE[1], W * .9) : sized(aspect, H * BESIDE[tier], Math.min(H * 1.15, it.h / fits / ROOM), H * 1.2)
+  // all of it, the words' box and the picture, in the middle; x, y: the middle of the box
+  const c = cell(p), allW = above ? Math.max(W, c.w) : image ? W + c.w - over : W, allH = above ? H + c.h - over : Math.max(H, c.h)
+  const x = above ? 0 : (allW - W) / 2, y0 = above ? (allH - H) / 2 : 0
+  const k = (image ? Math.min(1, it.h / allH, it.w / allW) : fits) * (.86 + .14 * here)
   g.save(); g.globalAlpha *= here; g.translate(it.w / 2, it.h / 2); g.scale(k, k)
   burst(g, look, 0, 0, it.w * 1.1, it.h * 1.3, size, age)
-  plate(g, look.shape === 'pill' ? { ...look, shape: 'box', radius: Math.max(look.radius, size) } : look, -W / 2, -H / 2, W, H, size, k0)
+  plate(g, look.shape === 'pill' ? { ...look, shape: 'box', radius: Math.max(look.radius, size) } : look, x - W / 2, y0 - H / 2, W, H, size, k0)
+  if (image) {
+    // it stands on its foot and leans from there: more of the space kept is above it, where it springs to
+    const { scale, lean } = giftMotion(age)
+    g.save(); g.translate(above ? 0 : (c.w - allW) / 2, above ? y0 - H / 2 + over : c.h / 2 - p.h * .03); g.rotate(lean); g.scale(scale, scale)
+    g.imageSmoothingQuality = 'high'; g.drawImage(image, -p.w / 2, -p.h, p.w, p.h); g.restore()
+  }
   g.textAlign = 'center'; g.textBaseline = 'middle'
-  let y = -H / 2 + pad / 2 + edge / 2
-  for (const r of rows) { g.font = fontOf(look, r.size, r.weight, base); put(g, look, r.text, 0, y + r.size * .68, r.colour, r.size); y += r.size * 1.36 }
+  let y = y0 - H / 2 + pad / 2 + edge / 2
+  for (const r of rows) { g.font = fontOf(look, r.size, r.weight, base); put(g, look, r.text, x, y + r.size * .68, r.colour, r.size); y += r.size * 1.36 }
   g.restore()
 }
 
@@ -233,16 +274,17 @@ function countdown({ g, it: whole, now, base }: Draw, live: Live) {
 }
 
 export type Samples = { chat: { user: string; text: string }[]; gift: { user: string; gift: string; note: string } }
-/** draws it with its own corner at 0, 0. samples: while editing, what an empty one shows, faintly, to be placed by */
-export function paintWidget(g: G, it: WidgetItem, live: Live, now: number, base: string, samples?: Samples) {
+/** draws it with its own corner at 0, 0. samples: while editing, what an empty one shows, faintly, to be placed by.
+ *  pictures: where a gift's picture is had from */
+export function paintWidget(g: G, it: WidgetItem, live: Live, now: number, base: string, samples?: Samples, pictures?: GiftPictures) {
   const d: Draw = { g, it, now, base }
   g.save()
   if (it.type === 'chat') {
     if (live.chat.length || !samples) chat(d, live.chat)
     else chat(d, samples.chat.map((c, i) => ({ ...c, id: String(i), at: now - IN })), .6)
   } else if (it.type === 'alert') {
-    if (live.alert || !samples) { if (live.alert) alert(d, live.alert) }
-    else { g.globalAlpha *= .6; alert(d, { ...samples.gift, id: '', at: now - 5000, until: now + 5000 }) }
+    if (live.alert || !samples) { if (live.alert) alert(d, live.alert, pictures) }
+    else { g.globalAlpha *= .6; alert(d, { ...samples.gift, id: '', tier: 0, at: now - 5000, until: now + 5000 }, pictures) }
   } else if (it.type === 'goal') goal(d, live.goals[it.key] ?? 0)
   else countdown(d, live)
   g.restore()
@@ -256,7 +298,7 @@ export function stillFor(it: WidgetItem, live: Live, now: number): number {
   if (it.type === 'alert') {
     const a = live.alert
     if (!a || now >= a.until) return Infinity
-    return now - a.at < 1400 || a.until - now <= OUT ? 0 : a.until - now - OUT
+    return now - a.at < (it.art?.[a.tier] ? SWAY : 1400) || a.until - now <= OUT ? 0 : a.until - now - OUT
   }
   if (it.type !== 'chat') return Infinity
   let least = Infinity

@@ -37,7 +37,7 @@
     "test:audience": "node test/audience.mjs",
     "test:props": "node test/props.mjs",
     "test:widgets": "node test/widgets.mjs",
-    "test:kit": "node test/kit.mjs && node test/kit-retry.mjs",
+    "test:kit": "node test/kit.mjs && node test/kit-retry.mjs && node test/kit-upright.mjs && node test/wipe.mjs",
     "test:throws": "node test/throws.mjs",
     "test:gamepad": "node test/gamepad.mjs",
     "test:journey": "node test/journey.mjs",

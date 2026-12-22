@@ -1,6 +1,6 @@
 // 直播素材, as a streamer meets them: the whole set put on the stage, a look picked, another made by a (pretend) text
 // model, viewers' lines and gifts shown, a goal counted, a countdown run; the same picture in the output window and in
-// a recorded video; kept in a project; undone in one step.
+// a recorded video; kept in a project; undone in one step. A picture for each size of gift, picked in the panel.
 import assert from 'node:assert/strict'
 import { chromium } from 'playwright-core'
 import { mkdtemp } from 'node:fs/promises'
@@ -39,6 +39,7 @@ try {
   const live = (target = page) => target.evaluate(async () => (await import('/src/widgetFeed.ts')).liveNow())
   /** how much of a widget's canvas is drawn on, and its average colour there */
   const ink = (type, target = page) => target.evaluate(async (type) => {
+    for (let n = 0; n < 2; n++) await new Promise(requestAnimationFrame)  // drawn at the next frame, not at once
     const { store } = await import('/src/scene.ts'), kinds = store.get().items.filter((i) => i.kind === 'widget')
     const c = [...document.querySelectorAll('canvas.widget-item')][kinds.findIndex((w) => w.type === type)], d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data
     let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 100) n++
@@ -162,11 +163,94 @@ try {
   })
   assert.ok(!report.frame.startsWith('missing'), report.frame)
 
+  await page.evaluate(async (id) => (await import('/src/scene.ts')).store.select(id), countdown.id)
+  await page.locator('.widget-timer').getByRole('button', { name: '暂停', exact: true }).click(); assert.equal((await live()).timers[countdown.key].ends, null)
+
+  // a picture for each size of gift: picked in the panel, one taken away; what is big said there; each tried
+  await page.evaluate(async (id) => { const { store } = await import('/src/scene.ts'); store.patch(id, { secs: 10, look: { ...store.get().items.find((i) => i.id === id).look, deco: 'none' } }); store.select(id) }, made[1].id)
+  const art = page.locator('.gift-art'), big = page.getByLabel('多少电池 / Bits 起算大礼物', { exact: true }), pics = () => page.evaluate((id) => { const w = window.__stage.store.get().items.find((i) => i.id === id); return [w.big, (w.art ?? []).map((p) => p && p.url.startsWith('blob:'))] }, made[1].id)
+  assert.equal(await big.count(), 0, 'nothing for it to change yet')
+  // each a colour of its own, with an empty margin that goes
+  const picture = async (colour) => ({ name: 'gift.png', mimeType: 'image/png', buffer: Buffer.from(await page.evaluate(async (colour) => { const c = new OffscreenCanvas(300, 300), g = c.getContext('2d'); g.fillStyle = colour; g.fillRect(60, 60, 180, 180); return [...new Uint8Array(await (await c.convertToBlob()).arrayBuffer())] }, colour)) })
+  for (const [name, colour] of [['小礼物', '#ff0000'], ['大礼物', '#00ff00'], ['上舰 / 订阅', '#0000ff']]) {
+    const chooser = page.waitForEvent('filechooser'); await art.getByRole('button', { name: `给${name}加一张图`, exact: true }).click(); await (await chooser).setFiles(await picture(colour)); await art.getByRole('button', { name: `换${name}的图`, exact: true }).waitFor()
+  }
+  assert.deepEqual(await pics(), [1000, [true, true, true]])
+  await page.waitForTimeout(900)  // changes in quick succession are one undo step
+  await art.getByRole('button', { name: '去掉小礼物的图', exact: true }).click(); assert.deepEqual(await pics(), [1000, [null, true, true]]); await page.evaluate(() => window.__stage.store.undo()); assert.deepEqual(await pics(), [1000, [true, true, true]])
+  await big.fill('500'); await big.press('Enter'); assert.deepEqual(await pics(), [500, [true, true, true]]); await page.screenshot({ path: join(artifacts, 'gift-panel.png') })
+  /** how much of the alert's canvas is each of the three colours, once at rest: a slow machine paints late, so it is
+   *  looked at until two looks agree, as long as the gift is there */
+  const gifts = (target, tier) => target.evaluate(async ({ id, tier }) => {
+    const { store } = await import('/src/scene.ts'), { liveNow } = await import('/src/widgetFeed.ts'), all = store.get().items.filter((i) => i.kind === 'widget'), c = [...document.querySelectorAll('canvas.widget-item')][all.findIndex((w) => w.id === id)]
+    const look = () => {
+      const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, n = [0, 0, 0]
+      for (let i = 0; i < d.length; i += 4) for (const k of [0, 1, 2]) if (d[i + k] > 200 && d[i + (k + 1) % 3] < 60 && d[i + (k + 2) % 3] < 60 && d[i + 3] > 200) n[k]++
+      return n.map((v) => v / (c.width * c.height))
+    }
+    let last = look(), n = last
+    while (liveNow().alert) { await new Promise((ok) => setTimeout(ok, 300)); n = look(); if (Date.now() - liveNow().alert?.at > 1500 && n[tier] > .01 && `${n}` === `${last}`) break; last = n }
+    return n
+  }, { id: made[1].id, tier })
+  // asked again and again from here: waitForFunction takes an async function's promise for a yes
+  const shown = async (yes) => { const end = Date.now() + testTimeout(30000); while (!yes((await live()).alert)) { assert.ok(Date.now() < end, `the alert is ${JSON.stringify((await live()).alert)}`); await page.waitForTimeout(100) } }
+  const quiet = () => shown((a) => !a), size = []
+  const second = page.evaluate(async () => { const { record } = await import('/src/tape.ts'), r = await record(false); window.stopTape = async () => { window.gifts = await r.stop() } }); await second
+  for (const [tier, name] of ['小礼物', '大礼物', '上舰 / 订阅'].entries()) {
+    await quiet(); await art.getByRole('button', { name: `试一下${name}`, exact: true }).click()
+    await shown((a) => a?.tier === tier)
+    const [mine, theirs] = [await gifts(page, tier), await gifts(output, tier)]
+    for (const [who, n] of [['editor', mine], ['output', theirs]]) assert.ok(n[tier] > .01 && n.every((v, i) => i === tier || v === 0), `${who}, ${name}: ${n}`)
+    assert.ok(Math.abs(mine[tier] - theirs[tier]) < .02, 'the same in both'); size.push(theirs[tier]); await output.screenshot({ path: join(artifacts, `gift-${tier}.png`) })
+  }
+  assert.ok(size[1] > size[2] && size[2] > size[0] && size[1] > size[0] * 1.5, `the big one is the biggest: ${size}`)
+  // given again while waiting, it is thanked once and is big
+  await quiet(); await page.evaluate(async () => { const { simulateEvent } = await import('/src/danmaku.ts'); simulateEvent({ kind: 'sub' }); simulateEvent({ kind: 'cheer', bits: 300 }); simulateEvent({ kind: 'cheer', bits: 300 }) })
+  await shown((a) => a?.gift === '600 电池'); assert.equal((await live()).alert.tier, 1)
+  await page.evaluate(() => window.stopTape()); report.gifts = size.map((v) => +v.toFixed(3))
+  // the video has them, loaded before its first frame
+  const filmed = await page.evaluate(async () => {
+    const { renderTake, videoCodecs } = await import('/src/render.ts'), { pictures } = await import('/src/paint.ts')
+    const { images, missing } = await pictures(window.gifts.scenes.map((s) => s.scene))
+    if (!(await videoCodecs(1280, 720))) return { images: images.size, missing, seen: 'no video codecs in this browser' }
+    const at = window.gifts.widgets.find((w) => w.live.alert?.tier === 1).t + 2, { file, missing: left } = await renderTake(window.gifts, 'g', () => {}, new AbortController().signal), v = document.createElement('video')
+    v.muted = true; v.src = URL.createObjectURL(file); await new Promise((ok, no) => { v.onloadeddata = ok; v.onerror = no }); v.currentTime = at; await new Promise((ok) => { v.onseeked = ok })
+    const c = new OffscreenCanvas(1280, 720), g = c.getContext('2d'); g.drawImage(v, 0, 0); const d = g.getImageData(0, 0, 1280, 720).data; let green = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 1] > 180 && d[i] < 90 && d[i + 2] < 90) green++
+    return { images: images.size, missing: missing + left.pictures, seen: green > 2000 ? 'drawn in the video' : `missing: ${green}` }
+  })
+  assert.ok(filmed.images >= 3 && filmed.missing === 0 && !filmed.seen.startsWith('missing'), JSON.stringify(filmed)); report.filmed = filmed
+  // in no shape of box, look or moment does the picture leave the widget's own box
+  const out = await page.evaluate(async (id) => {
+    const { paintWidget } = await import('/src/widgetPaint.ts'), { LOOKS } = await import('/src/widgets.ts'), base = window.__stage.store.get().items.find((i) => i.id === id), bad = []
+    for (const [pw, ph] of [[300, 300], [400, 200], [150, 400]]) {
+      const pic = new OffscreenCanvas(pw, ph); { const g = pic.getContext('2d'); g.fillStyle = '#00ff00'; g.fillRect(0, 0, pw, ph) }
+      for (const { id: name, look } of LOOKS.filter((l) => ['cream', 'pastel', 'clear'].includes(l.id))) for (const [w, h] of [[576, 216], [576, 140], [821, 250], [420, 420], [240, 200], [700, 90]]) for (const tier of [0, 1, 2]) for (const user of ['小鱼', '一位名字特别特别特别长的观众朋友']) for (const ms of [200, 300, 340, 420, 650, 800, 1000, 3000]) {
+        const c = new OffscreenCanvas(w + 80, h + 80), g = c.getContext('2d', { willReadFrequently: true }); g.translate(40, 40)
+        paintWidget(g, { ...base, w, h, size: 26, look: { ...look, deco: 'none' } }, { chat: [], goals: {}, timers: {}, alert: { id: '', user, gift: '1000 电池', note: '', tier, at: 1e6, until: 1e6 + 6000 } }, 1e6 + ms, 'sans-serif', undefined, () => pic)
+        const d = g.getImageData(0, 0, c.width, c.height).data; let outside = 0, seen = 0
+        for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) { const i = (y * c.width + x) * 4; if (d[i + 3] < 16) continue; if (d[i + 1] > 200 && d[i] < 60) seen++; if (x < 39 || y < 39 || x > w + 40 || y > h + 40) outside++ }
+        if (outside || !seen) bad.push(`${name} ${pw}x${ph} in ${w}x${h}, ${tier}, ${user.length}, ${ms} ms: ${outside} outside, ${seen} seen`)
+      }
+    }
+    return bad
+  }, made[1].id)
+  assert.deepEqual(out.slice(0, 8), [], `${out.length} in all`)
+  // two alerts with the same pictures, one a copy, in two scenes: each picture packed once, and all there again when opened
+  const packed = await page.evaluate(async (id) => {
+    const { store } = window.__stage, { projectFile, openProject } = await import('/src/project.ts'), { getAsset } = await import('/src/vault.ts'), { unzipSync } = await import('/node_modules/fflate/esm/browser.js')
+    const was = store.get().items.find((i) => i.id === id).art[0].asset
+    store.duplicate(id); store.addScene()
+    const file = await projectFile(store.project()), zip = unzipSync(new Uint8Array(await file.arrayBuffer())), manifest = JSON.parse(new TextDecoder().decode(zip['project.json']))
+    const { project } = await openProject(new File([file], 'x.livstage')), alerts = project.scenes.flatMap((s) => s.items.filter((i) => i.type === 'alert')), loads = async (url) => { const i = new Image(); i.src = url; await i.decode(); return i.width }
+    const back = await Promise.all(alerts.map(async (a) => [a.big, ...await Promise.all(a.art.map(async (p) => !!(await getAsset(p.asset)) && await loads(p.url)))]))
+    store.undo(); store.undo()
+    return { pictures: manifest.pictures.length, back, renamed: alerts.every((a) => a.art[0].asset !== was) }
+  }, made[1].id)
+  assert.deepEqual(packed.pictures, 3); assert.deepEqual(packed.back, Array(4).fill([500, 180, 180, 180])); assert.ok(packed.renamed); report.packed = packed.pictures
+
   // the settings, the copied scene sharing its goal, and a project file that brings them back
   await page.evaluate(async (id) => (await import('/src/scene.ts')).store.select(id), goal.id)
   await page.getByLabel('现在有', { exact: true }).fill('420'); await page.getByLabel('现在有', { exact: true }).press('Enter'); assert.equal((await live()).goals[goal.key], 420)
-  await page.evaluate(async (id) => (await import('/src/scene.ts')).store.select(id), countdown.id)
-  await page.locator('.widget-timer').getByRole('button', { name: '暂停', exact: true }).click(); assert.equal((await live()).timers[countdown.key].ends, null)
   const copied = await page.evaluate(async () => {
     const { store } = await import('/src/scene.ts'), before = store.get().items.filter((i) => i.kind === 'widget').map((i) => i.key); store.addScene()
     const { projectFile, openProject } = await import('/src/project.ts')

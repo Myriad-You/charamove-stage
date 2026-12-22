@@ -1,7 +1,8 @@
 // The right panel for one of the 直播素材: what it says, how big, how it looks, and its own controls (a countdown's start,
 // a goal's count, a pretend gift).
 import { useEffect, useState } from 'react'
-import { simulate, simulateEvent } from './danmaku'
+import { simulate } from './danmaku'
+import { GiftArt } from './GiftArt'
 import { tr } from './i18n'
 import { Section, Seg, Slider, Switch } from './controls'
 import { clearLines, leftOf, pauseTimer, resetTimer, running, setGoal, startTimer, useLive } from './widgetFeed'
@@ -39,7 +40,8 @@ export function WidgetPanel({ it, patch }: { it: WidgetItem; patch: Patch }) {
         <Text label="感谢语（{name} 是观众名字）" value={it.words} set={(words) => patch({ words })} />
         <Slider label={tr('每次显示')} value={it.secs} min={2} max={20} show={tr('{0} 秒', it.secs)} set={(secs) => patch({ secs })} />
         <Slider label={tr('提示音')} value={it.volume} min={0} max={1} step={.05} show={it.volume ? `${Math.round(it.volume * 100)}%` : tr('关')} set={(volume) => patch({ volume })} />
-        <button onClick={() => simulateEvent({ kind: 'cheer', bits: 100 })}>{tr('试一下')}</button>
+        <GiftArt it={it} />
+        {it.art && <Count label="多少电池 / Bits 起算大礼物" value={it.big} min={2} max={1e6} set={(big) => patch({ big })} />}
       </>}
       {it.type === 'goal' && <>
         <Text label="标题" value={it.title} set={(title) => patch({ title })} />

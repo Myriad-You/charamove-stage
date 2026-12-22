@@ -6,11 +6,11 @@ import { chatState, isBlocked, onAudienceEvent, onAudienceMessage, onChatState, 
 import { getLocale, tr } from './i18n'
 import { isOutput, onMsg, outputOpen, post } from './link'
 import { store } from './scene'
-import type { GoalOf, WidgetItem } from './widgets'
+import { tierOf, type GoalOf, type Tier, type WidgetItem } from './widgets'
 
 export type ChatLine = { id: string; user: string; text: string; at: number }
-/** gift: what was given, said; note: the words that came with it */
-export type Thanks = { id: string; user: string; gift: string; note: string; at: number; until: number }
+/** gift: what was given, said; note: the words that came with it; tier: which picture goes with it */
+export type Thanks = { id: string; user: string; gift: string; note: string; tier: Tier; at: number; until: number }
 /** ends: when it runs out, null while it stands; left: seconds left while it stands */
 export type Timer = { ends: number | null; left: number }
 export type Live = { chat: readonly ChatLine[]; alert: Thanks | null; goals: Readonly<Record<string, number>>; timers: Readonly<Record<string, Timer>> }
@@ -70,8 +70,8 @@ export function queueGift(waiting: Gift[], g: Gift) {
   const same = waiting.find((w) => w.user === g.user && w.kind === g.kind && w.from === g.from)
   if (same) { if (g.kind !== 'sub') same.count += g.count; same.note = g.note || same.note; same.id = g.id } else if (waiting.length < WAITING) waiting.push(g)
 }
-/** a long queue goes by faster, so nobody is thanked minutes late */
-export const showFor = (secs: number, behind: number) => behind > 5 ? Math.max(2, secs / 2) : secs
+/** a long queue goes by faster, so nobody is thanked minutes late; a big gift's picture stays a little longer */
+export const showFor = (secs: number, behind: number, big = false) => behind > 5 ? Math.max(2, secs / 2) : big ? secs * 1.4 : secs
 
 const waiting: Gift[] = []
 let timer = 0
@@ -81,8 +81,9 @@ function next() {
   timer = 0
   const item = alertNow(), g = item && waiting.shift()
   if (!item || !g) { waiting.length = 0; if (live.alert) set({ alert: null }); return }
-  const now = Date.now(), secs = showFor(item.secs, waiting.length)
-  set({ alert: { id: g.id, user: g.user, gift: giftWords(g), note: g.note, at: now, until: now + secs * 1000 } })
+  // by all of it: what one viewer gave again while waiting is one gift (queueGift)
+  const now = Date.now(), tier = tierOf(g, item.big), secs = showFor(item.secs, waiting.length, tier === 1 && !!item.art?.[1])
+  set({ alert: { id: g.id, user: g.user, gift: giftWords(g), note: g.note, tier, at: now, until: now + secs * 1000 } })
   if (item.volume) void ring(item.volume)
   // a breath between two, the one before gone
   timer = window.setTimeout(next, secs * 1000 + 350)
