@@ -33,17 +33,17 @@ try {
   // turned while the rest is drawn: kept, and put in for nothing once it stands upright again
   hold(); await button('用这张做整套').click(); await kit.getByText('正在画其余的画面').waitFor(); await shape('16:9'); release(null)
   await alert('舞台现在不是竖屏').waitFor(); assert.deepEqual(await scenes(), ['Mine 1920 1080']); assert.ok(await button('放到这个项目').isDisabled())
-  assert.deepEqual(sizes(3), ['1024x1024', '1024x1024', '864x1536']); await page.screenshot({ path: join(artifacts, 'upright-kept.png') })
+  assert.deepEqual(sizes(3), ['1024x1024', '1024x1024', '1536x1024', '1536x1024', '864x1536', '864x1536']); await page.screenshot({ path: join(artifacts, 'upright-kept.png') })
   await shape('9:16'); await alert('舞台现在不是竖屏').waitFor({ state: 'detached' }); await button('放到这个项目').click(); await page.waitForFunction(() => window.__stage.store.project().scenes.length === 7); await idle()
-  assert.equal(drawn.length, 6, 'nothing more to pay'); assert.deepEqual(await scenes(), ['Mine', '闲聊', '游戏', '马上开播', '休息', '下播', '封面'].map((n) => `${n} 1080 1920`)); assert.equal(await button('放到这个项目').count(), 0); report.kept = 'put in when the stage is turned back'
+  assert.equal(drawn.length, 9, 'nothing more to pay'); assert.deepEqual(await scenes(), ['Mine', '闲聊', '游戏', '马上开播', '休息', '下播', '封面'].map((n) => `${n} 1080 1920`)); assert.equal(await button('放到这个项目').count(), 0); report.kept = 'put in when the stage is turned back'
 
-  // the game: its frame a picture the stage's size, see-through where the game goes, the day's line on its bar
+  // the game: its wall the stage's size, the frame by itself with nothing where the game goes, the day's line on its bar
   const game = await page.evaluate(async () => {
-    const { gameBox, gameBar } = await import('/src/kitPictures.ts'), s = window.__stage.store.project().scenes[2], im = new Image(); im.src = s.items[0].url; await im.decode()
-    const g = new OffscreenCanvas(im.width, im.height).getContext('2d'); g.drawImage(im, 0, 0); const alpha = (x, y) => g.getImageData(Math.round(x), Math.round(y), 1, 1).data[3], b = gameBox(1080, 1920), bar = gameBar(1080, 1920)
-    return { background: s.background, size: [im.width, im.height], hole: [[.5, .5], [.02, .5], [.98, .5], [.5, .02], [.5, .98]].map(([x, y]) => alpha(b.x + b.w * x, b.y + b.h * y)), around: [alpha(b.x - 12, b.y + 300), alpha(540, 60), alpha(540, bar.y + bar.h / 2), alpha(540, 1880)], text: s.items.find((i) => i.kind === 'text').text }
+    const { gameBox } = await import('/src/kitPictures.ts'), s = window.__stage.store.project().scenes[2], [wall, frame] = s.items, b = gameBox(1080, 1920), read = async (it) => { const im = new Image(); im.src = it.url; await im.decode(); const g = new OffscreenCanvas(im.width, im.height).getContext('2d'); g.drawImage(im, 0, 0); return { im, alpha: (x, y) => g.getImageData(Math.round(x - it.x), Math.round(y - it.y), 1, 1).data[3] } }
+    const w = await read(wall), f = await read(frame)
+    return { background: s.background, size: [w.im.width, w.im.height, w.alpha(540, 60)], hole: [[.5, .5], [.02, .5], [.98, .5], [.5, .02], [.5, .98]].map(([x, y]) => f.alpha(b.x + b.w * x, b.y + b.h * y)), around: f.alpha(b.x - 12, b.y + 300), text: s.items.find((i) => i.kind === 'text').text }
   })
-  assert.deepEqual(game, { background: '#00b140', size: [1080, 1920], hole: [0, 0, 0, 0, 0], around: [255, 255, 255, 255], text: '今天打到第三关就睡觉' }); report.game = game
+  assert.deepEqual(game, { background: '#00b140', size: [1080, 1920, 255], hole: [0, 0, 0, 0, 0], around: 255, text: '今天打到第三关就睡觉' }); report.game = game
   // kept in a project file as it is on the stage
   assert.ok(await page.evaluate(async () => {
     const { projectFile, openProject } = await import('/src/project.ts'), now = window.__stage.store.project(), back = (await openProject(new File([await projectFile(now)], 'x.livstage'))).project
@@ -71,8 +71,8 @@ try {
   // and the other way: wide ones kept from an upright stage
   service.answer = () => null; await shape('16:9'); let from = drawn.length; await button('重新画三张').click(); await images(3); await idle(); assert.deepEqual(sizes(from), ['1536x864', '1536x864', '1536x864'])
   await button('定调画面 1').click(); hold(); from = drawn.length; await button('用这张做整套').click(); await kit.getByText('正在画其余的画面').waitFor(); await shape('9:16'); release(null)
-  await alert('舞台现在是竖屏').waitFor(); assert.deepEqual(await scenes(), ['Mine 1080 1920']); assert.deepEqual(sizes(from), ['1024x1024', '1024x1024', '1536x864'])
-  await shape('16:9'); await button('放到这个项目').click(); await page.waitForFunction(() => window.__stage.store.project().scenes.length === 7); await idle(); assert.equal(drawn.length - from, 3); assert.ok((await scenes()).every((s) => s.endsWith('1920 1080'))); report.wide = 'kept too'
+  await alert('舞台现在是竖屏').waitFor(); assert.deepEqual(await scenes(), ['Mine 1080 1920']); assert.deepEqual(sizes(from), ['1024x1024', '1024x1024', '1536x1024', '1536x1024', '1536x864', '1536x864'])
+  await shape('16:9'); await button('放到这个项目').click(); await page.waitForFunction(() => window.__stage.store.project().scenes.length === 7); await idle(); assert.equal(drawn.length - from, 6); assert.ok((await scenes()).every((s) => s.endsWith('1920 1080'))); report.wide = 'kept too'
   assert.deepEqual(errors, []); console.log(JSON.stringify({ ok: true, ...report }))
 } catch (error) {
   await opened.page?.screenshot({ path: join(artifacts, 'failed-upright.png') }).catch(() => {}); console.error(JSON.stringify(report)); throw error

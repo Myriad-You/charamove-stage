@@ -1,8 +1,9 @@
 // The pictures of 一句话生成整套 that aren't drawn by the image model as they are used: the sheet of stickers cut into
-// its pieces, and the desks in front of the cast and the game scene's frame drawn here. A half-length character ends
+// its pieces, and the desks in front of the cast and the game scene's wall, frame and bar drawn here. A half-length character ends
 // in a straight cut at the bottom and the sleeves; the desk hides it. Flat colour comes out of the model with a clean
 // transparent ground, so a sticker is what hangs together on it; the model leaves some insides half see-through, which
 // are made solid again (a faint shadow stays faint).
+import type { Hole } from './hole'
 import { tr } from './i18n'
 import { bulge, frameInset, frameScale, scallop, scallopInner } from './widgetPaint'
 import { kitLook, mix, type Palette } from './kitTheme'
@@ -73,18 +74,35 @@ export function areStickers(found: readonly Piece[], data: ArrayLike<number>, w:
   return false
 }
 
-/** the sheet as files, one a sticker; asked: how many it was to have. One that isn't stickers is an error. gifts: each has
- *  its place (kitPrompt.ts), so it is all of them or an error, what hangs loosely (a ribbon, a tag) taken with its own */
-export async function cutSheet(file: Blob, asked: number, gifts = false): Promise<File[]> {
+/** a sheet can come with a faint haze round everything, which joins one thing to the next: what is thinner than this is
+ *  none of them. Hazy: more of it than the soft edges of things are */
+const HAZE = 64
+export function isHazy(data: ArrayLike<number>) {
+  let n = 0
+  for (let i = 3; i < data.length; i += 4) if (data[i] >= 24 && data[i] < HAZE) n++
+  return n > data.length / 4 * .02
+}
+/** what is on a sheet. All but stickers have each its place (kitPrompt.ts), so it is all of them or an error, what hangs
+ *  loosely (a ribbon, a tag) taken with its own. The room's things are behind someone: `back`, a colour they are brought
+ *  this much nearer to, whatever the model made of "quiet" */
+export type SheetOf = 'stickers' | 'gifts' | 'things'
+export const BACK = .22
+/** the sheet as files, one a thing; asked: how many it was to have. One that isn't separate things is an error */
+export async function cutSheet(file: Blob, asked: number, of: SheetOf = 'stickers', back?: string): Promise<File[]> {
+  const whole = of !== 'stickers'
   const image = await createImageBitmap(file), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!
   try {
     c.width = image.width; c.height = image.height; g.drawImage(image, 0, 0)
-    const { data } = g.getImageData(0, 0, c.width, c.height), found = pieces(data, c.width, c.height, gifts ? { most: asked, gap: Math.round(Math.min(c.width, c.height) * .03) } : {}), files: File[] = []
-    if (!areStickers(found, data, c.width, c.height, asked) || (gifts && found.length < asked)) throw new Error(gifts ? tr('图里没有分开的三件礼物') : tr('图里没有分开的透明底贴纸'))
+    const { data } = g.getImageData(0, 0, c.width, c.height), apart = (empty: number) => pieces(data, c.width, c.height, whole ? { empty, most: asked, gap: Math.round(Math.min(c.width, c.height) * .03) } : {}), files: File[] = []
+    let found = apart(whole && isHazy(data) ? HAZE : 24)
+    if (whole && found.length < asked) found = apart(HAZE)
+    if (!areStickers(found, data, c.width, c.height, asked) || (whole && found.length < asked)) throw new Error(of === 'gifts' ? tr('图里没有分开的三件礼物') : whole ? tr('图里没有分开的 {0} 件东西', asked) : tr('图里没有分开的透明底贴纸'))
     for (const [i, p] of found.entries()) {
       const one = document.createElement('canvas'); one.width = p.w; one.height = p.h
-      one.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(p.data), p.w, p.h), 0, 0)
-      files.push(await png(one, `${gifts ? 'gift' : 'sticker'}-${i + 1}.png`))
+      const o = one.getContext('2d')!
+      o.putImageData(new ImageData(new Uint8ClampedArray(p.data), p.w, p.h), 0, 0)
+      if (back) { o.globalCompositeOperation = 'source-atop'; o.globalAlpha = BACK; o.fillStyle = back; o.fillRect(0, 0, p.w, p.h) }
+      files.push(await png(one, `${of.slice(0, -1)}-${i + 1}.png`))
     }
     return files
   } finally { image.close() }
@@ -106,14 +124,14 @@ export function deskBox(W: number, H: number, at = chatDesk(W, H)) {
   const k = Math.min(W, H) / 1080, top = Math.round(H * at.top), w = Math.round(W * at.width), over = Math.round(16 * k)
   return { x: Math.round(W * at.mid - w / 2) - over, y: top, w: w + 2 * over, h: H - top, k, over }
 }
-/** the desk as a picture its box's size: a white top, a scalloped edge under it, a cloth in fill1 with its folds */
+/** the desk as a picture its box's size: a white top, a scalloped edge under it, a cloth in a pale fill1 with its folds */
 export async function deskFile(p: Palette, W: number, H: number, at = chatDesk(W, H)): Promise<File> {
-  const box = deskBox(W, H, at), { k, over } = box, c = document.createElement('canvas'), g = c.getContext('2d')!
+  const box = deskBox(W, H, at), { k, over } = box, cloth = mix(p.fill1, p.paper, .35), c = document.createElement('canvas'), g = c.getContext('2d')!
   c.width = box.w; c.height = box.h
   const x = over, y = 2 * k, w = box.w - 2 * over, low = box.h + 10
   g.lineJoin = 'round'; g.strokeStyle = p.line
-  g.beginPath(); g.rect(x + 14 * k, y + 30 * k, w - 28 * k, low); g.fillStyle = p.fill1; g.fill(); g.lineWidth = 2.6 * k; g.stroke()
-  g.fillStyle = mix(p.fill1, p.line, .12)
+  g.beginPath(); g.rect(x + 14 * k, y + 30 * k, w - 28 * k, low); g.fillStyle = cloth; g.fill(); g.lineWidth = 2.6 * k; g.stroke()
+  g.fillStyle = mix(cloth, p.line, .1)
   for (const at of [.16, .37, .62, .85]) {
     const s = at < .5 ? -1 : 1, x0 = x + w * at, y0 = y + 66 * k
     g.beginPath(); g.moveTo(x0, y0); g.quadraticCurveTo(x0 + s * 10 * k, y0 + 60 * k, x0 + s * 16 * k, low); g.lineTo(x0, low); g.closePath(); g.fill()
@@ -145,10 +163,10 @@ export function gameBar(W: number, H: number) {
   return { x: Math.round(W * .04), y: Math.round(box.y + box.h + H * .075), w: Math.round(W * .7), h: Math.round(H * .095) }
 }
 
-/** the game scene's ground, a picture the stage's size: the wall in stripes, a floor, the game's scalloped frame with
- *  nothing inside it (truly see-through), and the bar's frame. The desk goes in front of the cast, so it is its own */
-export async function gameFrameFile(p: Palette, W: number, H: number): Promise<File> {
-  const c = document.createElement('canvas'), g = c.getContext('2d')!, look = kitLook(p), size = kitSize(W, H), k = Math.min(W, H) / 1080, bands = H > W ? 14 : 24
+/** the game scene's wall, a picture the stage's size: stripes and a floor. The frame, in front of it, opens it where the
+ *  game goes (hole.ts) */
+export async function gameWallFile(p: Palette, W: number, H: number): Promise<File> {
+  const c = document.createElement('canvas'), g = c.getContext('2d')!, k = Math.min(W, H) / 1080, bands = H > W ? 14 : 24
   c.width = W; c.height = H
   const at = (i: number) => Math.round(i * W / bands)
   g.fillStyle = p.wall; g.fillRect(0, 0, W, H)
@@ -156,15 +174,30 @@ export async function gameFrameFile(p: Palette, W: number, H: number): Promise<F
   const floor = Math.round(H * (H > W ? .84 : .88))
   g.fillStyle = mix(p.wall, p.fill2, .55); g.fillRect(0, floor, W, H - floor)
   g.fillStyle = p.line; g.fillRect(0, floor - 1.2 * k, W, 2.4 * k)
-  // the frame's inner box is the game's box: what the frame holds is cut out, its inner line kept whole
-  const box = gameBox(W, H), fk = frameScale(size, box.w, box.h), m = frameInset(fk)
-  scallop(g, look, box.x - m, box.y - m, box.w + 2 * m, box.h + 2 * m, fk, p.paper)
-  const hole = scallopInner(box.x - m, box.y - m, box.w + 2 * m, box.h + 2 * m, fk), e = hole.line / 2
-  g.save(); g.globalCompositeOperation = 'destination-out'
-  g.beginPath(); g.roundRect(hole.x + e, hole.y + e, hole.w - 2 * e, hole.h - 2 * e, Math.max(0, hole.r - e)); g.fill(); g.restore()
-  const bar = gameBar(W, H)
-  scallop(g, look, bar.x, bar.y, bar.w, bar.h, frameScale(size, bar.w, bar.h), p.paper)
+  return png(c, 'game-wall.png')
+}
+/** the frame round the game: where it is on the stage (what it holds is the game's box) and its opening, its inner line
+ *  kept whole */
+export function gameFrame(W: number, H: number): { x: number; y: number; w: number; h: number; hole: Hole } {
+  const box = gameBox(W, H), k = frameScale(kitSize(W, H), box.w, box.h), m = Math.ceil(frameInset(k)), w = box.w + 2 * m, h = box.h + 2 * m
+  const inner = scallopInner(0, 0, w, h, k), e = inner.line / 2
+  return { x: box.x - m, y: box.y - m, w, h, hole: { x: (inner.x + e) / w, y: (inner.y + e) / h, w: (inner.w - 2 * e) / w, h: (inner.h - 2 * e) / h, r: Math.max(0, inner.r - e) / w } }
+}
+/** the frame as a picture its size, truly see-through inside */
+export async function gameFrameFile(p: Palette, W: number, H: number): Promise<File> {
+  const { w, h, hole } = gameFrame(W, H), box = gameBox(W, H), c = document.createElement('canvas'), g = c.getContext('2d')!
+  c.width = w; c.height = h
+  scallop(g, kitLook(p), 0, 0, w, h, frameScale(kitSize(W, H), box.w, box.h), p.paper)
+  g.globalCompositeOperation = 'destination-out'
+  g.beginPath(); g.roundRect(hole.x * w, hole.y * h, hole.w * w, hole.h * h, hole.r * w); g.fill()
   return png(c, 'game-frame.png')
+}
+/** the bar under the game as a picture its size */
+export async function gameBarFile(p: Palette, W: number, H: number): Promise<File> {
+  const { w, h } = gameBar(W, H), c = document.createElement('canvas')
+  c.width = w; c.height = h
+  scallop(c.getContext('2d')!, kitLook(p), 0, 0, w, h, frameScale(kitSize(W, H), w, h), p.paper)
+  return png(c, 'game-bar.png')
 }
 
 /** the size of the strip under a cover's title (kitCover.ts) */

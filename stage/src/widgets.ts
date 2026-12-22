@@ -18,7 +18,7 @@ export type Look = {
 }
 export const LOOKS: { id: string; label: string; look: Look }[] = [
   { id: 'cream', label: '奶油', look: { bg: '#fffaf0', alpha: .94, ink: '#4a3a2c', accent: '#b8641b', line: '#f0d9b5', radius: 22, font: 'round', shape: 'box', deco: 'none', frame: 'plain', paper: '#ffffff', panel: '#fffaf0' } },
-  { id: 'pastel', label: '粉彩', look: { bg: '#fcfafe', alpha: 1, ink: '#4a3a66', accent: '#b03c78', line: '#8a5fab', radius: 20, font: 'round', shape: 'box', deco: 'none', frame: 'scallop', paper: '#fcfafe', panel: '#fcdbef' } },
+  { id: 'pastel', label: '粉彩', look: { bg: '#fcfafe', alpha: 1, ink: '#4a3a66', accent: '#b03c78', line: '#8a5fab', radius: 20, font: 'round', shape: 'box', deco: 'none', frame: 'scallop', paper: '#fcfafe', panel: '#fcecf7' } },
   { id: 'sakura', label: '樱花', look: { bg: '#fff1f6', alpha: .94, ink: '#5a2a40', accent: '#c93a74', line: '#f7b6cf', radius: 28, font: 'round', shape: 'pill', deco: 'petals', frame: 'plain', paper: '#ffffff', panel: '#fff1f6' } },
   { id: 'night', label: '夜空', look: { bg: '#161a36', alpha: .86, ink: '#f2f3ff', accent: '#ffd66b', line: '#4b55a8', radius: 18, font: 'sans', shape: 'box', deco: 'stars', frame: 'plain', paper: '#ffffff', panel: '#161a36' } },
   { id: 'neon', label: '霓虹', look: { bg: '#0d0b16', alpha: .86, ink: '#f7f5ff', accent: '#39e6d0', line: '#ff4fa3', radius: 6, font: 'sans', shape: 'box', deco: 'pixels', frame: 'plain', paper: '#ffffff', panel: '#0d0b16' } },

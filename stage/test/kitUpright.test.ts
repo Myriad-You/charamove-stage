@@ -18,9 +18,9 @@ const character = (id: string, x: number, more: Partial<CharacterItem> = {}) => 
 const bubble = (of: string) => ({ id: `b-${of}`, kind: 'subtitle', of, style: 'bubble', size: 34, showName: false, typewriter: true, linger: 2.5, x: 0, y: 600, w: 700, h: 200 } as SubtitleItem)
 const stage = (items: Item[], more: Partial<Scene> = {}): Scene => ({ id: 's1', name: 'Mine', width: W, height: H, background: '#fff', items, topic: 'x', talk: {} as Scene['talk'], guides: false, mask: false, crop: false, ...more })
 const pic = (key: string, w = 300, h = 200) => ({ key, url: `blob:${key}`, w, h })
-const pics = { set: pic('set', 864, 1536), wait: pic('wait', 864, 1536), desk: pic('desk'), stickers: [pic('a'), pic('b', 200, 300), pic('c'), pic('d'), pic('e'), pic('f')], gifts: [pic('g1'), pic('g2'), pic('g3')], game: pic('game', W, H), gameDesk: pic('gameDesk'), strip: pic('strip') }
+const pics = { set: pic('set', 864, 1536), wait: pic('wait', 864, 1536), desk: pic('desk'), stickers: [pic('a'), pic('b', 200, 300), pic('c'), pic('d'), pic('e'), pic('f')], gifts: [pic('g1'), pic('g2'), pic('g3')], game: pic('game', W, H), gameDesk: pic('gameDesk'), strip: pic('strip'), things: [] as ReturnType<typeof pic>[], sill: [] as ReturnType<typeof pic>[], frame: pic('frame'), bar: pic('bar') }
 let n = 0
-const make = { names: { chat: '闲聊', game: '游戏', frame: '游戏框', start: '马上开播', break: '休息', end: '下播', cover: '封面', strip: '花边条', desk: '桌子', sticker: (i: number) => `贴纸 ${i}` }, background: (url: string) => `url("${url}")`, game: 'transparent', uid: () => `n${++n}` }
+const make = { names: { chat: '闲聊', game: '游戏', wall: '墙', frame: '游戏框', bar: '字条', thing: (i: number) => `摆设 ${i}`, start: '马上开播', break: '休息', end: '下播', cover: '封面', strip: '花边条', desk: '桌子', sticker: (i: number) => `贴纸 ${i}` }, background: (url: string) => `url("${url}")`, game: 'transparent', uid: () => `n${++n}` }
 const project = (s: Scene): Project => ({ active: s.id, scenes: [s] }), made = (items: Item[], theme: Theme = base) => { const s = stage(items); return assembleKit(project(s), s, theme, pics, make) }
 
 type Box = { x: number; y: number; w: number; h: number }

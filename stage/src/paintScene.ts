@@ -2,6 +2,7 @@
 // two can't come apart.
 import type { AnchorSource } from './attachments'
 import { imageGeometry } from './attachments'
+import { openPath } from './hole'
 import { font, paintBackground, paintCharacter, paintImage, paintSubtitle, paintText, subtitleAt, type Spans } from './paint'
 import type { Scene } from './scene'
 import type { Conv } from './tape'
@@ -21,7 +22,7 @@ export function paintScene(g: CanvasRenderingContext2D, scene: Scene, m: Moment)
     if (it.hidden) continue
     if (it.kind === 'character') { const canvas = m.canvas(it.id); if (canvas) paintCharacter(g, it, canvas) }
     else if (it.kind === 'text') paintText(g, it)
-    else if (it.kind === 'image') paintImage(g, it, m.pictures, imageGeometry(it, scene, m.parts))
+    else if (it.kind === 'image') paintImage(g, it, m.pictures, imageGeometry(it, scene, m.parts), openPath(it, scene.items))
     else if (it.kind === 'widget') { g.save(); g.translate(it.x, it.y); paintWidget(g, it, m.live, m.now, font(), undefined, (p) => m.pictures.get(p.url)); g.restore() }
     else { const s = subtitleAt(it, scene, m.conv, m.spans, m.t); if (s) paintSubtitle(g, it, s, m.t) }
   }

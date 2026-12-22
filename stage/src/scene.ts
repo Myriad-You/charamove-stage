@@ -5,6 +5,7 @@ import { arrange, crowded } from './arrange'
 // mouse) and who gives it its lines (AI, you, or nobody). Kept in a small store the components read with useScene(),
 // with undo / redo; saved in localStorage; imported model files are kept in IndexedDB.
 import { readAttachment, type PropAttachment } from './attachmentData'
+import { readHole, type Hole } from './hole'
 import { readAudienceRules, type AudienceRule } from './triggers'
 import { readThrows, type ThrowSettings } from './throwPlan'
 import { readReactionSettings, type ReactionSettings } from './reactions'
@@ -124,7 +125,7 @@ export function readExprModes(value: unknown): Record<string, ExprMode> | undefi
 /** font: round, the overlays' rounded letters, else the app's own; edge: the colour of an outline round them, else none;
  *  align: left, from the box's left edge (a line on a bar), else in the middle */
 export type TextItem = Box & { kind: 'text'; text: string; size: number; color: string; bg: string; font?: 'round'; edge?: string; align?: 'left' }
-export type ImageItem = Box & { kind: 'image'; url: string; name: string; asset?: string; rotation?: number; flip?: boolean; attachment?: PropAttachment }
+export type ImageItem = Box & { kind: 'image'; url: string; name: string; asset?: string; rotation?: number; flip?: boolean; attachment?: PropAttachment; /** what is under it is seen through there (hole.ts) */ hole?: Hole }
 /** what a character says, where it is put: `of` one character's id, or 'all' (whoever speaks). bubble: a speech
  *  bubble; bar: a caption strip; pop: variety-show lettering; plain: words with a soft shadow */
 export type SubStyle = 'bubble' | 'bar' | 'pop' | 'plain'
@@ -228,7 +229,7 @@ function normalize(i: Item): Item {
     const style = (['bubble', 'bar', 'pop', 'plain'] as const).includes(i.style) ? i.style : 'bubble'
     return { ...i, style, showName: i.showName ?? i.of === 'all', typewriter: i.typewriter ?? false, linger: i.linger ?? 2.5 }
   }
-  if (i.kind === 'image') return { ...i, rotation: typeof i.rotation === 'number' && Number.isFinite(i.rotation) ? i.rotation : 0, flip: i.flip === true, attachment: readAttachment(i.attachment) ?? undefined }
+  if (i.kind === 'image') return { ...i, rotation: typeof i.rotation === 'number' && Number.isFinite(i.rotation) ? i.rotation : 0, flip: i.flip === true, attachment: readAttachment(i.attachment) ?? undefined, hole: readHole(i.hole) }
   if (i.kind === 'text') {
     const { font, edge, align, ...rest } = i
     return { ...rest, ...(font === 'round' ? { font } : {}), ...(typeof edge === 'string' && /^#[0-9a-f]{6}$/i.test(edge) ? { edge } : {}), ...(align === 'left' ? { align } : {}) }
@@ -434,12 +435,12 @@ export const store = {
     emit(); return true
   },
   /** pictures into several scenes in one step (one undo takes them all), and with them a change to what is there, or the
-   *  stickers the scene's curtain gets (wipe); a scene no longer there is left out. Whether any went in */
-  addImages(to: readonly { scene: string; items: ImageItem[]; change?: (i: Item) => Item; wipe?: Wipe['stickers'] }[]) {
-    const there = to.filter((t) => (t.items.length || t.change || t.wipe) && scenes.some((s) => s.id === t.scene))
+   *  stickers the scene's curtain gets (wipe); under: pictures behind all there is; background: in the place of `from`; a scene no longer there is left out. Whether any went in */
+  addImages(to: readonly { scene: string; items: ImageItem[]; under?: ImageItem[]; background?: { from: string; url: string; asset: string }; change?: (i: Item) => Item; wipe?: Wipe['stickers'] }[]) {
+    const there = to.filter((t) => (t.items.length || t.under?.length || t.change || t.wipe) && scenes.some((s) => s.id === t.scene))
     if (!there.length) return false
     remember('add-images:' + there.map((t) => t.scene).join())
-    const more = (s: Scene) => { const t = there.find((t) => t.scene === s.id); return t ? { ...s, items: [...(t.change ? s.items.map(t.change) : s.items), ...t.items], ...(t.wipe && s.wipe ? { wipe: { ...s.wipe, stickers: t.wipe } } : {}) } : s }
+    const more = (s: Scene) => { const t = there.find((t) => t.scene === s.id); return t ? { ...s, ...(t.background && s.backgroundAsset === t.background.from ? { background: t.background.url, backgroundAsset: t.background.asset } : {}), items: [...(t.under ?? []), ...(t.change ? s.items.map(t.change) : s.items), ...t.items], ...(t.wipe && s.wipe ? { wipe: { ...s.wipe, stickers: t.wipe } } : {}) } : s }
     scene = more(scene); scenes = scenes.map((s) => s.id === scene.id ? scene : more(s))
     emit(); return true
   },

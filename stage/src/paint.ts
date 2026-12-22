@@ -139,13 +139,14 @@ export function paintText(g: CanvasRenderingContext2D, it: TextItem) {
   draw('fill')
 }
 
-export function paintImage(g: CanvasRenderingContext2D, it: ImageItem, pics: Map<string, HTMLImageElement>, geometry?: ImageGeometry) {
+export function paintImage(g: CanvasRenderingContext2D, it: ImageItem, pics: Map<string, HTMLImageElement>, geometry?: ImageGeometry, open?: string | null) {
   const img = pics.get(it.url)
   if (!img) return
   const r = geometry ?? { ...it, rotation: it.rotation ?? 0, flip: it.flip ?? false }
   if (r.hidden) return
   const k = Math.min(r.w / img.width, r.h / img.height), w = img.width * k, h = img.height * k
   g.save(); g.translate(r.x + r.w / 2, r.y + r.h / 2); g.rotate(r.rotation); if (r.flip) g.scale(-1, 1)
+  if (open) { g.translate(-r.w / 2, -r.h / 2); g.clip(new Path2D(open), 'evenodd'); g.translate(r.w / 2, r.h / 2) }
   g.drawImage(img, -w / 2, -h / 2, w, h); g.restore()
 }
 
