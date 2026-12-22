@@ -63,7 +63,9 @@ try {
   const watch = async (name, go, to, expected) => {
     for (let tries = 1; ; tries++) {
       await page.evaluate((id) => window.__stage.store.switchScene(id), name === 'one' ? 'a' : 'b'); await gone(); await output.waitForFunction((c) => window.__frames.at(-1)?.[0] === c, expected[0][0]); await seen()
-      await go(); await page.waitForFunction((id) => window.__stage.store.get().id === id, to); await gone()
+      await go(); await page.waitForFunction((id) => window.__stage.store.get().id === id, to)
+      // on a busy machine the window may not have begun yet: nothing drawn isn't the end of it
+      await output.waitForFunction((c) => window.__frames.at(-1)?.[0] === c, expected.at(-1)[0]); await gone()
       const was = await seen(); report[name] = { ...was, tries }
       if (was.held > 140 && tries < 12) continue
       assert.deepEqual(was.changes, expected, `${name}: ${JSON.stringify(was)}`); assert.equal(was.left, false, 'gone after'); return
