@@ -1,4 +1,4 @@
-// 一句话生成整套 on an upright stage: what the image model is asked for (src/kitPrompt.ts) and where the five scenes put
+// 一句话生成整套 on an upright stage: what the image model is asked for (src/kitPrompt.ts) and where the six scenes put
 // things (src/kitUpright.ts) — clear of what a phone's app covers, no face under anything, for one to three people and
 // for nobody.
 import assert from 'node:assert/strict'
@@ -12,15 +12,15 @@ Object.assign(globalThis, { location: { search: '', pathname: '/', hostname: 'lo
 const { deskBox, gameBar, gameBox, gameDesk } = await import('../src/kitPictures'), { assembleKit, sittingItems, stickerItems } = await import('../src/kitAssemble')
 
 const W = 1080, H = 1920, TOP = H * .1, LOW = H * .785
-const WORDS = { start: '马上开播', startSub: '先去倒杯水吧', break: '休息一下', breakSub: '马上回来', end: '今天就到这里', endSub: '下次见', thanks: '谢谢 {name}！', done: '开始啦！', game: '今天边玩边聊' }
+const WORDS = { start: '马上开播', startSub: '先去倒杯水吧', break: '休息一下', breakSub: '马上回来', end: '今天就到这里', endSub: '下次见', thanks: '谢谢 {name}！', done: '开始啦！', game: '今天边玩边聊', cover: '一起来玩' }
 const base = pastelTheme(WORDS)
 const character = (id: string, x: number, more: Partial<CharacterItem> = {}) => ({ id, kind: 'character', name: id, x, y: 700, w: 800, h: 1200, lines: 'ai', tuning: { view: { x: 0, y: 0, zoom: 1 } }, ...more } as CharacterItem)
 const bubble = (of: string) => ({ id: `b-${of}`, kind: 'subtitle', of, style: 'bubble', size: 34, showName: false, typewriter: true, linger: 2.5, x: 0, y: 600, w: 700, h: 200 } as SubtitleItem)
 const stage = (items: Item[], more: Partial<Scene> = {}): Scene => ({ id: 's1', name: 'Mine', width: W, height: H, background: '#fff', items, topic: 'x', talk: {} as Scene['talk'], guides: false, mask: false, crop: false, ...more })
 const pic = (key: string, w = 300, h = 200) => ({ key, url: `blob:${key}`, w, h })
-const pics = { set: pic('set', 864, 1536), wait: pic('wait', 864, 1536), desk: pic('desk'), stickers: [pic('a'), pic('b', 200, 300), pic('c'), pic('d'), pic('e'), pic('f')], gifts: [pic('g1'), pic('g2'), pic('g3')], game: pic('game', W, H), gameDesk: pic('gameDesk') }
+const pics = { set: pic('set', 864, 1536), wait: pic('wait', 864, 1536), desk: pic('desk'), stickers: [pic('a'), pic('b', 200, 300), pic('c'), pic('d'), pic('e'), pic('f')], gifts: [pic('g1'), pic('g2'), pic('g3')], game: pic('game', W, H), gameDesk: pic('gameDesk'), strip: pic('strip') }
 let n = 0
-const make = { names: { chat: '闲聊', game: '游戏', frame: '游戏框', start: '马上开播', break: '休息', end: '下播', desk: '桌子', sticker: (i: number) => `贴纸 ${i}` }, background: (url: string) => `url("${url}")`, game: 'transparent', uid: () => `n${++n}` }
+const make = { names: { chat: '闲聊', game: '游戏', frame: '游戏框', start: '马上开播', break: '休息', end: '下播', cover: '封面', strip: '花边条', desk: '桌子', sticker: (i: number) => `贴纸 ${i}` }, background: (url: string) => `url("${url}")`, game: 'transparent', uid: () => `n${++n}` }
 const project = (s: Scene): Project => ({ active: s.id, scenes: [s] }), made = (items: Item[], theme: Theme = base) => { const s = stage(items); return assembleKit(project(s), s, theme, pics, make) }
 
 type Box = { x: number; y: number; w: number; h: number }
@@ -43,13 +43,16 @@ test('an upright backdrop and quiet picture are asked for upright: the wall over
   assert.match(setPrompt(long, 1000, true), /p{100}/, 'the place is still told')
 })
 
-test('five upright scenes, the ones there untouched; only wall, floor and desk where a phone\'s app covers the picture', () => {
+test('six upright scenes, the ones there untouched; only wall, floor and desk where a phone\'s app covers the picture', () => {
   const s = stage([character('c1', 140), bubble('c1')]), p = project(s), before = JSON.stringify(p), all = assembleKit(p, s, base, pics, make)
   assert.equal(JSON.stringify(p), before)
-  assert.deepEqual(all.map((x) => [x.name, x.width, x.height, x.backgroundAsset]), [['闲聊', W, H, 'set'], ['游戏', W, H, undefined], ['马上开播', W, H, 'wait'], ['休息', W, H, 'wait'], ['下播', W, H, 'wait']])
+  assert.deepEqual(all.map((x) => [x.name, x.width, x.height, x.backgroundAsset]), [['闲聊', W, H, 'set'], ['游戏', W, H, undefined], ['马上开播', W, H, 'wait'], ['休息', W, H, 'wait'], ['下播', W, H, 'wait'], ['封面', W, H, 'set']])
+  assert.ok(all.every((x) => x.wipe?.stickers.length === 3), 'the curtain on all of them')
   for (const x of all) for (const i of x.items) {
     if (i.kind === 'character') continue
     assert.ok(inside(i), `${x.name}: ${i.kind} inside`)
+    // the cover is a picture, seen by itself: no app over it
+    if (x.name === '封面') continue
     if (i.kind === 'widget' || i.kind === 'text' || i.kind === 'subtitle') assert.ok(i.y >= TOP && i.y + i.h <= LOW, `${x.name}: ${i.kind} ${i.y}–${i.y + i.h}`)
   }
   const ids = all.flatMap((x) => x.items.filter((i) => i.kind !== 'character').map((i) => i.id)); assert.equal(new Set(ids).size, ids.length)
@@ -91,7 +94,7 @@ test('one, two or three: every face free, inside the picture and in its upper ha
 test('nobody on the stage, or one switched off: the same scenes, nobody put in', () => {
   for (const items of [[], [character('c1', 0, { hidden: true }), bubble('c1')]]) {
     const all = made(items)
-    assert.equal(all.length, 5); assert.ok(all.every((s) => !cast(s).length))
+    assert.equal(all.length, 6); assert.ok(all.every((s) => !cast(s).length))
     for (const i of all.flatMap((s) => s.items)) assert.ok([i.x, i.y, i.w, i.h].every(Number.isFinite) && i.w > 0 && i.h > 0, `${i.kind} ${JSON.stringify([i.x, i.y, i.w, i.h])}`)
   }
 })
@@ -99,7 +102,7 @@ test('nobody on the stage, or one switched off: the same scenes, nobody put in',
 test('the chat upright: the thanks over the head, the chat over the desk\'s left end, two stickers standing beside it', () => {
   const [chat] = made([character('c1', 140), bubble('c1')]), box = widget(chat, 'chat'), alert = widget(chat, 'alert'), c = cast(chat)[0], desk = image(chat, '桌子')
   assert.deepEqual(chat.items.map((i) => i.kind === 'widget' ? i.type : i.kind), ['character', 'image', ...Array(6).fill('image'), 'chat', 'alert', 'subtitle'])
-  assert.ok(alert.y + alert.h <= c.y && alert.h >= H * .1); assert.ok(box.x < W * .1 && box.x + box.w < W * .65 && box.y > c.y + c.h * .36 && box.y < desk.y && box.y + box.h > desk.y)
+  assert.ok(alert.y + alert.h <= c.y && alert.h >= H * .1 && alert.kind === 'widget' && alert.type === 'alert' && alert.art?.length === 3); assert.ok(box.x < W * .1 && box.x + box.w < W * .65 && box.y > c.y + c.h * .36 && box.y < desk.y && box.y + box.h > desk.y)
   assert.ok(Math.abs(desk.y - H * .72) <= 1 && desk.w > W * .95 && inside(desk) && desk.y + desk.h === H)
   const [one, two, ...rest] = stickerItems(pics.stickers, W, H, make); assert.ok(rest.every((r) => r.hidden && inside(r)))
   for (const s of [one, two]) assert.ok(!s.hidden && inside(s) && !meet(s, box) && Math.abs(s.y + s.h - desk.y - 16) <= 2, 'on the desk top')
@@ -120,7 +123,7 @@ test('the game upright: a 16:9 hole nearly as wide as the stage, the day\'s line
 
 test('the quiet screens upright: title, countdown and line one under another, a long one smaller', () => {
   const words = { ...WORDS, start: '今'.repeat(16), startSub: 'a longer line in English, 32 chr' }
-  for (const theme of [base, { ...base, words }]) for (const s of made([character('c1', 0)], theme).slice(2)) {
+  for (const theme of [base, { ...base, words }]) for (const s of made([character('c1', 0)], theme).slice(2, 5)) {
     const shown = s.items.filter((i) => i.kind !== 'character' && !i.hidden); assert.ok(!cast(s).length)
     assert.equal(shown.length, s.name === '马上开播' ? 3 : 2)
     for (const [i, b] of shown.entries()) { assert.ok(b.x >= W * .05 && b.x + b.w <= W * .95 && b.y >= H * .2 && b.y + b.h <= H * .6, s.name); if (i) assert.ok(b.y >= shown[i - 1].y + shown[i - 1].h, 'under the one before') }

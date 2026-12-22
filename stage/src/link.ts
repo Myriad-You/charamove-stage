@@ -5,6 +5,7 @@
 // while an output says it is open.
 import type { PlaybackPose } from '@livliv-dev/player'
 import type { Flight } from './throwPlan'
+import type { Play } from './wipe'
 import { features } from './core/platform'
 const query = new URLSearchParams(location.search)
 export const isOutput = query.has('output')
@@ -19,6 +20,7 @@ export type Msg =
   | { t: 'mark'; on: boolean }                                                  // the LivLiv mark in the corner (outputFeed.ts)
   | { t: 'widgets'; live: unknown }                                             // what the 直播素材 show (widgetFeed.ts)
   | { t: 'throw'; flight: Flight; ago: number } | { t: 'throws-clear' }        // audience throws (throws.ts)
+  | { t: 'wipe'; play: Play; pictures: readonly string[] }                     // the curtain between two scenes (cut.ts)
 
 const ch = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('livliv-stage') : null
 const handlers = new Set<(m: Msg) => void>()

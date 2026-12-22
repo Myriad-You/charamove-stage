@@ -805,6 +805,8 @@ button.account-cta:hover:not(:disabled) { background:#68549e;border-color:#68549
 .shot-choice > span:nth-child(2) { flex: 1; overflow: hidden; text-overflow: ellipsis; text-align: left; }
 .shot-number { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; color: var(--fg-3); background: var(--bg); flex-shrink: 0; font-size: 12px; }
 .shot-row.active .shot-number { background: var(--accent); color: white; }
+.shot-wipe { display: flex; align-items: center; gap: 4px; flex: none; color: var(--fg-2); font-size: 12px; cursor: pointer; }
+.shot-wipe input { width: 14px; height: 14px; margin: 0; padding: 0; accent-color: var(--accent); cursor: pointer; }
 .shots-menu footer { display: flex; gap: 6px; padding-top: 8px; margin-top: 6px; border-top: 1px solid var(--line); }
 .shots-menu footer button { flex: 1; min-width: 0; padding: 8px 5px; font-size: 12px; white-space: normal; text-wrap: balance; }
 

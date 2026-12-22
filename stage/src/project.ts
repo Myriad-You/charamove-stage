@@ -111,6 +111,12 @@ export async function projectFile(project: Project, signal?: AbortSignal, progre
         if (item.art) item.art = art
       }
     }
+    // a curtain's sticker that isn't kept here any more is left out: it goes without, and the project is saved
+    if (scene.wipe) {
+      const stickers: typeof scene.wipe.stickers = []
+      for (const [i, { key, url }] of scene.wipe.stickers.entries()) if (await getAsset(key)) { const id = await picture(key, url, tr('贴纸 {0}', i + 1)); stickers.push({ key: id, url: 'picture:' + id }) }
+      scene.wipe = { ...scene.wipe, stickers }
+    }
   }
   signal?.throwIfAborted()
   const data: Manifest = { format: 'livliv-stage-project', version: 1, active: project.active, scenes, models, pictures }
@@ -180,6 +186,7 @@ export async function openProject(file: File, signal?: AbortSignal): Promise<{ p
     if (!legacy) throw bad()
     const scene = sceneFrom(legacy, false), here = new Set((await kept()).map((k) => k.key))
     for (const item of scene.items) if (item.kind === 'character') item.profileId = uid()
+    delete scene.wipe  // these files are from before there was one
     const items = scene.items.filter((i) => i.kind !== 'image' || pictureUrl(i.url)), bg = backgroundUrl(scene.background)
     const background = plainBackground(scene.background) || (bg && pictureUrl(bg) && scene.background === imageBackground(bg)) ? scene.background : emptyScene().background
     const left = [...scene.items.filter((i) => !items.includes(i)).map((i) => i.kind === 'image' && i.url), ...(background === scene.background ? [] : [scene.background])]
@@ -247,6 +254,8 @@ export async function openProject(file: File, signal?: AbortSignal): Promise<{ p
         }
       }
     }
+    // one saved again by a version that doesn't know of it may name a picture that isn't in the file: left out
+    if (scene.wipe) scene.wipe = { ...scene.wipe, stickers: scene.wipe.stickers.flatMap((s) => { const key = pictureKeys.get(s.key); return key ? [{ key, url: 'picture:' + key }] : [] }) }
   }
   for (const asset of assets) { signal?.throwIfAborted(); await inspectPicture(asset.blob) }
   signal?.throwIfAborted()
@@ -259,6 +268,7 @@ export async function openProject(file: File, signal?: AbortSignal): Promise<{ p
       if (item.kind === 'image' && item.asset) item.url = imageUrls.get(item.asset)!
       else if (item.kind === 'widget' && item.type === 'alert') for (const pic of item.art ?? []) if (pic) pic.url = imageUrls.get(pic.asset)!
     }
+    if (scene.wipe) scene.wipe = { ...scene.wipe, stickers: scene.wipe.stickers.map((s) => ({ key: s.key, url: imageUrls.get(s.key)! })) }
   }
   const active = scenes.find((s) => s.id === raw.active)!
   return { project: { active: active.id, scenes: shareCast(scenes, active) }, missing: 0, dropped: 0 }

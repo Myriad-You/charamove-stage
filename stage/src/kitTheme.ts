@@ -5,8 +5,8 @@ import { contrast, readLook, words as cut, type Look } from './widgets'
 
 export type Palette = { wall: string; paper: string; line: string; fill1: string; fill2: string; ink: string; accent: string }
 export const PALETTE_KEYS = ['wall', 'paper', 'line', 'fill1', 'fill2', 'ink', 'accent'] as const
-export type KitWords = { start: string; startSub: string; break: string; breakSub: string; end: string; endSub: string; thanks: string; done: string; game: string }
-export const WORD_KEYS = ['start', 'startSub', 'break', 'breakSub', 'end', 'endSub', 'thanks', 'done', 'game'] as const
+export type KitWords = { start: string; startSub: string; break: string; breakSub: string; end: string; endSub: string; thanks: string; done: string; game: string; cover: string }
+export const WORD_KEYS = ['start', 'startSub', 'break', 'breakSub', 'end', 'endSub', 'thanks', 'done', 'game', 'cover'] as const
 /** place, waitView, stickers and gifts (a small one, a big one, a keepsake for a membership) in English, for the image
  *  model; words in the streamer's language */
 export type Theme = { place: string; waitView: string; palette: Palette; stickers: string[]; gifts: string[]; words: KitWords }
@@ -24,14 +24,14 @@ export const pastelTheme = (words: KitWords): Theme => ({
 export const PEOPLE = /\b(?:people|persons?|characters?|girls?|boys?|m[ae]n|wom[ae]n|child(?:ren)?|kids?|streamers?|vtubers?|avatars?|humans?|someone|somebody|nobody|figures?)(?:'s)?\b/gi
 
 export const themePrompt = (language: string) => `You plan one matching set of graphics for a live stream from the streamer's one line. Answer with one JSON object and nothing else:
-{"place":"","waitView":"","palette":{"wall":"#rrggbb","paper":"#rrggbb","line":"#rrggbb","fill1":"#rrggbb","fill2":"#rrggbb","ink":"#rrggbb","accent":"#rrggbb"},"stickers":["","","","","",""],"gifts":["","",""],"words":{"start":"","startSub":"","break":"","breakSub":"","end":"","endSub":"","thanks":"","done":"","game":""}}
+{"place":"","waitView":"","palette":{"wall":"#rrggbb","paper":"#rrggbb","line":"#rrggbb","fill1":"#rrggbb","fill2":"#rrggbb","ink":"#rrggbb","accent":"#rrggbb"},"stickers":["","","","","",""],"gifts":["","",""],"words":{"start":"","startSub":"","break":"","breakSub":"","end":"","endSub":"","thanks":"","done":"","game":"","cover":""}}
 place, in English: the one indoor place the stream is set in, as plain words naming it and the few things in it it is known by, at most 30 words.
 waitView, in English: one quiet close view inside the same place (a window, a shelf, a sill), at most 25 words.
 stickers, in English: six small things that belong to this place, a few words each; the first two can stand on a desk top.
 gifts, in English: three other things of this place, a few words each, each with a clear outline of its own: first something small and light (like an envelope with a heart), then something big and festive (like a present box with a big ribbon), last a keepsake (like a key on a ribbon).
 Write only places and things: no people, characters or faces of anyone, no writing or signs, no lamps or glow.
 palette: wall the main wall, paper the lightest colour (panels are filled with it), line the outlines, fill1 and fill2 two soft colours of the place, ink the words (dark, easy to read on paper), accent names and numbers. Soft, flat colours.
-words, in ${language}, plain and short, no emoji: start is the title before the stream starts and startSub a line under it; break and breakSub while the streamer is away; end and endSub when the stream is over; thanks the headline when a viewer sends a gift, containing {name}; done replaces the countdown when it reaches zero; game is the line on the bar under the game while the streamer plays, what today's play is (like "up to level three, then bed"). Titles at most 8 characters in Chinese or Japanese, 16 in English; the other lines at most 16, 32 in English.`
+words, in ${language}, plain and short, no emoji: start is the title before the stream starts and startSub a line under it; break and breakSub while the streamer is away; end and endSub when the stream is over; thanks the headline when a viewer sends a gift, containing {name}; done replaces the countdown when it reaches zero; game is the line on the bar under the game while the streamer plays, what today's play is (like "up to level three, then bed"); cover is the title on the cover picture of the stream, a few words that say what it is (like "Game night"). Titles at most 8 characters in Chinese or Japanese, 16 in English; the other lines at most 16, 32 in English.`
 
 const HEX = /^#[0-9a-f]{6}$/i
 const object = (value: unknown) => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}

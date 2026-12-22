@@ -8,6 +8,7 @@
 //    before the account is known (a member's output would flash it); desktop and self-hosted copies never
 import { actors } from './actors'
 import { isOutput, onMsg, outputOpen, post } from './link'
+import { keepTime } from './cut'
 import { features } from './core/platform'
 import { accountNow, onAccount } from './livliv'
 import { offerPictures } from './output/pictures'
@@ -16,7 +17,7 @@ let worker: Worker | null = null
 function tick() {
   if (!outputOpen()) { stop(); return }
   const now = performance.now()
-  actors.forEach((a) => a.keepUp(now))
+  actors.forEach((a) => a.keepUp(now)); keepTime()
 }
 function start() {
   if (worker || typeof Worker === 'undefined') return

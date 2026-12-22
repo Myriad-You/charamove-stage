@@ -7,7 +7,8 @@ import { tr } from './i18n'
 //    the pose taken down then (between two poses, part of the way), its hair and body swaying from there; the mark
 //    its package carries is drawn on it as on the stage (a recording never takes a mark off). Each of those players
 //    takes a WebGL context: when they don't fit beside the stage's, the stage lends its own meanwhile (contexts.ts)
-//  - the background, text, pictures and subtitles are drawn as the stage draws them (paint.ts)
+//  - the background, text, pictures and subtitles are drawn as the stage draws them (paint.ts, paintScene.ts), a curtain
+//    between two scenes over them (wipePaint.ts)
 //  - the sound: each LivLiv clip where it was heard (cut where it was cut), the microphone, mixed into one track
 //  - H.264 + AAC in an MP4 through WebCodecs and Mediabunny (Opus where AAC can't be encoded), written to the page's
 //    private files (OPFS) as it is made, so a long take never sits in memory whole
@@ -16,14 +17,16 @@ import { can, formatOf, makePlayer, setPixelated, sourceOf, type StagePlayer } f
 import { lend, released, ROOM, settled } from './contexts'
 import { actors, onActors } from './actors'
 import { type CharacterItem, type Scene } from './scene'
-import { imageGeometry } from './attachments'
 import type { AnchorName } from '@livliv-dev/player'
-import { font, GREEN, paintAiLabel, paintBackground, paintCharacter, paintImage, paintMark, paintSubtitle, paintText, pictures, showsAI, spans, subtitleAt } from './paint'
+import { GREEN, paintAiLabel, paintMark, pictures, showsAI, spans } from './paint'
+import { paintScene } from './paintScene'
 import { offTape, onTape, type Take, type Track } from './tape'
 import { flightsAt, paintFlights } from './throwPlan'
 import { propImagesReady } from './throwProps'
 import { NOTHING } from './widgetFeed'
-import { paintWidget } from './widgetPaint'
+import { tapedTime } from './wipe'
+import { paintWipe } from './wipePaint'
+import { loadWipe, wipePictures } from './wipePictures'
 
 export const FPS = 30
 const RATE = 48000
@@ -163,6 +166,9 @@ export async function renderTake(take: Take, name: string, onProgress: (share: n
   await document.fonts.ready
   const { images: pics, missing: pictureMissing } = await pictures(take.scenes.map((s) => s.scene))
   const thrown = take.throws ?? [], props = thrown.length ? await propImagesReady() : new Map()
+  const wipes = take.wipes ?? []
+  let wipeMissing = 0
+  for (const w of new Set(wipes.map((w) => w.wipe))) wipeMissing += await loadWipe(w)
   // a player for each character on the tape that shows at some point (each takes one of the browser's few WebGL
   // contexts), loaded as the scene had it when it first appeared
   const cast: { id: string; track: Track; it: CharacterItem }[] = []
@@ -209,22 +215,13 @@ export async function renderTake(take: Take, name: string, onProgress: (share: n
         g.fillStyle = scene.background === 'transparent' ? GREEN : '#000'; g.fillRect(0, 0, W, H)
         const scale = Math.min(W / scene.width, H / scene.height)
         g.save(); g.translate((W - scene.width * scale) / 2, (H - scene.height * scale) / 2); g.scale(scale, scale)
-        paintBackground(g, scene.background, scene.width, scene.height, pics)
         const drawn = new Set<string>()
         // All anchors must be current before compositing, including props behind their avatar.
         for (const it of scene.items) if (it.kind === 'character' && doubles.get(it.id)?.draw(t, dt, it.w, it.h, it.tuning.pixelated)) drawn.add(it.id)
-        for (const it of scene.items) {
-          if (it.kind === 'character') {
-            if (drawn.has(it.id) && !it.hidden) paintCharacter(g, it, doubles.get(it.id)!.canvas)
-            continue
-          }
-          if (it.hidden) continue
-          if (it.kind === 'text') paintText(g, it)
-          else if (it.kind === 'image') paintImage(g, it, pics, imageGeometry(it, scene, (id) => drawn.has(id) ? doubles.get(id) : undefined))
-          else if (it.kind === 'widget') { g.save(); g.translate(it.x, it.y); paintWidget(g, it, at(shown, t, wi).live, offTape(take, t) + (take.clock ?? 0), font(), undefined, (p) => pics.get(p.url)); g.restore() }
-          else { const s = subtitleAt(it, scene, conv, sp, t); if (s) paintSubtitle(g, it, s, t) }
-        }
+        const double = (id: string) => drawn.has(id) ? doubles.get(id) : undefined
+        paintScene(g, scene, { pictures: pics, canvas: (id) => double(id)?.canvas, parts: double, conv, spans: sp, t, live: at(shown, t, wi).live, now: offTape(take, t) + (take.clock ?? 0) })
         if (thrown.length) paintFlights(g, flightsAt(thrown, t), props)
+        for (const w of wipes) paintWipe(g, scene.width, scene.height, w.wipe, tapedTime(w, t), wipePictures)
         g.restore()
         if (showsAI(scene)) paintAiLabel(g, W, H)
         if (opts.mark) paintMark(g, W, H)
@@ -243,7 +240,7 @@ export async function renderTake(take: Take, name: string, onProgress: (share: n
       await output.finalize()
       onProgress(1)
       const file = pf ? await pf.file() : new File([mem!.buffer!], `${name}.mp4`, { type: 'video/mp4' })
-      return { file: new File([file], `${name}.mp4`, { type: 'video/mp4' }), seconds: frames / FPS, missing: { sounds: soundMissing, pictures: pictureMissing } }
+      return { file: new File([file], `${name}.mp4`, { type: 'video/mp4' }), seconds: frames / FPS, missing: { sounds: soundMissing, pictures: pictureMissing + wipeMissing } }
     } catch (e) {
       await output.cancel().catch(() => {})
       throw e

@@ -4,6 +4,7 @@ import { mixer } from './mixer'
 import { actors, type Actor } from './actors'
 import { can, formatOf } from './bodies'
 import { conversation, talk } from './conversation'
+import { goTo } from './cut'
 import { getLocale } from './i18n'
 import { cancel as cancelPtt, canHear, pttState, togglePtt } from './ptt'
 import { store, type CharacterItem, type ExprMode } from './scene'
@@ -83,7 +84,7 @@ export function performStageCommand(cmd: StageCommand | KeyCommand): StageResult
   if (cmd.do === 'key') return performKey(cmd)
   if (cmd.do === 'scene') {
     if (!store.project().scenes.some((s) => s.id === cmd.id)) return { ok: false, status: 404, error: 'Scene not found' }
-    store.switchScene(cmd.id); return { ok: true, scene: cmd.id }
+    goTo(cmd.id); return { ok: true, scene: cmd.id }
   }
   const scene = store.get(), cast = scene.items.filter((i): i is CharacterItem => i.kind === 'character')
   if (cmd.do === 'ai-stop') { cancelPtt(); talk.stop(); return { ok: true } }

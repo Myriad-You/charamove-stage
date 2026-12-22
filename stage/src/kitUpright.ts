@@ -1,4 +1,4 @@
-// 一句话生成整套 on an upright stage (9:16): the same five scenes as kitAssemble.ts, stood one part above another. Where
+// 一句话生成整套 on an upright stage (9:16): the first five scenes of kitAssemble.ts, stood one part above another. Where
 // things go is told in shares of the stage. A phone's app covers about the top tenth and the lowest fifth of the
 // picture with its own (each its own way): there is wall, floor and desk there, nothing to be read and no face. The
 // overlays' colours, the pictures and the way an item is made are the wide set's, handed in by assembleKit.
@@ -11,7 +11,7 @@ import type { GiftPic, WidgetItem, WidgetSettings } from './widgets'
 // told by shape, not taken from kitAssemble.ts, which uses this file
 type Pic = { key: string; url: string; w: number; h: number }
 type Pictures = { set: Pic; wait: Pic; desk: Pic; stickers: Pic[]; gifts: Pic[]; game: Pic; gameDesk: Pic }
-type Make = { names: { chat: string; game: string; frame: string; start: string; break: string; end: string; desk: string; sticker: (n: number) => string }; game: string; uid: () => string }
+type Make = { names: { chat: string; game: string; frame: string; start: string; break: string; end: string; cover: string; strip: string; desk: string; sticker: (n: number) => string }; game: string; uid: () => string }
 type Spot = { x: number; y: number; w: number; h: number; hidden?: boolean }
 type Tools = {
   /** the scene the cast is taken from; the cast with what it wears, new copies each time */

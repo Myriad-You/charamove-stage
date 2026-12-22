@@ -1,5 +1,5 @@
 // 一句话生成整套 on an upright stage (kit.mjs is the way it goes on a wide one): the backdrops and the quiet picture asked
-// for upright, five scenes laid out for it, one undo; a set drawn for one way of the stage is kept, not put in, while the
+// for upright, six scenes laid out for it, one undo; a set drawn for one way of the stage is kept, not put in, while the
 // stage stands the other way, and goes in for nothing once it is turned back. Screenshots go to STAGE_KIT_SHOTS.
 import assert from 'node:assert/strict'
 import { mkdir, mkdtemp } from 'node:fs/promises'
@@ -33,9 +33,9 @@ try {
   // turned while the rest is drawn: kept, and put in for nothing once it stands upright again
   hold(); await button('用这张做整套').click(); await kit.getByText('正在画其余的画面').waitFor(); await shape('16:9'); release(null)
   await alert('舞台现在不是竖屏').waitFor(); assert.deepEqual(await scenes(), ['Mine 1920 1080']); assert.ok(await button('放到这个项目').isDisabled())
-  assert.deepEqual(sizes(3), ['1024x1024', '864x1536']); await page.screenshot({ path: join(artifacts, 'upright-kept.png') })
-  await shape('9:16'); await alert('舞台现在不是竖屏').waitFor({ state: 'detached' }); await button('放到这个项目').click(); await page.waitForFunction(() => window.__stage.store.project().scenes.length === 6); await idle()
-  assert.equal(drawn.length, 5, 'nothing more to pay'); assert.deepEqual(await scenes(), ['Mine', '闲聊', '游戏', '马上开播', '休息', '下播'].map((n) => `${n} 1080 1920`)); assert.equal(await button('放到这个项目').count(), 0); report.kept = 'put in when the stage is turned back'
+  assert.deepEqual(sizes(3), ['1024x1024', '1024x1024', '864x1536']); await page.screenshot({ path: join(artifacts, 'upright-kept.png') })
+  await shape('9:16'); await alert('舞台现在不是竖屏').waitFor({ state: 'detached' }); await button('放到这个项目').click(); await page.waitForFunction(() => window.__stage.store.project().scenes.length === 7); await idle()
+  assert.equal(drawn.length, 6, 'nothing more to pay'); assert.deepEqual(await scenes(), ['Mine', '闲聊', '游戏', '马上开播', '休息', '下播', '封面'].map((n) => `${n} 1080 1920`)); assert.equal(await button('放到这个项目').count(), 0); report.kept = 'put in when the stage is turned back'
 
   // the game: its frame a picture the stage's size, see-through where the game goes, the day's line on its bar
   const game = await page.evaluate(async () => {
@@ -47,13 +47,13 @@ try {
   // kept in a project file as it is on the stage
   assert.ok(await page.evaluate(async () => {
     const { projectFile, openProject } = await import('/src/project.ts'), now = window.__stage.store.project(), back = (await openProject(new File([await projectFile(now)], 'x.livstage'))).project
-    const plain = (p) => JSON.stringify(p.scenes.map((s) => [s.name, s.width, s.height, !!s.backgroundAsset, s.items.map((i) => [i.kind, i.x, i.y, i.w, i.h, !!i.hidden, !!i.locked, i.size, i.text, i.kind === 'image' ? i.name : ''])]))
+    const plain = (p) => JSON.stringify(p.scenes.map((s) => [s.name, s.width, s.height, !!s.backgroundAsset, s.wipe?.stickers.length, s.items.map((i) => [i.kind, i.x, i.y, i.w, i.h, !!i.hidden, !!i.locked, i.size, i.text, i.kind === 'image' ? i.name : ''])]))
     return plain(now) === plain(back)
   }), 'the same after a project file')
   // as it goes out
   const popup = context.waitForEvent('page'); await page.evaluate(async () => (await import('/src/link.ts')).openOutput(1080, 1920, true)); const output = await popup
   output.on('pageerror', (e) => errors.push('output: ' + e.message)); await output.setViewportSize({ width: 1080, height: 1920 }); await output.waitForSelector('.stage')
-  for (const [i, name] of ['chat', 'game', 'start', 'break', 'end'].entries()) {
+  for (const [i, name] of ['chat', 'game', 'start', 'break', 'end', 'cover'].entries()) {
     await page.evaluate((i) => { const { store } = window.__stage; store.switchScene(store.project().scenes[i + 1].id) }, i)
     if (i < 2) { await output.waitForSelector('canvas.character'); await page.evaluate(async () => { const { simulate, simulateEvent } = await import('/src/danmaku.ts'); for (const [u, t] of [['小鱼', '晚上好！'], ['阿柚', '这关我卡了三天'], ['海盐', '刚下班，打到哪了']]) simulate(u, t); simulateEvent({ kind: 'cheer', bits: 100 }) }) }
     else await output.waitForFunction(() => document.querySelectorAll('.text-item').length === 2)
@@ -66,13 +66,13 @@ try {
     assert.ok(here.length && here.length === there.length && here.flat().every((n, k) => Math.abs(n - there.flat()[k]) < .01), `${name}: ${JSON.stringify([here, there])}`)
     await output.screenshot({ path: join(artifacts, `upright-${i + 1}-${name}.png`) })
   }
-  await output.close(); await undo(); assert.deepEqual(await scenes(), ['Mine 1080 1920'], 'one step'); report.undo = 'all five'
+  await output.close(); await undo(); assert.deepEqual(await scenes(), ['Mine 1080 1920'], 'one step'); report.undo = 'all six'
 
   // and the other way: wide ones kept from an upright stage
   service.answer = () => null; await shape('16:9'); let from = drawn.length; await button('重新画三张').click(); await images(3); await idle(); assert.deepEqual(sizes(from), ['1536x864', '1536x864', '1536x864'])
   await button('定调画面 1').click(); hold(); from = drawn.length; await button('用这张做整套').click(); await kit.getByText('正在画其余的画面').waitFor(); await shape('9:16'); release(null)
-  await alert('舞台现在是竖屏').waitFor(); assert.deepEqual(await scenes(), ['Mine 1080 1920']); assert.deepEqual(sizes(from), ['1024x1024', '1536x864'])
-  await shape('16:9'); await button('放到这个项目').click(); await page.waitForFunction(() => window.__stage.store.project().scenes.length === 6); await idle(); assert.equal(drawn.length - from, 2); assert.ok((await scenes()).every((s) => s.endsWith('1920 1080'))); report.wide = 'kept too'
+  await alert('舞台现在是竖屏').waitFor(); assert.deepEqual(await scenes(), ['Mine 1080 1920']); assert.deepEqual(sizes(from), ['1024x1024', '1024x1024', '1536x864'])
+  await shape('16:9'); await button('放到这个项目').click(); await page.waitForFunction(() => window.__stage.store.project().scenes.length === 7); await idle(); assert.equal(drawn.length - from, 3); assert.ok((await scenes()).every((s) => s.endsWith('1920 1080'))); report.wide = 'kept too'
   assert.deepEqual(errors, []); console.log(JSON.stringify({ ok: true, ...report }))
 } catch (error) {
   await opened.page?.screenshot({ path: join(artifacts, 'failed-upright.png') }).catch(() => {}); console.error(JSON.stringify(report)); throw error

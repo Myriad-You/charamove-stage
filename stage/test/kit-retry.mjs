@@ -48,24 +48,27 @@ try {
   assert.equal(await asked(async () => { await button('用这张做整套').click(); await kit.getByRole('alert').waitFor(); await idle() }), 3); assert.deepEqual(await scenes(), ['Mine'])
   await kit.getByText('还要画 1 张图').waitFor()
   hold(); const before = drawn.length; await button('用这张做整套').click(); await page.locator('.stage .text-item').dblclick(); await page.locator('.text-item.editing').waitFor(); await page.keyboard.type('typed on'); release(null)
-  await page.waitForFunction(() => window.__stage.store.project().scenes.length === 6); await idle(); assert.equal(drawn.length - before, 1); assert.ok(!clear(drawn.at(-1)))
-  assert.deepEqual(await scenes(), ['Mine', '闲聊', '游戏', '马上开播', '休息', '下播']); assert.equal(await shown(), '闲聊', 'nothing is live: it goes there')
+  await page.waitForFunction(() => window.__stage.store.project().scenes.length === 7); await idle(); assert.equal(drawn.length - before, 1); assert.ok(!clear(drawn.at(-1)))
+  assert.deepEqual(await scenes(), ['Mine', '闲聊', '游戏', '马上开播', '休息', '下播', '封面']); assert.equal(await shown(), '闲聊', 'nothing is live: it goes there')
   assert.deepEqual(await Promise.all(['粉彩', '奶油'].map((name) => panel.locator('.look', { hasText: name }).getAttribute('aria-pressed'))), ['true', 'false'], 'the look picked is the set\'s')
   assert.equal(await page.evaluate(() => window.__stage.store.project().scenes[0].items.find((i) => i.id === 'typed').text), 'typed on')
   await undo(); assert.deepEqual(await scenes(), ['Mine']); assert.equal(await page.evaluate(() => window.__stage.store.get().items.find((i) => i.id === 'typed').text), 'typed on')
   // once more from the same: nothing to pay
-  await kit.getByText('都画好了，再放一次不收费').waitFor(); assert.equal(await asked(async () => { await button('用这张做整套').click(); await page.waitForFunction(() => window.__stage.store.project().scenes.length === 6); await idle() }), 0); await undo(); report.rest = 'only what was missing'
+  await kit.getByText('都画好了，再放一次不收费').waitFor(); assert.equal(await asked(async () => { await button('用这张做整套').click(); await page.waitForFunction(() => window.__stage.store.project().scenes.length === 7); await idle() }), 0); await undo(); report.rest = 'only what was missing'
 
   // the sheet comes back painted all over: the rest is put in, and the stickers alone can follow, into that chat
   await button('定调画面 1').click(); service.answer = (body) => sticker(body) ? 'set' : null
   assert.equal(await asked(async () => { await button('用这张做整套').click(); await alert('贴纸没画出来，其余的都放好了'); await idle() }), 3)
-  await page.locator('.toast', { hasText: '贴纸没画出来，其余的放好了：加了 5 个镜头，现在在「闲聊」' }).waitFor()
+  await page.locator('.toast', { hasText: '贴纸没画出来，其余的放好了：加了 6 个镜头，现在在「闲聊」' }).waitFor()
   const pictures = () => page.evaluate(() => window.__stage.store.project().scenes[1].items.flatMap((i) => i.kind === 'image' ? [[i.name, !!i.hidden]] : []))
   const gamePictures = () => page.evaluate(() => window.__stage.store.project().scenes[2].items.flatMap((i) => i.kind === 'image' ? [i.name] : []))
+  // [pictures on the cover, stickers on each scene's curtain]
+  const elsewhere = () => page.evaluate(() => { const set = window.__stage.store.project().scenes.slice(1); return [set.at(-1).items.filter((i) => i.kind === 'image').length, ...set.map((s) => s.wipe.stickers.length)] })
+  assert.deepEqual(await elsewhere(), [1, 0, 0, 0, 0, 0, 0]);
   assert.deepEqual(await pictures(), [['桌子', false]]); assert.deepEqual(await gamePictures(), ['游戏框', '桌子']); await kit.getByText('还要画 1 张图').waitFor(); await button('只补贴纸（再收 1 张图的费用）').scrollIntoViewIfNeeded(); await page.screenshot({ path: join(artifacts, '7-stickers-failed.png') })
   await page.evaluate(() => { const { store } = window.__stage; store.switchScene(store.project().scenes[0].id) }); service.answer = () => null
   assert.equal(await asked(async () => { await button('只补贴纸（再收 1 张图的费用）').click(); await page.locator('.toast', { hasText: '贴纸放好了' }).waitFor() }), 1); assert.ok(sticker(drawn.at(-1)))
-  assert.deepEqual(await pictures(), [['桌子', false], ['贴纸 1', false], ['贴纸 2', false], ['贴纸 3', true], ['贴纸 4', true], ['贴纸 5', true], ['贴纸 6', true]]); assert.deepEqual(await gamePictures(), ['游戏框', '桌子', '贴纸 1', '贴纸 2'], 'two on the game\'s frame'); await undo(); assert.equal((await pictures()).length, 1); assert.equal((await gamePictures()).length, 2, 'one step'); await undo()
+  assert.deepEqual(await pictures(), [['桌子', false], ['贴纸 1', false], ['贴纸 2', false], ['贴纸 3', true], ['贴纸 4', true], ['贴纸 5', true], ['贴纸 6', true]]); assert.deepEqual(await gamePictures(), ['游戏框', '桌子', '贴纸 1', '贴纸 2'], 'two on the game\'s frame'); assert.deepEqual(await elsewhere(), [3, 3, 3, 3, 3, 3, 3], 'on the cover and every curtain too'); await undo(); assert.deepEqual(await elsewhere(), [1, 0, 0, 0, 0, 0, 0]); assert.equal((await pictures()).length, 1); assert.equal((await gamePictures()).length, 2, 'one step'); await undo()
   // the gifts come back painted all over, or as two: their alerts have words only, and the three alone can follow, into
   // both alerts in one step; one the streamer has given a picture meanwhile is left as it is
   const arts = () => page.evaluate(() => window.__stage.store.project().scenes.slice(1, 3).map((s) => s.items.find((i) => i.type === 'alert').art?.filter(Boolean).length ?? 0))
@@ -97,7 +100,7 @@ try {
     const tick = () => { if (!document.querySelector('.kit-maker').textContent.includes('已画好 1/1')) { setTimeout(tick, 0); return } window.gaveUp = !window.__stage.store.project().scenes[1]; cancelKit(); again() }
     make().click(); tick()
   })
-  await page.waitForFunction(() => window.__stage.store.project().scenes.length === 6); await idle()
+  await page.waitForFunction(() => window.__stage.store.project().scenes.length === 7); await idle()
   assert.ok(await page.evaluate(() => window.gaveUp)); assert.deepEqual(drawn.slice(cutting).map(sticker), [true], 'one sheet for both tries')
   assert.equal((await pictures()).length, 7); await undo(); report.cut = 'cut again, not drawn again'
 
@@ -108,8 +111,8 @@ try {
   await card(); await alert('项目换了')
   // three new backdrops, and a set made from one of them, leave it waiting; told to, it goes in, for nothing
   service.answer = () => null; assert.equal(await asked(async () => { await kit.getByRole('textbox').fill('夜里的小卧室'); await button('重新画三张').click(); await images(3); await idle() }), 3); await button('放到这个项目').waitFor()
-  await button('定调画面 1').click(); await kit.getByText('选一张后还要画').waitFor({ state: 'detached' }); assert.equal(await asked(async () => { await button('用这张做整套').click(); await page.waitForFunction(() => window.__stage.store.project().scenes.length === 6); await idle() }), 3)
-  assert.equal(await asked(async () => { await button('放到这个项目').click(); await page.waitForFunction(() => window.__stage.store.project().scenes.length === 11); await idle() }), 0); assert.equal((await pictures()).length, 7); assert.equal(await button('放到这个项目').count(), 0)
+  await button('定调画面 1').click(); await kit.getByText('选一张后还要画').waitFor({ state: 'detached' }); assert.equal(await asked(async () => { await button('用这张做整套').click(); await page.waitForFunction(() => window.__stage.store.project().scenes.length === 7); await idle() }), 3)
+  assert.equal(await asked(async () => { await button('放到这个项目').click(); await page.waitForFunction(() => window.__stage.store.project().scenes.length === 13); await idle() }), 0); assert.equal((await pictures()).length, 7); assert.equal(await button('放到这个项目').count(), 0)
   await undo(); await undo(); assert.deepEqual(await scenes(), ['Other']); report.project = 'kept through new backdrops, put in when told'
   // the model picked is still picked, so what it drew isn't paid for again
   await button('定调画面 1').click(); await kit.getByText('都画好了，再放一次不收费').waitFor(); assert.equal(await kit.getByLabel('图片模型', { exact: true }).inputValue(), 'gpt-image-2.6-flare')
@@ -127,7 +130,7 @@ try {
   service.answer = () => null; await kit.getByRole('textbox').fill('窗边的小书房'); await button('重新画三张').click(); await images(3); await idle()
   await leave('定调画面 1', 'Fourth'); await leave('定调画面 2', 'Fifth'); await kit.getByText('还有 2 套画好没放').waitFor()
   await button('不要了').click(); await kit.getByText('还有 2 套画好没放').waitFor({ state: 'detached' }); await button('放到这个项目').waitFor()
-  await button('定调画面 1').click(); assert.equal(await asked(async () => { await button('用这张做整套').click(); await page.waitForFunction(() => window.__stage.store.project().scenes.length === 6); await idle() }), 0); assert.equal(await button('放到这个项目').count(), 0); await undo(); assert.deepEqual(await scenes(), ['Fifth']); report.waiting = 'the latest first, and never twice'
+  await button('定调画面 1').click(); assert.equal(await asked(async () => { await button('用这张做整套').click(); await page.waitForFunction(() => window.__stage.store.project().scenes.length === 7); await idle() }), 0); assert.equal(await button('放到这个项目').count(), 0); await undo(); assert.deepEqual(await scenes(), ['Fifth']); report.waiting = 'the latest first, and never twice'
 
   // 画一张: closed and opened again it is still being drawn; its scene gone, the picture waits for another
   const maker = panel.locator('.picture-maker'), draw = maker.getByRole('button', { name: '画一张', exact: true })

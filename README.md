@@ -81,8 +81,9 @@ Not sure yet? **Watch a demo first**: free, with nothing to set up.
 - **On-stream overlays.** Chat, gift alerts (with a picture each for small gifts, big ones and
   memberships), a goal bar and a countdown, drawn on the stage, so OBS and your recordings
   show them too. Seven looks, or describe one and your own model makes it; it can draw a background or a sticker as well.
-  Or say in one line what your stream is, and get a whole set: pick one of three backdrops, and five scenes are made
-  to match — chat, a game, starting soon, a break and the end. In the desktop app the game scene is see-through where
+  Or say in one line what your stream is, and get a whole set: pick one of three backdrops, and six scenes are made
+  to match — chat, a game, starting soon, a break, the end and a cover. While you are on air a scalloped curtain in the
+  set's colours goes by between them, and any scene can be saved as a picture. In the desktop app the game scene is see-through where
   the game goes: put the game's capture under Stage's in OBS and size it to the frame; on the web it is a green screen. Pictures need an OpenAI,
   OpenRouter, Zhipu or Alibaba Cloud Bailian key as your text model;
   with Zhipu a whole set has no stickers or gift pictures and isn't drawn after the backdrop you pick.

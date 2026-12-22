@@ -11,11 +11,13 @@ import { features } from './core/platform'
 import { outputOn } from './conversation'
 import { drawPicture, pictureService } from './drawPicture'
 import { getLocale, tr } from './i18n'
-import { assembleKit, giftArt, sittingItems, stickerItems, type KitNames, type Pic } from './kitAssemble'
+import { actors } from './actors'
+import { assembleKit, giftArt, sittingItems, stickerItems, wipeStickers, type KitNames, type Pic } from './kitAssemble'
 import { giftPrompt, setPrompt, stickerPrompt, waitPrompt } from './kitPrompt'
-import { cutSheet, deskFile, gameDesk, gameFrameFile } from './kitPictures'
+import { coverStickers, type Head } from './kitCover'
+import { coverStripFile, cutSheet, deskFile, gameDesk, gameFrameFile } from './kitPictures'
 import { pastelTheme, readTheme, themePrompt, type Theme } from './kitTheme'
-import { store, uid, type Item, type Scene } from './scene'
+import { store, uid, type ImageItem, type Item, type Scene } from './scene'
 import { ui } from './shell/ui'
 import { LANGUAGE } from './widgetLook'
 
@@ -34,9 +36,9 @@ export type Kit = {
   /** all drawn, and not put on the stage (another project was open, or the stage turned the other way): kept, whatever is drawn
    *  after, until put in or let go */
   held: Job[]
-  /** put on the stage without its stickers, its gifts or both: they can still go into these scenes, the set's chat and
-   *  its game */
-  lost: Extras & { scene: string; game: string; theme: Theme; file: File } | null
+  /** put on the stage without its stickers, its gifts or both: they can still go into these scenes, the set's chat, its
+   *  game and its cover, and onto the curtain of all of them */
+  lost: Extras & { scene: string; game: string; cover: string; all: string[]; theme: Theme; file: File } | null
 }
 const SETS = 3
 let kit: Kit = { step: '', theme: null, upright: false, sets: [], drawn: 0, total: 0, error: '', held: [], lost: null }, run: AbortController | null = null
@@ -63,11 +65,13 @@ export const lostToDraw = (lost: NonNullable<Kit['lost']>, model: string) => she
 export const extrasNamed = ({ stickers, gifts }: Extras) => stickers && gifts ? tr('贴纸和礼物图') : gifts ? tr('礼物图') : tr('贴纸')
 
 /** the words the set starts with where the model gives none, in the streamer's language */
-const defaults = () => pastelTheme({ start: tr('马上开播'), startSub: tr('先去倒杯水吧'), break: tr('休息一下'), breakSub: tr('马上回来'), end: tr('今天就到这里'), endSub: tr('下次见'), thanks: tr('谢谢 {name}！'), done: tr('开始啦！'), game: tr('今天边玩边聊') })
-const names = (): KitNames => ({ chat: tr('闲聊'), game: tr('游戏'), frame: tr('游戏框'), start: tr('马上开播'), break: tr('休息'), end: tr('下播'), desk: tr('桌子'), sticker: (n) => tr('贴纸 {0}', n) })
+const defaults = () => pastelTheme({ start: tr('马上开播'), startSub: tr('先去倒杯水吧'), break: tr('休息一下'), breakSub: tr('马上回来'), end: tr('今天就到这里'), endSub: tr('下次见'), thanks: tr('谢谢 {name}！'), done: tr('开始啦！'), game: tr('今天边玩边聊'), cover: tr('一起来玩') })
+const names = (): KitNames => ({ chat: tr('闲聊'), game: tr('游戏'), frame: tr('游戏框'), start: tr('马上开播'), break: tr('休息'), end: tr('下播'), cover: tr('封面'), strip: tr('花边条'), desk: tr('桌子'), sticker: (n) => tr('贴纸 {0}', n) })
 /** what OBS sees the game through in the game scene: the desktop app's output window is see-through there; a web page's
  *  can't be, so it is green for a chroma key */
 const gameGround = () => features.shell ? 'transparent' : '#00b140'
+/** where a character's face is in its picture, as last drawn */
+const headOf = (id: string): Head | null => { const h = actors.get(id)?.player.getAnchor('head'); return h && h.scale > .02 ? { x: h.x, y: h.y, w: h.scale } : null }
 const net = { send: aiFetch, failed }
 /** whether the stage, and so a set drawn for it now, is upright; a set goes only on a stage that stands its way */
 const isUpright = () => { const { width, height } = store.get(); return height > width }
@@ -157,7 +161,7 @@ async function drawer({ c, service }: ReturnType<typeof serviceOf>, { theme, upr
 /** why those that failed did, each reason once */
 const whyNot = (all: PromiseSettledResult<unknown>[]) => [...new Set(all.flatMap((r) => r.status === 'rejected' ? [message(r.reason)] : []))].join(' · ')
 
-/** the rest of the set after the backdrop picked, put on the stage as five new scenes in one step */
+/** the rest of the set after the backdrop picked, put on the stage as six new scenes in one step */
 export const finishKit = (brain: BrainConfig, model: string, pick: number) => go('rest', 0, async (signal, here) => {
   const at = serviceOf(brain), { theme, upright } = kit, chosen = kit.sets[pick], clear = at.service.clear(model)
   if (!theme || !isDrawn(chosen)) return
@@ -179,7 +183,7 @@ async function put(job: Job, here: () => boolean, anywhere: boolean) {
   set({ step: 'put' })
   const { theme, file, rest } = job, { width, height } = store.get()
   const pics = { set: await kept(file), wait: await kept(rest.wait!), desk: await kept(await deskFile(theme.palette, width, height)), stickers: await Promise.all((rest.stickers ?? []).map(kept)), gifts: await Promise.all((rest.gifts ?? []).map(kept)),
-    game: await kept(await gameFrameFile(theme.palette, width, height)), gameDesk: await kept(await deskFile(theme.palette, width, height, gameDesk(width, height))) }
+    game: await kept(await gameFrameFile(theme.palette, width, height)), gameDesk: await kept(await deskFile(theme.palette, width, height, gameDesk(width, height))), strip: await kept(await coverStripFile(theme.palette, width, height)) }
   if (!here()) return
   const other = !anywhere && !store.project().scenes.some((s) => job.there.includes(s.id))
   if (other || isUpright() !== job.upright) {
@@ -189,17 +193,17 @@ async function put(job: Job, here: () => boolean, anywhere: boolean) {
     return
   }
   // while someone may be watching, the stage stays on the scene it is on
-  const stay = outputOn(), [chat, game] = store.addScenes((now, from) => assembleKit(now, from, theme, pics, { names: names(), background: imageBackground, game: gameGround(), uid }), !stay)
+  const stay = outputOn(), made = store.addScenes((now, from) => assembleKit(now, from, theme, pics, { names: names(), background: imageBackground, game: gameGround(), uid, head: headOf }), !stay), [chat, game] = made
   // the pictures are shared by every try at this set: what was drawn since is there, and a copy that waited is done with
   const lacks: Extras = { stickers: !rest.stickers, gifts: !rest.gifts }, what = extrasNamed(lacks), lost = (lacks.stickers || lacks.gifts) && job.lost && tr('{0}没画出来，其余的都放好了：{1}', what, job.lost)
-  set({ held: kit.held.filter((j) => j.rest !== rest), lost: lost ? { ...lacks, scene: chat.id, game: game.id, theme, file } : null, error: lost || '' })
+  set({ held: kit.held.filter((j) => j.rest !== rest), lost: lost ? { ...lacks, scene: chat.id, game: game.id, cover: made.at(-1)!.id, all: made.map((s) => s.id), theme, file } : null, error: lost || '' })
   if (lost && lacks.gifts) { ui.say(stay ? tr('{0}没画出来，其余的放好了，没有切过去，「闲聊」在「镜头」里；可以在「直播素材」里只补这些', what) : tr('{0}没画出来，其余的放好了，现在在「闲聊」；可以在「直播素材」里只补这些', what)); return }
-  ui.say(lost ? (stay ? tr('贴纸没画出来，其余的放好了：加了 5 个镜头，没有切过去，「闲聊」在「镜头」里；可以在「直播素材」里只补贴纸') : tr('贴纸没画出来，其余的放好了：加了 5 个镜头，现在在「闲聊」；可以在「直播素材」里只补贴纸'))
-    : stay ? tr('整套做好了：加了 5 个镜头，没有切过去；聊天用的叫「闲聊」，在「镜头」里') : tr('整套做好了：加了 5 个镜头，现在在「闲聊」'))
+  ui.say(lost ? (stay ? tr('贴纸没画出来，其余的放好了：加了 6 个镜头，没有切过去，「闲聊」在「镜头」里；可以在「直播素材」里只补贴纸') : tr('贴纸没画出来，其余的放好了：加了 6 个镜头，现在在「闲聊」；可以在「直播素材」里只补贴纸'))
+    : stay ? tr('整套做好了：加了 6 个镜头，没有切过去；聊天用的叫「闲聊」，在「镜头」里') : tr('整套做好了：加了 6 个镜头，现在在「闲聊」'))
 }
 
-/** only what the set was put on the stage without, into its chat and its game (the game's, if it is still there), in one
- *  step: the stickers beside what is there, the gifts' pictures into the gift alerts that have none */
+/** only what the set was put on the stage without, into its scenes (those still there), in one step: the stickers
+ *  into its chat, its game and its cover and onto its curtain, the gifts' pictures into the gift alerts that have none */
 export const addLost = (brain: BrainConfig, model: string) => go('rest', 0, async (signal, here) => {
   const lost = kit.lost, at = serviceOf(brain)
   if (!lost) return
@@ -224,10 +228,12 @@ export const addLost = (brain: BrainConfig, model: string) => go('rest', 0, asyn
   const pics = await Promise.all((got.stickers ? rest.stickers! : []).map(kept)), art = giftArt(await Promise.all((got.gifts ? rest.gifts! : []).map(kept))), now = here() && places()
   if (!now) return
   const { width: W, height: H } = now.chat ?? now.alerts[0], make = { names: names(), uid }, stickers = got.stickers && now.want.stickers, change = got.gifts ? (i: Item): Item => bare(i) ? { ...i, ...art } as Item : i : undefined
-  store.addImages([{ scene: lost.scene, items: stickers ? stickerItems(pics, W, H, make) : [], change }, { scene: lost.game, items: stickers ? sittingItems(pics, W, H, make) : [], change }])
+  const faces = store.project().scenes.find((c) => c.id === lost.cover)?.items.filter((i) => i.kind === 'character' && !i.hidden).length ?? 0
+  const items: Record<string, ImageItem[]> = stickers ? { [lost.scene]: stickerItems(pics, W, H, make), [lost.game]: sittingItems(pics, W, H, make), [lost.cover]: coverStickers(pics, W, H, faces, lost.theme, make) } : {}
+  store.addImages(lost.all.map((scene) => ({ scene, items: items[scene] ?? [], ...(stickers ? { wipe: wipeStickers(pics) } : {}), ...(scene === lost.scene || scene === lost.game ? { change } : {}) })))
   // one of the two still missing can be asked for again
   const left: Extras = { stickers: want.stickers && !got.stickers, gifts: want.gifts && !got.gifts }
   set({ lost: left.stickers || left.gifts ? { ...lost, ...left } : null })
   if (why) { tell(tr('{0}没画出来：{1}', extrasNamed(left), why)); return }
-  ui.say(!now.chat ? tr('{0}放好了，在「游戏」镜头里', extrasNamed(got)) : now.game ? tr('{0}放好了，在「闲聊」和「游戏」镜头里', extrasNamed(got)) : tr('{0}放好了，在「闲聊」镜头里', extrasNamed(got)))
+  ui.say(stickers ? tr('{0}放好了，在这一套的镜头里', extrasNamed(got)) : !now.chat ? tr('{0}放好了，在「游戏」镜头里', extrasNamed(got)) : now.game ? tr('{0}放好了，在「闲聊」和「游戏」镜头里', extrasNamed(got)) : tr('{0}放好了，在「闲聊」镜头里', extrasNamed(got)))
 })

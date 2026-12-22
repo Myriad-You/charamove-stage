@@ -11,7 +11,7 @@ const PLAN = { place: 'a small bedroom in soft pastel colours: a window with tie
   palette: { wall: '#f3eefa', paper: '#fcfafe', line: '#8a5fab', fill1: '#fcdbef', fill2: '#d1bce9', ink: '#4a3a66', accent: '#b03c78' },
   stickers: ['a stack of books with a mug', 'two tulips with a ribbon', 'a ribbon bow', 'a star on a cord', 'a sleeping plush sheep', 'an envelope with a heart'],
   gifts: ['a small letter', 'a present box with a big ribbon', 'a key on a ribbon'],
-  words: { start: '马上开播', startSub: '今晚唱歌，先去倒杯水吧', break: '休息一下', breakSub: '马上回来', end: '今天就到这里', endSub: '下次见', thanks: '谢谢 {name}', done: '开始啦！', game: '今天打到第三关就睡觉' } }
+  words: { start: '马上开播', startSub: '今晚唱歌，先去倒杯水吧', break: '休息一下', breakSub: '马上回来', end: '今天就到这里', endSub: '下次见', thanks: '谢谢 {name}', done: '开始啦！', game: '今天打到第三关就睡觉', cover: '今晚打游戏' } }
 const file = async (name) => (await readFile(join(samples, name))).toString('base64')
 /** which of the two see-through sheets is asked for: the gifts' */
 export const isGifts = (body) => body.background === 'transparent' && /in one row across the middle/.test(body.prompt)
