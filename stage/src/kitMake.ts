@@ -2,9 +2,10 @@
 // each comes, the streamer picks one, the rest is drawn after it — the same room empty and its large things, a quiet view
 // empty and what stands in it, the stickers, the gifts: what is on the stage is things, not one picture — and the scenes
 // are put together (kitAssemble.ts). The run lives here, not in the card: what was started finishes when the card is closed.
-// Nothing paid for is thrown away or paid for twice: the last three backdrops stay until there is a new one, what was
-// drawn after a backdrop is kept with it, and a try after a failure draws only what is missing (the desks and the game
-// scene's frame are drawn here, for nothing, each time a set is put in). KitMaker.tsx shows it.
+// Nothing paid for that can be used is thrown away or paid for twice: the last three backdrops stay until there is a new
+// one, what was drawn after a backdrop is kept with it, and a try after a failure draws only what is missing, or a sheet
+// that couldn't be cut into its things (the desks and the game scene's frame are drawn here, for nothing, each time a
+// set is put in). KitMaker.tsx shows it.
 import { useSyncExternalStore } from 'react'
 import { imageBackground, pictureFile } from './assets'
 import { aiFetch, askModel, failed, modelOf, type BrainConfig } from './brain'
@@ -162,7 +163,7 @@ async function drawer({ c, service }: ReturnType<typeof serviceOf>, { theme, upr
   const sheet = async (k: Extra) => {
     if (rest.cut[k]) return
     const { what, prompt, asked } = how[k], from = rest.sheets[k] ??= await draw(what, prompt())
-    try { rest.cut[k] ??= await cutSheet(from, asked, k === 'stickers' || k === 'gifts' ? k : 'things', what === 'sheet' ? theme.palette.wall : undefined) } catch (e) { if (rest.sheets[k] === from) rest.sheets[k] = undefined; throw e }
+    try { rest.cut[k] ??= await cutSheet(from, asked, k === 'stickers' || k === 'gifts' ? k : 'things', what === 'sheet' ? theme.palette.wall : undefined, k === 'things' ? 2 : 1) } catch (e) { if (rest.sheets[k] === from) rest.sheets[k] = undefined; throw e }
   }
   return {
     // with things of its own the quiet view is drawn without them

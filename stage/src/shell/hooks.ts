@@ -64,7 +64,7 @@ export function useShortcuts(keys: Keys) {
       const step = e.shiftKey ? 10 : 1
       const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key]
       const it = store.get().items.find((i) => i.id === id)
-      if (d && it) { e.preventDefault(); store.patch(id, it.kind === 'image' ? moveImage(it, imageGeometry(it, store.get(), propSource), d[0], d[1]) : { x: it.x + d[0], y: it.y + d[1] }) }
+      if (d && it) { e.preventDefault(); store.place(id, it.kind === 'image' ? moveImage(it, imageGeometry(it, store.get(), propSource), d[0], d[1]) : { x: it.x + d[0], y: it.y + d[1] }) }
     }
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)

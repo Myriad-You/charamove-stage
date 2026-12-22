@@ -87,7 +87,8 @@ Not sure yet? **Watch a demo first**: free, with nothing to set up.
   set's colours goes by between them, and any scene can be saved as a picture. In the desktop app the game scene is see-through where
   the game goes: put the game's capture under Stage's in OBS and size it to the frame, wherever you put that; on the web it is a green screen. Pictures need an OpenAI,
   OpenRouter, Zhipu or Alibaba Cloud Bailian key as your text model;
-  with Zhipu the room is one whole picture, a set has no stickers or gift pictures, and it isn't drawn after the backdrop you pick.
+  with a model that can't leave the background out (Zhipu's, Bailian's 3.0) the room is one whole picture and a set has no
+  stickers or gift pictures, and with Zhipu it isn't drawn after the backdrop you pick.
 - **Make.** 16:9, 9:16, 1:1 and 4:3; speech bubbles and captions, text and images; templates; projects you save and open
   again.
 - **In four languages:** English, 简体中文, 繁體中文 and 日本語.

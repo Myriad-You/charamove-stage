@@ -26,6 +26,9 @@ export const pastelTheme = (words: KitWords): Theme => ({
   gifts: ['a small envelope with a heart on it', 'a round-lidded present box with a big ribbon bow', 'an old-fashioned key hanging on a ribbon'], words,
 })
 
+/** the group (scene.ts) of a bar and the line on it */
+export const BAR = 'bar'
+
 /** a model draws whatever is named: anyone written into the place would be drawn into the empty middle */
 export const PEOPLE = /\b(?:people|persons?|characters?|girls?|boys?|m[ae]n|wom[ae]n|child(?:ren)?|kids?|streamers?|vtubers?|avatars?|humans?|someone|somebody|nobody|figures?)(?:'s)?\b/gi
 

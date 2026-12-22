@@ -63,7 +63,8 @@ export type ModelRef = { type: 'url'; url: string } | { type: 'files'; key: stri
 export type Voice = { source: 'auto' | 'livliv' | 'api' | 'system'; livliv: string; api: string; name: string; pitch: number; rate: number }
 
 /** hidden: off the stage; devices and conversation keep running. locked: can't be moved or resized */
-type Box = { id: string; x: number; y: number; w: number; h: number; hidden?: boolean; locked?: boolean }
+/** group: a picture moved takes what is in its group with it (a bar, the words on it); the words by themselves go alone */
+type Box = { id: string; x: number; y: number; w: number; h: number; hidden?: boolean; locked?: boolean; group?: string }
 export type CharacterItem = Box & {
   kind: 'character'; name: string; model: ModelRef; persona: string; voice: Voice
   /** The character's local identity; framing and names do not own its memory. */
@@ -449,6 +450,14 @@ export const store = {
     remember(`patch:${id}:${Object.keys(p).join()}`)
     scene = { ...scene, items: scene.items.map((i) => i.id === id ? ({ ...i, ...p } as Item) : i) }; emit()
   },
+  /** put elsewhere, a picture with what is in its group and isn't locked; in the same undo step as a patch of its place */
+  place(id: string, to: { x: number; y: number }) {
+    const it = scene.items.find((i) => i.id === id)
+    if (!it) return
+    if (!it.group || it.kind !== 'image') { store.patch(id, to); return }
+    remember(`patch:${id}:x,y`)
+    scene = { ...scene, items: scene.items.map((i) => i.id === id ? { ...i, ...to } : i.group === it.group && !i.locked ? { ...i, x: i.x + to.x - it.x, y: i.y + to.y - it.y } : i) }; emit()
+  },
   setRemote(item: CharacterItem) { scene = { ...scene, items: [...scene.items.filter((old) => old.id !== item.id), item] }; emit() },
   dropRemote(peer: string) {
     const ids = new Set([project(), ...past, ...future].flatMap((value) => value.scenes.flatMap((s) => s.items.filter((i) => i.kind === 'character' && i.remote?.peer === peer).map((i) => i.id))))
@@ -472,7 +481,7 @@ export const store = {
   duplicate(id: string) {
     const it = scene.items.find((i) => i.id === id)
     if (!it || (it.kind === 'character' && it.remote)) return
-    const copy = { ...it, id: uid(), x: it.x + 40, y: it.y + 40 } as Item
+    const copy = { ...it, id: uid(), x: it.x + 40, y: it.y + 40, group: undefined } as Item
     const extra: Item[] = []
     if (it.kind === 'character' && copy.kind === 'character') {
       copy.profileId = uid()

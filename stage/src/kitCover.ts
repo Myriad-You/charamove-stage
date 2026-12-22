@@ -4,7 +4,7 @@
 // code, corner tag or button.
 import { coverStrip } from './kitPictures'
 import { coverItems } from './kitRoom'
-import type { Theme } from './kitTheme'
+import { BAR, type Theme } from './kitTheme'
 import type { CharacterItem, ImageItem, Item, Scene, TextItem } from './scene'
 
 /** where a character's head is in its picture, in shares of the picture's width and height, as the player gives it: its
@@ -65,7 +65,7 @@ export function coverScene(from: Scene, cast: Item[], theme: Theme, pics: CoverP
     ...coverItems(pics.things, W, H, { names, uid }),
     ...[...cast.filter(back), ...cast.filter((i) => !back(i))].map((i) => { const box = placed.get(i.id); return box ? { ...i, ...box } : i }),
     text(words, title.text, title.size, { color: paper, edge: line }),
-    picture(pics.strip, names.strip, bar), text(bar, theme.words.game, Math.min(bar.h * .4, bar.w * .84 / wide(theme.words.game)), { color: ink }),
+    { ...picture(pics.strip, names.strip, bar), group: BAR }, { ...text(bar, theme.words.game, Math.min(bar.h * .4, bar.w * .84 / wide(theme.words.game)), { color: ink }), group: BAR },
     ...coverStickers(pics.stickers, W, H, shown.length, theme, { names, uid })] }
 }
 

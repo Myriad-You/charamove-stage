@@ -43,7 +43,7 @@ export type WidgetSettings = { key: string; look: Look; size: number } & (
   | { type: 'alert'; words: string; secs: number; volume: number; big: number; art?: (GiftPic | null)[] }
   | { type: 'goal'; title: string; of: GoalOf; target: number }
   | { type: 'countdown'; title: string; secs: number; done: string })
-export type WidgetItem = { id: string; x: number; y: number; w: number; h: number; hidden?: boolean; locked?: boolean; kind: 'widget' } & WidgetSettings
+export type WidgetItem = { id: string; x: number; y: number; w: number; h: number; hidden?: boolean; locked?: boolean; group?: string; kind: 'widget' } & WidgetSettings
 
 const HEX = /^#[0-9a-f]{6}$/i
 const object = (value: unknown) => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : {}

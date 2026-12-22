@@ -99,7 +99,7 @@ try {
   assert.equal(await asked(async () => { await button('用这张做整套').click(); await alert('房间里的摆设和等待画面的摆设没画出来，其余的都放好了'); await idle() }), 6)
   const whole = await rooms(); assert.deepEqual(whole.things, [0, 0, 0, 0, 0, 0]); assert.ok(whole.same); service.answer = () => null
   assert.equal(await asked(async () => { await button('只补房间里的摆设和等待画面的摆设（再收 2 张图的费用）').click(); await page.locator('.toast', { hasText: '摆设放好了' }).waitFor() }), 2, 'the empty room was drawn already')
-  const full = await rooms(); assert.deepEqual(full.things, [6, 0, 6, 6, 6, 5]); assert.ok(full.same && full.room !== whole.room && full.first === '摆设 1')
+  const full = await rooms(); assert.deepEqual(full.things, [6, 0, 6, 6, 6, 3]); assert.ok(full.same && full.room !== whole.room && full.first === '摆设 1')
   await undo(); assert.deepEqual(await rooms(), whole, 'one step'); await undo(); assert.deepEqual(await scenes(), ['Mine'])
   // the empty room itself failing is the same: the things, paid for, wait for it
   await button('定调画面 2').click(); service.answer = (body) => isRoom(body) ? 500 : null; await button('用这张做整套').click(); await alert('房间里的摆设没画出来'); await idle(); assert.deepEqual((await rooms()).things, [0, 0, 5, 5, 5, 0])

@@ -9,7 +9,7 @@ import { deskBox, gameBar, gameBox, gameFrame, GAME_DESK, kitSize } from './kitP
 import { frameScale, scallopInner } from './widgetPaint'
 import { coverScene, type Head } from './kitCover'
 import { roomItems, sillItems, strungItems } from './kitRoom'
-import { kitLook, type Theme } from './kitTheme'
+import { BAR, kitLook, type Theme } from './kitTheme'
 import { uprightKit, uprightSitting, uprightStickers } from './kitUpright'
 import { WIPE_STICKERS, type Wipe } from './wipe'
 import { readWidget, type GiftPic, type WidgetItem, type WidgetSettings } from './widgets'
@@ -45,10 +45,11 @@ function castScene(project: Project, from: Scene): Scene {
 
 const image = (id: string, p: Pic, name: string, x: number, y: number, w: number, h: number, hidden = false): ImageItem =>
   ({ id, kind: 'image', asset: p.key, url: p.url, name, x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), rotation: 0, flip: false, ...(hidden ? { hidden } : {}) })
-/** the game scene's wall, its frame and its bar, each its own: only the wall stays where it is */
+/** the game scene's wall, its frame and its bar, each its own: only the wall stays where it is, and the day's line goes
+ *  with the bar */
 export function gameGround(pics: Pick<KitPictures, 'game' | 'frame' | 'bar'>, W: number, H: number, { names, uid }: { names: Pick<KitNames, 'wall' | 'frame' | 'bar'>; uid: () => string }): ImageItem[] {
   const { hole, ...f } = gameFrame(W, H), bar = gameBar(W, H)
-  return [{ ...image(uid(), pics.game, names.wall, 0, 0, W, H), locked: true }, { ...image(uid(), pics.frame, names.frame, f.x, f.y, f.w, f.h), hole }, image(uid(), pics.bar, names.bar, bar.x, bar.y, bar.w, bar.h)]
+  return [{ ...image(uid(), pics.game, names.wall, 0, 0, W, H), locked: true }, { ...image(uid(), pics.frame, names.frame, f.x, f.y, f.w, f.h), hole }, { ...image(uid(), pics.bar, names.bar, bar.x, bar.y, bar.w, bar.h), group: BAR }]
 }
 /** two stickers stand on the desk at its ends; the others wait, hidden, for the streamer to show where they like */
 export function stickerItems(pics: readonly Pic[], W: number, H: number, { names, uid }: Pick<Make, 'names' | 'uid'>): ImageItem[] {
@@ -150,7 +151,7 @@ export function assembleKit(project: Project, now: Scene, theme: Theme, pics: Ki
   const game: Scene = { ...from, id: uid(), name: names.game, background: make.game, backgroundAsset: undefined, items: [...gameGround(pics, W, H, make), ...beside,
     image(uid(), pics.gameDesk, names.desk, table.x, table.y, table.w, table.h), ...sittingItems(pics.stickers, W, H, make),
     widget({ type: 'chat', rows: 6 }, W * .775, H * .09, W * .2, H * .46), widget({ type: 'alert', words: theme.words.thanks, ...giftArt(pics.gifts) }, box.x + (box.w - W * .3) / 2, box.y + H * .028, W * .3, H * .13),
-    { id: uid(), kind: 'text', text: theme.words.game, size: letters, font: 'round', color: ink, bg: 'transparent', align: 'left', x: Math.round(inner.x + letters * .8), y: Math.round(inner.y), w: Math.round(inner.w - letters * 1.6), h: Math.round(inner.h) },
+    { id: uid(), group: BAR, kind: 'text', text: theme.words.game, size: letters, font: 'round', color: ink, bg: 'transparent', align: 'left', x: Math.round(inner.x + letters * .8), y: Math.round(inner.y), w: Math.round(inner.w - letters * 1.6), h: Math.round(inner.h) },
     ...said] }
 
   // the quiet screens: the cast off, a title and a line under it in the middle; before the start, the countdown too

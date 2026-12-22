@@ -2,7 +2,7 @@
 // things go is told in shares of the stage. A phone's app covers about the top tenth and the lowest fifth of the
 // picture with its own (each its own way): there is wall, floor and desk there, nothing to be read and no face. The
 // overlays' colours, the pictures and the way an item is made are the wide set's, handed in by assembleKit.
-import type { KitWords, Theme } from './kitTheme'
+import { BAR, type KitWords, type Theme } from './kitTheme'
 import { chatDesk, deskBox, gameBar, gameBox, gameDesk } from './kitPictures'
 import { roomItems, sillItems, strungItems } from './kitRoom'
 import type { CharacterItem, ImageItem, Item, Scene, SubtitleItem, TextItem } from './scene'
@@ -114,7 +114,7 @@ export function uprightKit(theme: Theme, pics: Pictures, make: Make, { from, dre
   const game: Scene = { ...from, id: uid(), name: names.game, background: make.game, backgroundAsset: undefined, items: [...ground, ...beside.cast,
     desk(pics.gameDesk, little), ...sitting(pics.stickers, W, H, make),
     widget({ type: 'chat', rows: 8 }, W * GAME_CHAT.x, H * GAME_CHAT.y, W * GAME_CHAT.w, H * GAME_CHAT.h), widget({ type: 'alert', words: w.thanks, ...gifts(pics.gifts) }, W * .22, box.y + H * .014, W * .56, H * .085),
-    { id: uid(), kind: 'text', text: w.game, size: letters, font: 'round', color: ink, bg: 'transparent', align: 'left', x: Math.round(inner.x + letters * .8), y: Math.round(inner.y), w: Math.round(inner.w - letters * 1.6), h: Math.round(inner.h) },
+    { id: uid(), group: BAR, kind: 'text', text: w.game, size: letters, font: 'round', color: ink, bg: 'transparent', align: 'left', x: Math.round(inner.x + letters * .8), y: Math.round(inner.y), w: Math.round(inner.w - letters * 1.6), h: Math.round(inner.h) },
     ...beside.said] }
 
   // the quiet screens: the title, the countdown before the start, and the line under it, one under another in the upper

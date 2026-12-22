@@ -90,12 +90,12 @@ try {
     }, shot.toString('base64')); return sides
   }
   await output.waitForTimeout(600); assert.deepEqual(await green(), [[true, true], [false, false]])
-  const drag = async (find, dx, dy) => {
-    const { x, y } = await page.evaluate(({ find, dx }) => { const { store } = window.__stage, s = store.get(), i = s.items.find((i) => i.name === find), r = document.querySelector('.stage').getBoundingClientRect(), k = r.width / s.width; return { x: r.x + (i.x + i.w * (dx > 0 ? .3 : .6)) * k, y: r.y + (i.y + i.h * .5) * k, k } }, { find, dx })
+  const drag = async (find, dx, dy, inside = false) => {
+    const { x, y } = await page.evaluate(({ find, dx, inside }) => { const { store } = window.__stage, s = store.get(), i = s.items.find((i) => i.name === find), r = document.querySelector('.stage').getBoundingClientRect(), k = r.width / s.width; return { x: r.x + (i.x + i.w * (dx > 0 ? .3 : .6)) * k, y: r.y + (i.y + i.h * (i.hole && !inside ? i.hole.y / 2 : .5)) * k, k } }, { find, dx, inside })
     await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx / 2, y + dy / 2, { steps: 4 }); await page.mouse.move(x + dx, y + dy, { steps: 4 }); await page.mouse.up()
   }
   const where = (name) => page.evaluate((name) => { const i = window.__stage.store.get().items.find((i) => i.name === name); return [i.x, i.y] }, name)
-  const from = await where('游戏框'); await drag('游戏框', 100, 0); const to = await where('游戏框'); assert.ok(to[0] > from[0] + 60, JSON.stringify([from, to]))
+  const from = await where('游戏框'); await drag('游戏框', 100, 0, true); assert.deepEqual(await where('游戏框'), from, 'the game itself is no handle'); await drag('游戏框', 100, 0); const to = await where('游戏框'); assert.ok(to[0] > from[0] + 60, JSON.stringify([from, to]))
   await output.waitForTimeout(600); assert.deepEqual(await green(), [[false, false], [true, true]], 'the hole went with it'); await output.screenshot({ path: join(artifacts, '7-frame-moved.png') })
   await page.evaluate(() => window.__stage.store.undo()); assert.deepEqual(await where('游戏框'), from)
   await page.evaluate((id) => window.__stage.store.switchScene(id), ids[0]); await page.waitForTimeout(400)

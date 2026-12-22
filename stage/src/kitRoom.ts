@@ -1,7 +1,7 @@
-// Where the things of a set stand when it is put in (kitAssemble.ts): the room's six large ones in the chat and on the
-// cover, the quiet screens' five. Each is an item of its own, so this is only where they start: the streamer drags them,
-// makes them bigger or takes them out. In shares of the stage; what is on a wall hangs from its box's top, what stands
-// on a floor or a ledge stands on its box's bottom.
+// Where the things of a set stand when it is put in (kitAssemble.ts): the room's six large ones in the chat, some of
+// them on the cover, the quiet screens' five. Each is an item of its own, so this is only where they start: the
+// streamer drags them, makes them bigger or takes them out. In shares of the stage; what is on a wall hangs from its
+// box's top, what stands on a floor or a ledge stands on its box's bottom.
 import type { ImageItem } from './scene'
 
 type Pic = { key: string; url: string; w: number; h: number }
@@ -10,7 +10,7 @@ type Spot = { x: number; y: number; w: number; h: number; on: 'wall' | 'floor'; 
  *  largest and two lesser. The viewers' lines are on the left, the cast in the middle */
 const ROOM: Spot[] = [
   { x: .645, y: .05, w: .235, h: .42, on: 'wall' }, { x: .878, y: .11, w: .118, h: .26, on: 'wall' }, { x: .05, y: .012, w: .235, h: .17, on: 'wall' },
-  { x: .655, y: .5, w: .33, h: .46, on: 'floor' }, { x: .868, y: .63, w: .125, h: .35, on: 'floor' }, { x: .165, y: .82, w: .125, h: .17, on: 'floor' },
+  { x: .655, y: .5, w: .33, h: .46, on: 'floor' }, { x: .835, y: .645, w: .16, h: .34, on: 'floor' }, { x: .165, y: .82, w: .125, h: .17, on: 'floor' },
 ]
 /** beside and over the heads: the desk, its top at .72, and the viewers' lines leave room for one on the floor */
 const TALL_ROOM: Spot[] = [
@@ -28,6 +28,10 @@ const TALL_SILL: Spot[] = [
 /** what is strung up in the room hangs over the quiet screens' title too */
 const STRUNG: Spot = { x: .31, y: .012, w: .38, h: .2, on: 'wall' }, TALL_STRUNG: Spot = { x: .2, y: .105, w: .6, h: .1, on: 'wall' }
 
+/** a cover is a face and a few words: what isn't behind them, by its place in the sheet */
+const COVER: [number, Spot][] = [[2, { x: .2, y: .01, w: .27, h: .145, on: 'wall' }], [1, { x: .878, y: .11, w: .118, h: .26, on: 'wall' }], [5, { x: .03, y: .83, w: .125, h: .16, on: 'floor' }]]
+const TALL_COVER: [number, Spot][] = [[2, { x: .32, y: .004, w: .4, h: .05, on: 'wall' }]]
+
 const placed = (spots: Spot[], pics: readonly Pic[], W: number, H: number, names: { thing: (n: number) => string }, uid: () => string): ImageItem[] => pics.slice(0, spots.length).map((p, i) => {
   const s = spots[i], k = Math.min(s.w * W / p.w, s.h * H / p.h), w = p.w * k, h = p.h * k
   // one at an edge of the stage stays at it, whatever its shape
@@ -36,7 +40,6 @@ const placed = (spots: Spot[], pics: readonly Pic[], W: number, H: number, names
 })
 type Make = { names: { thing: (n: number) => string }; uid: () => string }
 export const roomItems = (pics: readonly Pic[], W: number, H: number, { names, uid }: Make) => placed(H > W ? TALL_ROOM : ROOM, pics, W, H, names, uid)
-/** on a cover the title has the place of what is strung up, and on a tall one of the shelf: the rest, as in the chat */
-export const coverItems = (pics: readonly Pic[], W: number, H: number, make: Make) => roomItems(pics, W, H, make).filter((it, i) => !it.hidden && i !== 2 && (H <= W || i !== 1))
+export const coverItems = (pics: readonly Pic[], W: number, H: number, { names, uid }: Make) => (H > W ? TALL_COVER : COVER).flatMap(([i, spot]) => placed([spot], pics.slice(i, i + 1), W, H, { thing: () => names.thing(i + 1) }, uid))
 export const strungItems = (pics: readonly Pic[], W: number, H: number, { names, uid }: Make) => placed([H > W ? TALL_STRUNG : STRUNG], pics.slice(2, 3), W, H, { thing: () => names.thing(3) }, uid)
 export const sillItems = (pics: readonly Pic[], W: number, H: number, { names, uid }: Make) => placed(H > W ? TALL_SILL : SILL, pics, W, H, names, uid)

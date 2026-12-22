@@ -13,8 +13,8 @@ type Part = { n: number; x0: number; y0: number; x1: number; y1: number; labels:
 
 /** the things on a sheet (RGBA, w × h), at most `most`, in reading order: what hangs together where alpha is `empty`
  *  or more, parts close to each other taken as one (a star and its cord), specks under `least` pixels left out. Each
- *  comes cut to itself with a little margin, only its own pixels in it, its inside solid from alpha `full` on */
-export function pieces(data: ArrayLike<number>, w: number, h: number, { empty = 24, full = 100, most = 6, least = Math.max(48, w * h * .0008), gap = Math.round(Math.min(w, h) * .015) } = {}): Piece[] {
+ *  is to be in a place of its own on `grid`, so with more than `most` those in one place are one. It comes cut to itself with a little margin, only its own pixels in it, its inside solid from alpha `full` on */
+export function pieces(data: ArrayLike<number>, w: number, h: number, { empty = 24, full = 100, most = 6, least = Math.max(48, w * h * .0008), gap = Math.round(Math.min(w, h) * .015), grid = undefined as readonly [cols: number, rows: number] | undefined } = {}): Piece[] {
   const label = new Int32Array(w * h), parts: Part[] = [], stack: number[] = []
   const solid = (i: number) => data[i * 4 + 3] >= empty
   for (let start = 0; start < w * h; start++) {
@@ -41,6 +41,15 @@ export function pieces(data: ArrayLike<number>, w: number, h: number, { empty = 
       groups[a] = { n: p.n + q.n, x0: Math.min(p.x0, q.x0), y0: Math.min(p.y0, q.y0), x1: Math.max(p.x1, q.x1), y1: Math.max(p.y1, q.y1), labels: [...p.labels, ...q.labels] }
       groups.splice(b, 1); merged = true
     }
+  }
+  // more than there were to be, each in a place of its own: one came apart, so what is in one place is one
+  if (grid && groups.length > most) {
+    const cells = new Map<number, Part>()
+    for (const p of groups) {
+      const at = Math.floor((p.x0 + p.x1) / 2 / w * grid[0]) + grid[0] * Math.floor((p.y0 + p.y1) / 2 / h * grid[1]), q = cells.get(at)
+      cells.set(at, q ? { n: p.n + q.n, x0: Math.min(p.x0, q.x0), y0: Math.min(p.y0, q.y0), x1: Math.max(p.x1, q.x1), y1: Math.max(p.y1, q.y1), labels: [...p.labels, ...q.labels] } : p)
+    }
+    groups = [...cells.values()]
   }
   groups = groups.sort((p, q) => q.n - p.n).slice(0, most)
   // rows first: a piece whose middle is below the row's lowest top starts another
@@ -74,28 +83,32 @@ export function areStickers(found: readonly Piece[], data: ArrayLike<number>, w:
   return false
 }
 
-/** a sheet can come with a faint haze round everything, which joins one thing to the next: what is thinner than this is
- *  none of them. Hazy: more of it than the soft edges of things are */
-const HAZE = 64
+/** a sheet can come with a faint haze round everything, which joins one thing to the next and shows as a pale rim: what
+ *  is thinner than this is none of them, and the rest is thinned as much (cleared). Hazy: more of it than the soft edges
+ *  of things are */
+const HAZE = 64, FIRM = 210
+export function cleared(data: Uint8ClampedArray) { for (let i = 3; i < data.length; i += 4) data[i] = (data[i] - HAZE) / (FIRM - HAZE) * 255 }
 export function isHazy(data: ArrayLike<number>) {
   let n = 0
   for (let i = 3; i < data.length; i += 4) if (data[i] >= 24 && data[i] < HAZE) n++
   return n > data.length / 4 * .02
 }
 /** what is on a sheet. All but stickers have each its place (kitPrompt.ts), so it is all of them or an error, what hangs
- *  loosely (a ribbon, a tag) taken with its own. The room's things are behind someone: `back`, a colour they are brought
+ *  loosely (a ribbon, a tag) or came apart taken with its own. The room's things are behind someone: `back`, a colour they are brought
  *  this much nearer to, whatever the model made of "quiet" */
 export type SheetOf = 'stickers' | 'gifts' | 'things'
 export const BACK = .22
 /** the sheet as files, one a thing; asked: how many it was to have. One that isn't separate things is an error */
-export async function cutSheet(file: Blob, asked: number, of: SheetOf = 'stickers', back?: string): Promise<File[]> {
+export async function cutSheet(file: Blob, asked: number, of: SheetOf = 'stickers', back?: string, rows = 1): Promise<File[]> {
   const whole = of !== 'stickers'
   const image = await createImageBitmap(file), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!
   try {
     c.width = image.width; c.height = image.height; g.drawImage(image, 0, 0)
-    const { data } = g.getImageData(0, 0, c.width, c.height), apart = (empty: number) => pieces(data, c.width, c.height, whole ? { empty, most: asked, gap: Math.round(Math.min(c.width, c.height) * .03) } : {}), files: File[] = []
-    let found = apart(whole && isHazy(data) ? HAZE : 24)
-    if (whole && found.length < asked) found = apart(HAZE)
+    const { data } = g.getImageData(0, 0, c.width, c.height), apart = () => pieces(data, c.width, c.height, whole ? { most: asked, grid: [asked / rows, rows], gap: Math.round(Math.min(c.width, c.height) * .03) } : {}), files: File[] = []
+    const hazy = whole && isHazy(data)
+    if (hazy) cleared(data)
+    let found = apart()
+    if (whole && !hazy && found.length < asked) { cleared(data); found = apart() }
     if (!areStickers(found, data, c.width, c.height, asked) || (whole && found.length < asked)) throw new Error(of === 'gifts' ? tr('图里没有分开的三件礼物') : whole ? tr('图里没有分开的 {0} 件东西', asked) : tr('图里没有分开的透明底贴纸'))
     for (const [i, p] of found.entries()) {
       const one = document.createElement('canvas'); one.width = p.w; one.height = p.h

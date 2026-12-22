@@ -154,6 +154,7 @@ function sceneFrom(value: unknown, packed: boolean): Scene {
   for (const item of value.items) {
     if (!record(item) || !text(item.id) || ids.has(item.id)) throw bad()
     ids.add(item.id)
+    if (item.group !== undefined && !text(item.group)) throw bad()
     for (const name of ['x', 'y', 'w', 'h']) if (typeof item[name] !== 'number' || !Number.isFinite(item[name]) || Math.abs(item[name] as number) > 1e6 || ((name === 'w' || name === 'h') && ((item[name] as number) <= 0 || (item[name] as number) > 16384))) throw bad()
     if (item.kind === 'character') {
       if ((typeof item.name !== 'string' || item.name.length > 256) || typeof item.persona !== 'string' || !record(item.model) || !record(item.voice)) throw bad()

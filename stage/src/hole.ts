@@ -26,14 +26,47 @@ const into = (b: At, x: number, y: number): [number, number] => {
   return [b.w / 2 + (b.flip ? -1 : 1) * (dx * Math.cos(a) + dy * Math.sin(a)), b.h / 2 - dx * Math.sin(a) + dy * Math.cos(a)]
 }
 
-/** what is left of a picture under others with an opening, as a path in its own box (even-odd), or null: all of it */
+type Point = [number, number]
+/** an opening's outline on the stage, its round corners in short lines */
+function outline(o: At & { hole: Hole }): Point[] {
+  const x = o.hole.x * o.w, y = o.hole.y * o.h, w = o.hole.w * o.w, h = o.hole.h * o.h, r = Math.min(o.hole.r * o.w, w / 2, h / 2), N = r > 0 ? 8 : 0
+  return [[x + w - r, y + r, -1], [x + w - r, y + h - r, 0], [x + r, y + h - r, 1], [x + r, y + r, 2]].flatMap(([cx, cy, q]) => Array.from({ length: N + 1 }, (_, i): Point => { const a = (q + (N ? i / N : 0)) * Math.PI / 2; return out(o, cx + Math.cos(a) * r, cy + Math.sin(a) * r) }))
+}
+/** a convex shape in two along a line: what lies on the left of it (where another convex shape is), and what is out */
+function split(shape: Point[], a: Point, b: Point): { left: Point[]; right: Point[] } {
+  const side = (p: Point) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]), left: Point[] = [], right: Point[] = []
+  shape.forEach((p, i) => {
+    const q = shape[(i + 1) % shape.length], s = side(p), t = side(q)
+    if (s >= 0) left.push(p); if (s <= 0) right.push(p)
+    if ((s > 0 && t < 0) || (s < 0 && t > 0)) { const k = s / (s - t), m: Point = [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]; left.push(m); right.push(m) }
+  })
+  return { left, right }
+}
+const area = (p: Point[]) => p.reduce((n, a, i) => { const b = p[(i + 1) % p.length]; return n + a[0] * b[1] - b[0] * a[1] }, 0) / 2
+/** the outlines with nothing in two of them: of each, what the ones before it leave (an opening is convex, so that is
+ *  a few convex pieces). Else where two openings lie over each other the even-odd rule would fill them again */
+function apart(shapes: Point[][]): Point[][] {
+  const done: Point[][] = [], turned = shapes.map((s) => area(s) < 0 ? [...s].reverse() : s)
+  for (const shape of turned) {
+    let rest = [shape]
+    for (const other of turned.slice(0, turned.indexOf(shape))) rest = rest.flatMap((piece) => {
+      const outside: Point[][] = []
+      let inside = piece
+      other.forEach((a, i) => { const { left, right } = split(inside, a, other[(i + 1) % other.length]); if (right.length > 2 && Math.abs(area(right)) > .01) outside.push(right); inside = left })
+      return outside
+    })
+    done.push(...rest)
+  }
+  return done
+}
+
+/** whether a point of a picture's own box (in shares of it) is in its opening */
+export const inHole = (hole: Hole | undefined, x: number, y: number) => !!hole && x > hole.x && x < hole.x + hole.w && y > hole.y && y < hole.y + hole.h
+
+/** what is left of a picture under others with an opening, as a path in its own box (even-odd), or null: all of it. One
+ *  worn by a character, over or under, is left out of this */
 export function openPath<T extends Thing>(item: Thing, items: readonly T[]): string | null {
   const over = item.attachment ? [] : items.slice(items.indexOf(item as T) + 1).filter((i): i is T & { hole: Hole } => i.kind === 'image' && !i.hidden && !i.attachment && !!i.hole)
   if (!over.length) return null
-  const holes = over.map((o) => {
-    const x = o.hole.x * o.w, y = o.hole.y * o.h, w = o.hole.w * o.w, h = o.hole.h * o.h, r = Math.min(o.hole.r * o.w, w / 2, h / 2), c = r * .4477
-    const p = (px: number, py: number) => into(item, ...out(o, x + px, y + py)).map((n) => n.toFixed(2)).join(' ')
-    return `M${p(r, 0)}L${p(w - r, 0)}C${p(w - c, 0)} ${p(w, c)} ${p(w, r)}L${p(w, h - r)}C${p(w, h - c)} ${p(w - c, h)} ${p(w - r, h)}L${p(r, h)}C${p(c, h)} ${p(0, h - c)} ${p(0, h - r)}L${p(0, r)}C${p(0, c)} ${p(c, 0)} ${p(r, 0)}Z`
-  })
-  return `M0 0H${item.w}V${item.h}H0Z${holes.join('')}`
+  return `M0 0H${item.w}V${item.h}H0Z` + apart(over.map(outline)).map((p) => 'M' + p.map(([x, y]) => into(item, x, y).map((n) => n.toFixed(2)).join(' ')).join('L') + 'Z').join('')
 }
