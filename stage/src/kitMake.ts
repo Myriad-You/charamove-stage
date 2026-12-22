@@ -13,7 +13,7 @@ import { drawPicture, pictureService } from './drawPicture'
 import { getLocale, tr } from './i18n'
 import { assembleKit, giftArt, sittingItems, stickerItems, type KitNames, type Pic } from './kitAssemble'
 import { giftPrompt, setPrompt, stickerPrompt, waitPrompt } from './kitPrompt'
-import { cutSheet, deskFile, gameFrameFile, GAME_DESK } from './kitPictures'
+import { cutSheet, deskFile, gameDesk, gameFrameFile } from './kitPictures'
 import { pastelTheme, readTheme, themePrompt, type Theme } from './kitTheme'
 import { store, uid, type Item, type Scene } from './scene'
 import { ui } from './shell/ui'
@@ -26,11 +26,12 @@ export const isDrawn = (s: Shot | undefined): s is { file: File; url: string } =
 type Rest = { wait?: File; sheet?: File; stickers?: File[]; giftSheet?: File; gifts?: File[] }
 /** what a set can do without */
 type Extras = { stickers: boolean; gifts: boolean }
-/** a set ready to be put on the stage. there: the project's scenes as it was asked for; lost: why it lacks stickers or gifts */
-type Job = { theme: Theme; file: File; rest: Rest; there: string[]; lost: string }
+/** a set ready to be put on the stage. upright: its pictures are; there: the project's scenes as it was asked for; lost:
+ *  why it lacks stickers or gifts */
+type Job = { theme: Theme; upright: boolean; file: File; rest: Rest; there: string[]; lost: string }
 export type Kit = {
-  step: '' | 'plan' | 'sets' | 'rest' | 'put'; theme: Theme | null; sets: Shot[]; drawn: number; total: number; error: string
-  /** all drawn, and not put on the stage (another project was open, or the stage upright): kept, whatever is drawn
+  step: '' | 'plan' | 'sets' | 'rest' | 'put'; theme: Theme | null; /** the backdrops are, for an upright stage */ upright: boolean; sets: Shot[]; drawn: number; total: number; error: string
+  /** all drawn, and not put on the stage (another project was open, or the stage turned the other way): kept, whatever is drawn
    *  after, until put in or let go */
   held: Job[]
   /** put on the stage without its stickers, its gifts or both: they can still go into these scenes, the set's chat and
@@ -38,7 +39,7 @@ export type Kit = {
   lost: Extras & { scene: string; game: string; theme: Theme; file: File } | null
 }
 const SETS = 3
-let kit: Kit = { step: '', theme: null, sets: [], drawn: 0, total: 0, error: '', held: [], lost: null }, run: AbortController | null = null
+let kit: Kit = { step: '', theme: null, upright: false, sets: [], drawn: 0, total: 0, error: '', held: [], lost: null }, run: AbortController | null = null
 const listeners = new Set<() => void>()
 const set = (patch: Partial<Kit>) => { kit = { ...kit, ...patch }; listeners.forEach((f) => f()) }
 export const useKit = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f) } }, () => kit)
@@ -68,6 +69,10 @@ const names = (): KitNames => ({ chat: tr('闲聊'), game: tr('游戏'), frame: 
  *  can't be, so it is green for a chroma key */
 const gameGround = () => features.shell ? 'transparent' : '#00b140'
 const net = { send: aiFetch, failed }
+/** whether the stage, and so a set drawn for it now, is upright; a set goes only on a stage that stands its way */
+const isUpright = () => { const { width, height } = store.get(); return height > width }
+/** why one drawn the other way isn't in yet */
+export const turned = (upright: boolean) => upright ? tr('舞台现在不是竖屏，整套还没放：换回 9:16 再放，画好的图还留着') : tr('舞台现在是竖屏，整套还没放：换回 16:9 再放，画好的图还留着')
 const message = (e: unknown) => e instanceof Error ? e.message : String(e)
 const closed = () => ui.get().pop !== 'widgets'
 /** what went wrong, in the card; said at the bottom of the window when the card is closed */
@@ -89,25 +94,25 @@ function serviceOf(brain: BrainConfig) {
   return { c, service }
 }
 /** one backdrop, or why there is none */
-async function backdrop({ c, service }: ReturnType<typeof serviceOf>, theme: Theme, model: string, signal: AbortSignal): Promise<File | { error: string }> {
-  try { return await drawPicture(c, { model, what: 'background', upright: false, prompt: setPrompt(theme, service.most) }, signal, net) } catch (e) { return { error: message(e) } }
+async function backdrop({ c, service }: ReturnType<typeof serviceOf>, theme: Theme, model: string, upright: boolean, signal: AbortSignal): Promise<File | { error: string }> {
+  try { return await drawPicture(c, { model, what: 'background', upright, prompt: setPrompt(theme, service.most, upright) }, signal, net) } catch (e) { return { error: message(e) } }
 }
 const shotOf = (made: File | { error: string }): Shot => made instanceof File ? { file: made, url: URL.createObjectURL(made) } : made
 
 /** the plan and three backdrops to pick from. The ones there stay until the first of the new ones comes */
 export const startKit = (brain: BrainConfig, words: string, model: string) => go('plan', 0, async (signal, here) => {
-  const at = serviceOf(brain), answer = await askModel(at.c, [{ role: 'system', content: themePrompt(LANGUAGE[getLocale()] ?? 'English') }, { role: 'user', content: words.slice(0, 300) }], 900, signal)
+  const at = serviceOf(brain), upright = isUpright(), answer = await askModel(at.c, [{ role: 'system', content: themePrompt(LANGUAGE[getLocale()] ?? 'English') }, { role: 'user', content: words.slice(0, 300) }], 900, signal)
   const theme = readTheme(answer, defaults()), sets: Shot[] = Array(SETS).fill(null)
   if (!theme) throw new Error(tr('模型没有给出能用的整套设计，换个说法再试一次'))
   if (!here()) return
   set({ step: 'sets', total: SETS })
   await Promise.all(Array.from({ length: SETS }, async (_, i) => {
-    const made = await backdrop(at, theme, model, signal)
+    const made = await backdrop(at, theme, model, upright, signal)
     if (!here()) return
     sets[i] = shotOf(made)
     if (!sets.some(isDrawn)) return
     if (kit.theme !== theme) { for (const s of kit.sets) if (isDrawn(s)) URL.revokeObjectURL(s.url); set({ lost: null }) }
-    set({ theme, sets: [...sets], drawn: sets.filter(isDrawn).length })
+    set({ theme, upright, sets: [...sets], drawn: sets.filter(isDrawn).length })
   }))
   const none = sets.find((s) => s && !isDrawn(s))
   if (here() && !sets.some(isDrawn)) throw new Error(none && 'error' in none ? none.error : tr('模型没有返回图片，换个说法再试一次'))
@@ -118,7 +123,7 @@ export const redrawKit = (brain: BrainConfig, model: string, i: number) => go('s
   const at = serviceOf(brain), theme = kit.theme, put = (shot: Shot) => set({ sets: kit.sets.map((s, n) => n === i ? shot : s) })
   if (!theme || isDrawn(kit.sets[i])) return
   put(null)
-  const made = await backdrop(at, theme, model, signal)
+  const made = await backdrop(at, theme, model, kit.upright, signal)
   if (here()) put(shotOf(made))
 })
 
@@ -126,15 +131,15 @@ const dataUrl = (file: Blob) => new Promise<string>((done, fail) => { const r = 
 const kept = async (file: File): Promise<Pic> => { const { key, url, w, h } = await pictureFile(file); return { key, url, w, h } }
 
 /** draws after a backdrop, for `rest`: the quiet picture, and the stickers and the gifts, kept only once they are cut */
-async function drawer({ c, service }: ReturnType<typeof serviceOf>, theme: Theme, file: File, model: string, rest: Rest, signal: AbortSignal, here: () => boolean) {
+async function drawer({ c, service }: ReturnType<typeof serviceOf>, { theme, upright, file, rest }: Pick<Job, 'theme' | 'upright' | 'file' | 'rest'>, model: string, signal: AbortSignal, here: () => boolean) {
   const like = service.sees ? await dataUrl(file) : undefined
   const draw = async (what: 'background' | 'sticker', prompt: string) => {
-    const made = await drawPicture(c, { model, what, upright: false, prompt, ...(like ? { like } : {}) }, signal, net)
+    const made = await drawPicture(c, { model, what, upright, prompt, ...(like ? { like } : {}) }, signal, net)
     if (here()) set({ drawn: kit.drawn + 1 })
     return made
   }
   return {
-    wait: async () => { rest.wait ??= await draw('background', waitPrompt(theme, !!like, service.most)) },
+    wait: async () => { rest.wait ??= await draw('background', waitPrompt(theme, !!like, service.most, upright)) },
     // the sheet is kept before it is cut, so one cancelled while it is cut isn't drawn again; one that is no stickers goes
     stickers: async () => {
       if (rest.stickers) return
@@ -154,16 +159,16 @@ const whyNot = (all: PromiseSettledResult<unknown>[]) => [...new Set(all.flatMap
 
 /** the rest of the set after the backdrop picked, put on the stage as five new scenes in one step */
 export const finishKit = (brain: BrainConfig, model: string, pick: number) => go('rest', 0, async (signal, here) => {
-  const at = serviceOf(brain), theme = kit.theme, chosen = kit.sets[pick], clear = at.service.clear(model)
+  const at = serviceOf(brain), { theme, upright } = kit, chosen = kit.sets[pick], clear = at.service.clear(model)
   if (!theme || !isDrawn(chosen)) return
   const { file } = chosen, rest = restOf(file, model), there = store.project().scenes.map((s) => s.id)
   set({ total: toDraw(chosen, model, clear) })
-  const draw = await drawer(at, theme, file, model, rest, signal, here)
+  const draw = await drawer(at, { theme, upright, file, rest }, model, signal, here)
   // each to its end: one that failed doesn't take the others, which are paid for, with it
   const [wait, ...sheets] = await Promise.allSettled([draw.wait(), clear ? draw.stickers() : null, clear ? draw.gifts() : null])
   if (!here()) return
   if (wait.status === 'rejected') throw wait.reason
-  await put({ theme, file, rest, there, lost: whyNot(sheets) }, here, false)
+  await put({ theme, upright, file, rest, there, lost: whyNot(sheets) }, here, false)
 })
 /** the set that was kept last, put into the project that is open now */
 export const putKit = () => go('put', 0, async (_, here) => { const last = kit.held.at(-1); if (last) await put(last, here, true) })
@@ -174,12 +179,13 @@ async function put(job: Job, here: () => boolean, anywhere: boolean) {
   set({ step: 'put' })
   const { theme, file, rest } = job, { width, height } = store.get()
   const pics = { set: await kept(file), wait: await kept(rest.wait!), desk: await kept(await deskFile(theme.palette, width, height)), stickers: await Promise.all((rest.stickers ?? []).map(kept)), gifts: await Promise.all((rest.gifts ?? []).map(kept)),
-    game: await kept(await gameFrameFile(theme.palette, width, height)), gameDesk: await kept(await deskFile(theme.palette, width, height, GAME_DESK)) }
+    game: await kept(await gameFrameFile(theme.palette, width, height)), gameDesk: await kept(await deskFile(theme.palette, width, height, gameDesk(width, height))) }
   if (!here()) return
   const other = !anywhere && !store.project().scenes.some((s) => job.there.includes(s.id))
-  if (other || store.get().height > store.get().width) {
+  if (other || isUpright() !== job.upright) {
     set({ held: [...kit.held.filter((j) => j.rest !== rest), job] })
-    tell(other ? tr('项目换了，画好的图还留着') : tr('舞台现在是竖屏，整套还没放：换回 16:9 再放，画好的图还留着'))
+    // that the stage stands the other way is said in the card for as long as it does (KitMaker.tsx)
+    if (other) tell(tr('项目换了，画好的图还留着')); else if (closed()) ui.say(turned(job.upright))
     return
   }
   // while someone may be watching, the stage stays on the scene it is on
@@ -210,7 +216,8 @@ export const addLost = (brain: BrainConfig, model: string) => go('rest', 0, asyn
   if (!before) return
   const rest = restOf(lost.file, model), { want } = before
   set({ total: sheetsToDraw(rest, want) })
-  const draw = await drawer(at, lost.theme, lost.file, model, rest, signal, here), made = await Promise.allSettled([want.stickers ? draw.stickers() : null, want.gifts ? draw.gifts() : null])
+  // a sheet is the same for either stage
+  const draw = await drawer(at, { ...lost, upright: false, rest }, model, signal, here), made = await Promise.allSettled([want.stickers ? draw.stickers() : null, want.gifts ? draw.gifts() : null])
   if (!here()) return
   const why = whyNot(made), got: Extras = { stickers: want.stickers && made[0].status === 'fulfilled', gifts: want.gifts && made[1].status === 'fulfilled' }
   if (!got.stickers && !got.gifts) throw new Error(why)

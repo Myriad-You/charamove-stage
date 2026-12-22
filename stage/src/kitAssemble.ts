@@ -1,11 +1,13 @@
 // 一句话生成整套, put together: five new scenes to go after the ones there are — the chat, with the cast as it stands in
 // the scene being edited; the game, the cast small beside a frame the game shows through; and the three quiet screens
 // (starting soon, a break, the end) with the cast stepped off. The scenes already there are left as they are;
-// store.addScenes puts the new ones in place, so one undo takes them all.
+// store.addScenes puts the new ones in place, so one undo takes them all. An upright stage has the same five, laid out
+// for it in kitUpright.ts.
 import type { CharacterItem, ImageItem, Item, Project, Scene, SubtitleItem, TextItem } from './scene'
 import { deskBox, gameBar, gameBox, GAME_DESK, kitSize } from './kitPictures'
 import { frameScale, scallopInner } from './widgetPaint'
 import { kitLook, type Theme } from './kitTheme'
+import { uprightKit, uprightSitting, uprightStickers } from './kitUpright'
 import { readWidget, type GiftPic, type WidgetItem, type WidgetSettings } from './widgets'
 
 export type Pic = { key: string; url: string; w: number; h: number }
@@ -32,6 +34,7 @@ const image = (id: string, p: Pic, name: string, x: number, y: number, w: number
   ({ id, kind: 'image', asset: p.key, url: p.url, name, x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h), rotation: 0, flip: false, ...(hidden ? { hidden } : {}) })
 /** two stickers stand on the desk at its ends; the others wait, hidden, for the streamer to show where they like */
 export function stickerItems(pics: readonly Pic[], W: number, H: number, { names, uid }: Pick<Make, 'names' | 'uid'>): ImageItem[] {
+  if (H > W) return uprightStickers(pics, W, H).map((b, i) => image(uid(), pics[i], names.sticker(i + 1), b.x, b.y, b.w, b.h, b.hidden))
   const desk = deskBox(W, H)
   return pics.map((p, i) => {
     const { w, h } = fitIn(p, W * .09, H * .12), name = names.sticker(i + 1)
@@ -43,6 +46,7 @@ export function stickerItems(pics: readonly Pic[], W: number, H: number, { names
 /** in the game scene, the first two stickers stand on the bar, one at each end, over the lower edge of the game's frame
  *  (one very low only stands there) */
 export function sittingItems(pics: readonly Pic[], W: number, H: number, { names, uid }: Pick<Make, 'names' | 'uid'>): ImageItem[] {
+  if (H > W) return uprightSitting(pics, W, H).map((b, i) => image(uid(), pics[i], names.sticker(i + 1), b.x, b.y, b.w, b.h))
   const box = gameBox(W, H), bar = gameBar(W, H)
   return pics.slice(0, 2).map((p, i) => {
     const { w, h } = fitIn(p, W * .075, H * .11), x = i ? box.x + box.w - W * .03 - w : box.x + W * .03
@@ -100,6 +104,7 @@ export function assembleKit(project: Project, now: Scene, theme: Theme, pics: Ki
   // wherever it goes), the desk in front of them, their subtitles in front of that
   const cast = from.items.filter((i) => i.kind === 'character'), whose = new Set(cast.map((c) => c.id))
   const dressed = () => from.items.flatMap((i): Item[] => i.kind === 'character' ? [i] : i.kind === 'image' && i.attachment && whose.has(i.attachment.of) ? [{ ...i, id: uid() }] : [])
+  if (H > W) return uprightKit(theme, pics, make, { from, dressed, widget, text, scene, image, wide, size, stickers: stickerItems, sitting: sittingItems, gifts: giftArt })
   // one standing on the stage's bottom edge goes down a little, its own bubble with it: a sleeve cut off by the side of
   // its picture ended above the desk, higher still as it sways. One the streamer put elsewhere stays
   const down = Math.round(H * .06), lower = new Set(cast.filter((c) => Math.abs(c.y + c.h - H) <= 2).map((c) => c.id))

@@ -33,8 +33,14 @@ function fit(theme: Theme, body: (t: Theme, short: boolean) => string, most?: nu
 }
 
 /** the backdrop the set is drawn after (no picture to go by): the left third left for viewers' lines, the middle for
- *  whoever stands there, all the place's things in one corner on the right */
-export const setPrompt = (theme: Theme, most?: number) => fit(theme, ({ place, palette }, short) => `A backdrop for a live stream, 16:9: ${place}. Seen straight on at eye level.
+ *  whoever stands there, all the place's things in one corner on the right. Upright, a desk stands across the bottom
+ *  quarter and whoever is there takes most of the width: the things rise beside the head, and the wall over it is left */
+export const setPrompt = (theme: Theme, most?: number, upright = false) => fit(theme, ({ place, palette }, short) => upright ? `A backdrop for a live stream, tall 9:16: ${place}. Seen straight on at eye level.
+${short ? 'The top third is plain bare wall. Below it the left and the middle hold only bare wall and floor. On the right the place\'s things rise in one lived-in corner, large, overlapping, most cut by the right edge.' : `The top third, from side to side, is plain bare wall with nothing on it: something is put over it later.
+Below it the left and the middle hold only bare wall, skirting board and floor; the floor is the bottom quarter.
+The things this place is known by are all on the right, one lived-in corner from a third of the way down to the floor: large, one above another, some overlapping others, most cut by the right edge.`}
+
+${kitStyle(palette, true, short)}` : `A backdrop for a live stream, 16:9: ${place}. Seen straight on at eye level.
 The left third, from top to bottom, is plain bare wall with nothing on it: something is put over it later.
 The middle holds only bare wall, skirting board and floor.
 The things this place is known by are all in the right third, one lived-in corner: close together, some overlapping others, some cut by the right edge.
@@ -42,8 +48,13 @@ The things this place is known by are all in the right third, one lived-in corne
 ${kitStyle(palette, true, short)}`, most)
 
 /** the quiet picture for the start, the break and the end: the same place close up, the middle across left plain for
- *  a title. like: it is shown the backdrop */
-export const waitPrompt = (theme: Theme, like: boolean, most?: number) => fit(theme, ({ place, waitView, palette }, short) => `${like ? KIT_REF : ''}A quiet picture of the same set, 16:9: ${waitView}. Close and wide, seen straight on, filling the picture.${like ? '' : ` It is in this place: ${place}.`}
+ *  a title. like: it is shown the backdrop. Upright, the title, the countdown and a line stand one under another, and a
+ *  phone's app covers the lowest part: the empty part is the upper two thirds */
+export const waitPrompt = (theme: Theme, like: boolean, most?: number, upright = false) => fit(theme, ({ place, waitView, palette }, short) => upright ? `${like ? KIT_REF : ''}A quiet picture of the same set, tall 9:16: ${waitView}. Close, seen straight on, filling the picture from top to bottom.${like ? '' : ` It is in this place: ${place}.`}
+${short ? 'The upper two thirds stay plain and empty.' : 'From the top down to two thirds of the height, from the left edge to the right edge, it stays plain and empty: a title is set there later.'}
+Small things only in the bottom third, at the left and at the right.
+
+${kitStyle(palette, true, short)}` : `${like ? KIT_REF : ''}A quiet picture of the same set, 16:9: ${waitView}. Close and wide, seen straight on, filling the picture.${like ? '' : ` It is in this place: ${place}.`}
 Across the middle, from the left edge to the right edge, it stays plain and empty: a title is set there later.
 Small things only along the bottom and at the far left and far right.
 

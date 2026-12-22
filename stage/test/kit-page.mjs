@@ -37,7 +37,8 @@ export async function openKit(open) {
         drawn.push({ ...body, to: url.pathname })
         // answer: a number (that status, no picture), one of the pictures' names, or nothing for the one that is meant; it may take its time
         const said = await service.answer(body, drawn.length)
-        const reply = typeof said === 'number' ? { status: said, body: '{}' } : { body: JSON.stringify({ data: [{ b64_json: pictures[said || (isGifts(body) ? 'gifts' : body.background === 'transparent' ? 'sheet' : body.prompt.startsWith('The attached') ? 'wait' : 'set')] }] }) }
+        const name = said || (isGifts(body) ? 'gifts' : body.background === 'transparent' ? 'sheet' : body.prompt.startsWith('The attached') ? 'wait' : 'set')
+        const reply = typeof said === 'number' ? { status: said, body: '{}' } : { body: JSON.stringify({ data: [{ b64_json: pictures[body.size === '864x1536' ? `${name}Tall` : name] }] }) }
         // one given up meanwhile can't be answered
         return route.fulfill({ contentType: 'application/json', headers: CORS, ...reply }).catch(() => {})
       }
@@ -66,7 +67,10 @@ export async function openKit(open) {
       if (given) { const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${given.gifts[i]}`)).blob()), k = Math.min(290 / img.width, 330 / img.height); h.drawImage(img, cx - img.width * k / 2, 512 - img.height * k / 2, img.width * k, img.height * k) }
       else { h.fillStyle = ['#ff0000', '#00ff00', '#0000ff'][i]; h.fillRect(cx - 100, 400, 200, 224) }
     }
-    return { gifts: await b64(gifts), set: given?.set ?? await b64(flat('#f3eefa', '#d1bce9', '#fcdbef')), wait: given?.wait ?? await b64(flat('#d1bce9', '#fcfafe', '#f7b6cf')), sheet: await b64(sheet) }
+    const set = given?.set ?? await b64(flat('#f3eefa', '#d1bce9', '#fcdbef')), wait = given?.wait ?? await b64(flat('#d1bce9', '#fcfafe', '#f7b6cf'))
+    // for an upright stage: the middle of the same picture, 9:16
+    const tall = async (data) => { const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob()), c = new OffscreenCanvas(864, 1536), k = Math.max(864 / img.width, 1536 / img.height); c.getContext('2d').drawImage(img, (864 - img.width * k) / 2, 0, img.width * k, img.height * k); return b64(c) }
+    return { gifts: await b64(gifts), set, wait, setTall: await tall(set), waitTall: await tall(wait), sheet: await b64(sheet) }
   }, samples ? { set: await file('room.png'), wait: await file('wait.png'), stickers: await Promise.all(['books', 'tulips', 'bow', 'star', 'sleep', 'letter'].map((n) => file(`${n}.png`))), gifts: await Promise.all(['letter', 'star', 'bow'].map((n) => file(`${n}.png`))) } : null)
   // a character the AI speaks for: the label says so on this build too
   await page.evaluate(async () => {
