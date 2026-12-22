@@ -1055,6 +1055,7 @@ button.account-cta:hover:not(:disabled) { background:#68549e;border-color:#68549
 .kit-maker .row select { flex: 1 1 0; width: 0; min-width: 0; text-overflow: ellipsis; }
 .kit-sets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .kit-sets button { height: auto; aspect-ratio: 16 / 9; padding: 0; overflow: hidden; border: 2px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg-3); }
+.kit-sets.upright button { aspect-ratio: 9 / 16; }
 .kit-sets button.on { border-color: var(--accent); }
 .kit-sets img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .picture-maker .hint { margin: 0; }

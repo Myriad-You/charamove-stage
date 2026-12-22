@@ -83,8 +83,8 @@ Not sure yet? **Watch a demo first**: free, with nothing to set up.
   Or say in one line what your stream is, and get a whole set: pick one of three backdrops, and five scenes are made
   to match — chat, a game, starting soon, a break and the end. In the desktop app the game scene is see-through where
   the game goes: put the game's capture under Stage's in OBS and size it to the frame; on the web it is a green screen. Pictures need an OpenAI,
-  OpenRouter, Zhipu or Alibaba Cloud Bailian key as your text model; a whole set can't be made for an upright stage yet,
-  and with Zhipu it has no stickers and isn't drawn after the backdrop you pick.
+  OpenRouter, Zhipu or Alibaba Cloud Bailian key as your text model;
+  with Zhipu a whole set has no stickers and isn't drawn after the backdrop you pick.
 - **Make.** 16:9, 9:16, 1:1 and 4:3; speech bubbles and captions, text and images; templates; projects you save and open
   again.
 - **In four languages:** English, 简体中文, 繁體中文 and 日本語.

@@ -34,7 +34,8 @@ export async function openKit(open) {
         drawn.push({ ...body, to: url.pathname })
         // answer: a number (that status, no picture), one of the pictures' names, or nothing for the one that is meant; it may take its time
         const said = await service.answer(body, drawn.length)
-        const reply = typeof said === 'number' ? { status: said, body: '{}' } : { body: JSON.stringify({ data: [{ b64_json: pictures[said || (body.background === 'transparent' ? 'sheet' : body.prompt.startsWith('The attached') ? 'wait' : 'set')] }] }) }
+        const name = said || (body.background === 'transparent' ? 'sheet' : body.prompt.startsWith('The attached') ? 'wait' : 'set')
+        const reply = typeof said === 'number' ? { status: said, body: '{}' } : { body: JSON.stringify({ data: [{ b64_json: pictures[body.size === '864x1536' ? `${name}Tall` : name] }] }) }
         // one given up meanwhile can't be answered
         return route.fulfill({ contentType: 'application/json', headers: CORS, ...reply }).catch(() => {})
       }
@@ -56,7 +57,10 @@ export async function openKit(open) {
       if (given) { const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${given.stickers[i]}`)).blob()), k = Math.min(260 / img.width, 360 / img.height); g.drawImage(img, cx - img.width * k / 2, cy - img.height * k / 2, img.width * k, img.height * k) }
       else { g.fillStyle = ['#f7b6cf', '#ffe08a', '#d1bce9', '#f49ac1', '#ffffff', '#fcfafe'][i]; g.strokeStyle = '#8a5fab'; g.lineWidth = 5; g.beginPath(); g.arc(cx, cy, 110, 0, Math.PI * 2); g.fill(); g.stroke(); g.fillStyle = 'rgb(255 255 255 / .4)'; g.fillRect(cx - 40, cy - 40, 80, 80) }
     }
-    return { set: given?.set ?? await b64(flat('#f3eefa', '#d1bce9', '#fcdbef')), wait: given?.wait ?? await b64(flat('#d1bce9', '#fcfafe', '#f7b6cf')), sheet: await b64(sheet) }
+    const set = given?.set ?? await b64(flat('#f3eefa', '#d1bce9', '#fcdbef')), wait = given?.wait ?? await b64(flat('#d1bce9', '#fcfafe', '#f7b6cf'))
+    // for an upright stage: the middle of the same picture, 9:16
+    const tall = async (data) => { const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob()), c = new OffscreenCanvas(864, 1536), k = Math.max(864 / img.width, 1536 / img.height); c.getContext('2d').drawImage(img, (864 - img.width * k) / 2, 0, img.width * k, img.height * k); return b64(c) }
+    return { set, wait, setTall: await tall(set), waitTall: await tall(wait), sheet: await b64(sheet) }
   }, samples ? { set: await file('room.png'), wait: await file('wait.png'), stickers: await Promise.all(['books', 'tulips', 'bow', 'star', 'sleep', 'letter'].map((n) => file(`${n}.png`))) } : null)
   // a character the AI speaks for: the label says so on this build too
   await page.evaluate(async () => {
