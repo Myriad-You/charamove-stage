@@ -6,15 +6,18 @@ import type { CharacterItem, ImageItem, Item, Project, Scene, SubtitleItem, Text
 import { deskBox, gameBar, gameBox, GAME_DESK, kitSize } from './kitPictures'
 import { frameScale, scallopInner } from './widgetPaint'
 import { kitLook, type Theme } from './kitTheme'
-import { readWidget, type WidgetItem, type WidgetSettings } from './widgets'
+import { readWidget, type GiftPic, type WidgetItem, type WidgetSettings } from './widgets'
 
 export type Pic = { key: string; url: string; w: number; h: number }
 /** the pictures, kept as assets: the backdrop picked, the quiet picture, the desk, the stickers cut from their sheet,
- *  the game scene's frame and its small desk */
-export type KitPictures = { set: Pic; wait: Pic; desk: Pic; stickers: Pic[]; game: Pic; gameDesk: Pic }
+ *  the gift alerts' three (none when they weren't drawn), the game scene's frame and its small desk */
+export type KitPictures = { set: Pic; wait: Pic; desk: Pic; stickers: Pic[]; gifts: Pic[]; game: Pic; gameDesk: Pic }
 export type KitNames = { chat: string; game: string; frame: string; start: string; break: string; end: string; desk: string; sticker: (n: number) => string }
 /** game: the game scene's background, what OBS sees through: transparent in the desktop app, green on a web page */
 type Make = { names: KitNames; background: (url: string) => string; game: string; uid: () => string }
+
+/** the gift alerts' pictures, as an alert has them */
+export const giftArt = (pics: readonly Pic[]): { art?: GiftPic[] } => pics.length ? { art: pics.map((p) => ({ asset: p.key, url: p.url })) } : {}
 
 const fitIn = (p: Pic, w: number, h: number) => { const k = Math.min(w / p.w, h / p.h); return { w: Math.round(p.w * k), h: Math.round(p.h * k) } }
 
@@ -107,7 +110,7 @@ export function assembleKit(project: Project, now: Scene, theme: Theme, pics: Ki
   const aw = W * .3, ax = (W - aw) / 2, ay = H * .03, heads = shown.filter((c) => c.x < ax + aw && c.x + c.w > ax).map((c) => c.y)
   const ah = Math.min(H * .2, Math.max(H * .12, Math.min(H, ...heads) - H * .015 - ay))
   const chat = scene(names.chat, pics.set, [...seated, image(uid(), pics.desk, names.desk, desk.x, desk.y, desk.w, desk.h), ...stickerItems(pics.stickers, W, H, make),
-    widget({ type: 'chat', rows: 8 }, W * .055, H * .2, W * .23, H * .64), widget({ type: 'alert', words: theme.words.thanks }, ax, ay, aw, ah), ...subtitles])
+    widget({ type: 'chat', rows: 8 }, W * .055, H * .2, W * .23, H * .64), widget({ type: 'alert', words: theme.words.thanks, ...giftArt(pics.gifts) }, ax, ay, aw, ah), ...subtitles])
 
   // the game: the frame at the bottom, locked (the hole and the game under it in OBS go together), the game seen through its hole (OBS has it under the window, or keys the green
   // out); the cast in the right column behind a small desk, the chat above them, the thanks over the top of the game,
@@ -117,7 +120,7 @@ export function assembleKit(project: Project, now: Scene, theme: Theme, pics: Ki
   const { cast: beside, said } = inColumn(dressed(), from.items.flatMap((i) => i.kind === 'subtitle' ? [{ ...i, id: uid() }] : []), W, H)
   const game: Scene = { ...from, id: uid(), name: names.game, background: make.game, backgroundAsset: undefined, items: [{ ...image(uid(), pics.game, names.frame, 0, 0, W, H), locked: true }, ...beside,
     image(uid(), pics.gameDesk, names.desk, table.x, table.y, table.w, table.h), ...sittingItems(pics.stickers, W, H, make),
-    widget({ type: 'chat', rows: 6 }, W * .775, H * .09, W * .2, H * .46), widget({ type: 'alert', words: theme.words.thanks }, box.x + (box.w - W * .3) / 2, box.y + H * .028, W * .3, H * .13),
+    widget({ type: 'chat', rows: 6 }, W * .775, H * .09, W * .2, H * .46), widget({ type: 'alert', words: theme.words.thanks, ...giftArt(pics.gifts) }, box.x + (box.w - W * .3) / 2, box.y + H * .028, W * .3, H * .13),
     { id: uid(), kind: 'text', text: theme.words.game, size: letters, font: 'round', color: ink, bg: 'transparent', align: 'left', x: Math.round(inner.x + letters * .8), y: Math.round(inner.y), w: Math.round(inner.w - letters * 1.6), h: Math.round(inner.h) },
     ...said] }
 

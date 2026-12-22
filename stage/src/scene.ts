@@ -422,13 +422,13 @@ export const store = {
     scenes = project().scenes.map((s) => s.id === sceneId ? { ...s, items: [...s.items, ...items] } : s)
     emit(); return true
   },
-  /** pictures into several scenes in one step (one undo takes them all); a scene no longer there is left out. Whether
-   *  any went in */
-  addImages(to: readonly { scene: string; items: ImageItem[] }[]) {
-    const there = to.filter((t) => t.items.length && scenes.some((s) => s.id === t.scene))
+  /** pictures into several scenes in one step (one undo takes them all), and with them a change to what is there; a scene
+   *  no longer there is left out. Whether any went in */
+  addImages(to: readonly { scene: string; items: ImageItem[]; change?: (i: Item) => Item }[]) {
+    const there = to.filter((t) => (t.items.length || t.change) && scenes.some((s) => s.id === t.scene))
     if (!there.length) return false
     remember('add-images:' + there.map((t) => t.scene).join())
-    const more = (s: Scene) => { const t = there.find((t) => t.scene === s.id); return t ? { ...s, items: [...s.items, ...t.items] } : s }
+    const more = (s: Scene) => { const t = there.find((t) => t.scene === s.id); return t ? { ...s, items: [...(t.change ? s.items.map(t.change) : s.items), ...t.items] } : s }
     scene = more(scene); scenes = scenes.map((s) => s.id === scene.id ? scene : more(s))
     emit(); return true
   },

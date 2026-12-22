@@ -28,12 +28,19 @@ export const LOOKS: { id: string; label: string; look: Look }[] = [
 
 /** what a goal counts: 电池 or Bits given, or memberships (上舰) and subscriptions */
 export type GoalOf = 'cheer' | 'sub'
+/** a picture of a gift alert, kept as the project's pictures are (asset: its key; url: where it is now, as an image's) */
+export type GiftPic = { asset: string; url: string }
+/** what was given, by how big its picture is: a small gift, a big one, a membership or subscription */
+export type Tier = 0 | 1 | 2
+export const TIERS: readonly { tier: Tier; label: string }[] = [{ tier: 0, label: '小礼物' }, { tier: 1, label: '大礼物' }, { tier: 2, label: '上舰 / 订阅' }]
+export const tierOf = (g: { kind: 'cheer' | 'sub' | 'gift'; count: number }, big: number): Tier => g.kind !== 'cheer' ? 2 : g.count >= big ? 1 : 0
 /** key: what it shows goes by this, kept when a scene is copied, so a goal or a countdown is the same one in every scene */
 export type WidgetSettings = { key: string; look: Look; size: number } & (
   /** rows: lines at most; stay: seconds a line stays, 0 until pushed out */
   | { type: 'chat'; rows: number; stay: number }
-  /** words: the headline, {name} the viewer; secs: how long one shows; volume: its sound, 0 none */
-  | { type: 'alert'; words: string; secs: number; volume: number }
+  /** words: the headline, {name} the viewer; secs: how long one shows; volume: its sound, 0 none; art: a picture for each
+   *  Tier, null where there is none (no art at all: words only); big: the 电池 or Bits given at once that make a big gift */
+  | { type: 'alert'; words: string; secs: number; volume: number; big: number; art?: (GiftPic | null)[] }
   | { type: 'goal'; title: string; of: GoalOf; target: number }
   | { type: 'countdown'; title: string; secs: number; done: string })
 export type WidgetItem = { id: string; x: number; y: number; w: number; h: number; hidden?: boolean; locked?: boolean; kind: 'widget' } & WidgetSettings
@@ -68,6 +75,16 @@ export function readLook(value: unknown, base: Look = LOOKS[0].look): Look {
   return look
 }
 
+/** the three pictures as saved: one that names no kept picture is none; undefined when there is none at all */
+export function readArt(value: unknown): (GiftPic | null)[] | undefined {
+  if (!Array.isArray(value)) return undefined
+  const art = TIERS.map(({ tier }): GiftPic | null => {
+    const { asset, url } = object(value[tier])
+    return typeof asset === 'string' && /^[\w-]{1,64}$/.test(asset) ? { asset, url: typeof url === 'string' && /^(?:blob|picture):.{1,2000}$/.test(url) ? url : `picture:${asset}` } : null
+  })
+  return art.some(Boolean) ? art : undefined
+}
+
 /** a widget's own settings as saved, made whole; null when it is none of ours */
 export function readWidget(value: unknown, words_: WidgetWords, key: string): WidgetSettings | null {
   const v = object(value), type = v.type as WidgetType
@@ -76,7 +93,7 @@ export function readWidget(value: unknown, words_: WidgetWords, key: string): Wi
   // an emptied title stays empty
   const title = (key: 'title' | 'done' | 'words', other: string) => v[key] === '' ? '' : words(v[key], 60, other)
   if (type === 'chat') return { ...all, type, rows: Math.round(number(v.rows, 1, 20, 8)), stay: Math.round(number(v.stay, 0, 600, 0)) }
-  if (type === 'alert') return { ...all, type, words: title('words', words_.thanks), secs: number(v.secs, 2, 20, 6), volume: number(v.volume, 0, 1, .6) }
+  if (type === 'alert') return { ...all, type, words: title('words', words_.thanks), secs: number(v.secs, 2, 20, 6), volume: number(v.volume, 0, 1, .6), big: Math.round(number(v.big, 2, 1e6, 1000)), art: readArt(v.art) }
   if (type === 'goal') return { ...all, type, title: title('title', words_.goal), of: v.of === 'sub' ? 'sub' : 'cheer', target: Math.round(number(v.target, 1, 1e8, 1000)) }
   return { ...all, type, title: title('title', words_.soon), secs: Math.round(number(v.secs, 1, 86_400, 300)), done: title('done', words_.done) }
 }

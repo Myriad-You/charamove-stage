@@ -17,7 +17,7 @@ export const GREEN = '#00b140'
 const FG = '#1f1d1a'
 export const font = () => getComputedStyle(document.documentElement).getPropertyValue('--font').trim() || 'system-ui, sans-serif'
 
-/** the pictures a take shows (its image items, a picture background), loaded before drawing. One that can't be had
+/** the pictures a take shows (its image items, a picture background, the gift alerts'), loaded before drawing. One that can't be had
  *  (gone from this browser, or not loading) is left out of the video: `missing` counts them */
 export async function pictures(scenes: Scene[]) {
   const urls = new Map<string, Promise<string>>()
@@ -25,6 +25,7 @@ export async function pictures(scenes: Scene[]) {
     const bg = backgroundUrl(scene.background)
     if (bg) urls.set(bg, scene.backgroundAsset ? assetUrl(scene.backgroundAsset) : Promise.resolve(bg))
     for (const item of scene.items) if (item.kind === 'image' && !item.hidden) urls.set(item.url, item.asset ? assetUrl(item.asset) : Promise.resolve(item.url))
+    else if (item.kind === 'widget' && item.type === 'alert' && !item.hidden) for (const pic of item.art ?? []) if (pic) urls.set(pic.url, assetUrl(pic.asset))
   }
   const out = new Map<string, HTMLImageElement>()
   let missing = 0

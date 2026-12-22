@@ -221,7 +221,7 @@ export async function renderTake(take: Take, name: string, onProgress: (share: n
           if (it.hidden) continue
           if (it.kind === 'text') paintText(g, it)
           else if (it.kind === 'image') paintImage(g, it, pics, imageGeometry(it, scene, (id) => drawn.has(id) ? doubles.get(id) : undefined))
-          else if (it.kind === 'widget') { g.save(); g.translate(it.x, it.y); paintWidget(g, it, at(shown, t, wi).live, offTape(take, t) + (take.clock ?? 0), font()); g.restore() }
+          else if (it.kind === 'widget') { g.save(); g.translate(it.x, it.y); paintWidget(g, it, at(shown, t, wi).live, offTape(take, t) + (take.clock ?? 0), font(), undefined, (p) => pics.get(p.url)); g.restore() }
           else { const s = subtitleAt(it, scene, conv, sp, t); if (s) paintSubtitle(g, it, s, t) }
         }
         if (thrown.length) paintFlights(g, flightsAt(thrown, t), props)

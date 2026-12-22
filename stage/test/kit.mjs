@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { mkdir, mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { openKit } from './kit-page.mjs'
+import { isGifts, openKit } from './kit-page.mjs'
 
 const artifacts = process.env.STAGE_KIT_SHOTS || await mkdtemp(join(tmpdir(), 'stage-kit-')), report = { artifacts }
 await mkdir(artifacts, { recursive: true })
@@ -33,7 +33,7 @@ try {
 
   // one line; three backdrops, each shown as it comes; the second picked
   await panel.getByRole('textbox', { name: '一句话说说这场直播', exact: true }).fill('粉色系的小卧室，有羊羊抱枕，晚上聊天')
-  await panel.getByText('大约画 5 张图，用你的 OpenAI 密钥按服务商价格收费').waitFor()
+  await panel.getByText('大约画 6 张图，用你的 OpenAI 密钥按服务商价格收费').waitFor()
   await panel.getByRole('button', { name: '生成定调画面', exact: true }).click()
   await page.waitForFunction(() => document.querySelectorAll('.kit-sets img').length === 3)
   assert.equal(drawn.length, 3); assert.ok(drawn.every((d) => d.to.endsWith('/generations') && !d.images && d.size === '1536x864' && /left third[^]*No writing\.$/.test(d.prompt)))
@@ -43,12 +43,13 @@ try {
   const before = await page.evaluate(() => window.__stage.store.project().scenes.map((s) => s.id))
   await panel.getByRole('button', { name: '用这张做整套', exact: true }).click()
   await page.waitForFunction((n) => window.__stage.store.project().scenes.length === n + 5, before.length)
-  // the rest drawn after the backdrop, shown it; the stickers on a transparent sheet
-  const rest = drawn.slice(3); assert.deepEqual(rest.map((d) => [d.to, d.background, !!d.images?.[0]?.image_url?.startsWith('data:image/png')]).sort(), [['/v1/images/edits', 'opaque', true], ['/v1/images/edits', 'transparent', true]])
-  const made = await page.evaluate(() => { const p = window.__stage.store.project(), s = window.__stage.store.get(), chat = p.scenes.at(-5); return { names: p.scenes.slice(-5).map((x) => x.name), active: s.name, images: chat.items.filter((i) => i.kind === 'image').map((i) => !!i.hidden), widgets: chat.items.filter((i) => i.kind === 'widget').map((w) => [w.type, w.look.frame]) } })
+  // the rest drawn after the backdrop, shown it; the stickers and the gifts each on a transparent sheet
+  const rest = drawn.slice(3); assert.deepEqual(rest.map((d) => [d.to, d.background, !!d.images?.[0]?.image_url?.startsWith('data:image/png')]).sort(), [['/v1/images/edits', 'opaque', true], ['/v1/images/edits', 'transparent', true], ['/v1/images/edits', 'transparent', true]]); assert.equal(rest.filter(isGifts).length, 1)
+  const made = await page.evaluate(() => { const p = window.__stage.store.project(), s = window.__stage.store.get(), chat = p.scenes.at(-5); return { names: p.scenes.slice(-5).map((x) => x.name), active: s.name, images: chat.items.filter((i) => i.kind === 'image').map((i) => !!i.hidden), widgets: chat.items.filter((i) => i.kind === 'widget').map((w) => [w.type, w.look.frame]), art: p.scenes.slice(-5, -3).map((x) => x.items.find((i) => i.type === 'alert').art.map((a) => a.asset)) } })
   assert.deepEqual(made.names, ['闲聊', '游戏', '马上开播', '休息', '下播']); assert.equal(made.active, 'Mine', 'the output window is open: it stays on what is being shown')
   await page.locator('.toast', { hasText: '没有切过去' }).waitFor()
   assert.deepEqual(made.images, [false, false, false, true, true, true, true], 'the desk, two stickers out, four waiting'); assert.deepEqual(made.widgets, [['chat', 'scallop'], ['alert', 'scallop']])
+  assert.ok(made.art[0].length === 3 && new Set(made.art[0]).size === 3); assert.deepEqual(made.art[1], made.art[0], 'the three gifts in the chat\'s alert and the game\'s')
   report.made = made
   // the game scene: green on a web page (the desktop app's is see-through), its frame a picture with nothing in the hole
   // the game shows through, the day's line on its bar

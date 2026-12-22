@@ -1,5 +1,5 @@
 // What the image model is asked for in 一句话生成整套 (kitTheme.ts has what they are drawn from): one backdrop that sets
-// the tone, then a quiet picture and a sheet of stickers drawn after it. Each line is here because a picture without
+// the tone, then a quiet picture, a sheet of stickers and one of gifts drawn after it. Each line is here because a picture without
 // it came out worse: the drawing told as numbers (line colour and width, one flat colour a surface, each colour's share
 // of the picture), not as moods ("cosy", "glowing" bring yellow light and clutter); no light source, so no glow; and
 // what is left empty told as what is there ("only bare wall"), for whatever is named, a person too, gets drawn.
@@ -49,9 +49,17 @@ Small things only along the bottom and at the far left and far right.
 
 ${kitStyle(palette, true, short)}`, most)
 
+const ALONE = 'Each thing is isolated on a transparent background: nothing behind it or under it, no cast shadow, no white rim.'
 /** the stickers, all on one sheet so they come out as one set; cut apart after (kitPictures.ts) */
 export const stickerPrompt = (theme: Theme, like: boolean, most?: number) => fit(theme, ({ place, stickers, palette }, short) => `${like ? KIT_REF : `Small things from this place: ${place}.\n`}A sheet with ${COUNT[stickers.length]} small separate things, ${stickers.length > 3 ? `two rows of ${COUNT[Math.ceil(stickers.length / 2)]}` : 'in one row'}, wide empty space between them so that no two come near each other:
 ${stickers.map((s, i) => `${i + 1} ${s}`).join('; ')}.
-Each thing is isolated on a transparent background: nothing behind it or under it, no cast shadow, no white rim.
+${ALONE}
+
+${kitStyle(palette, false, short)}`, most)
+/** the gift alerts' three pictures, on one sheet, in the order of their Tier (widgets.ts). As high as each other: how big
+ *  each is shown is the alert's (widgetPaint.ts), and a small one would be blurred */
+export const giftPrompt = (theme: Theme, like: boolean, most?: number) => fit(theme, ({ place, gifts, palette }, short) => `${like ? KIT_REF : `Small things from this place: ${place}.\n`}A sheet with ${COUNT[gifts.length]} small separate things in one row across the middle, all about the same height, wide empty space between them so that no two come near each other. From left to right:
+${gifts.map((s, i) => `${i + 1} ${s}`).join('; ')}.
+Each has a simple shape that reads at a small size. ${ALONE}
 
 ${kitStyle(palette, false, short)}`, most)

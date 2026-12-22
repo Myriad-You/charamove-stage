@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { kitLook, PASTEL, pastelTheme, PEOPLE, readTheme, themePrompt, type Theme } from '../src/kitTheme'
-import { setPrompt, stickerPrompt, waitPrompt } from '../src/kitPrompt'
+import { giftPrompt, setPrompt, stickerPrompt, waitPrompt } from '../src/kitPrompt'
 import { contrast, LOOKS } from '../src/widgets'
 import type { CharacterItem, SubtitleItem, Project, Scene } from '../src/scene'
 
@@ -34,10 +34,18 @@ test('a plan is read from the answer; what is missing or off is the pastel set\'
   assert.equal(readTheme('{"words":{"game":7}}', base)!.words.game, WORDS.game)
 })
 
+test('the three gifts keep their places: one that is off is the pastel set\'s of the same size', () => {
+  const read = (gifts: unknown) => readTheme(JSON.stringify({ place: 'a room', gifts }), base)!.gifts
+  assert.deepEqual(read(['a paper boat', 'a chest with a ribbon', 'a brass key']), ['a paper boat', 'a chest with a ribbon', 'a brass key'])
+  assert.deepEqual(read(['a paper boat', 'a girl with a present', 7]), ['a paper boat', base.gifts[1], base.gifts[2]], 'one with someone in it isn\'t moved up')
+  for (const none of [undefined, 'a boat', [], {}]) assert.deepEqual(read(none), base.gifts)
+  assert.equal(base.gifts.length, 3); assert.equal(read(['b'.repeat(200)])[0].length, 60); assert.equal(read(['1', '2', '3', '4']).length, 3)
+})
+
 test('the plan is asked for as data, its words short in the streamer\'s language', () => {
   const p = themePrompt('Simplified Chinese')
   assert.match(p, /words, in Simplified Chinese/); assert.match(p, /Titles at most 8 characters in Chinese or Japanese/); assert.match(p, /containing \{name\}/); assert.match(p, /no people, characters/)
-  assert.match(p, /"game":""/); assert.match(p, /game is the line on the bar under the game/)
+  assert.match(p, /"gifts":\["","",""\]/); assert.match(p, /"game":""/); assert.match(p, /game is the line on the bar under the game/)
 })
 
 test('the pastel look is the 粉彩 look, and a set\'s look is scalloped and readable', () => {
@@ -47,21 +55,22 @@ test('the pastel look is the 粉彩 look, and a set\'s look is scalloped and rea
 })
 
 test('what the image model is told: the drawing as numbers, the empty parts as what is there, nobody in it', () => {
-  const set = setPrompt(base), wait = waitPrompt(base, true), sheet = stickerPrompt(base, true)
+  const set = setPrompt(base), wait = waitPrompt(base, true), sheet = stickerPrompt(base, true), gifts = giftPrompt(base, true)
   assert.match(set, /^A backdrop for a live stream, 16:9: a small bedroom/)
   assert.match(set, /left third, from top to bottom, is plain bare wall/); assert.match(set, /middle holds only bare wall, skirting board and floor/); assert.match(set, /right third, one lived-in corner/)
   assert.match(set, /Line: [a-z ]+ #8a5fab, never darker\. Outer contours 2\.5 px, inner lines 1 px/); assert.match(set, /even overcast day, no source in the picture/)
   assert.match(set, /Colour by area: .*#f3eefa 45 %, .*#fcfafe 20 %, .*#d1bce9 25 %, .*#fcdbef 10 %/); assert.match(set, /No writing\.$/)
   assert.doesNotMatch(set, /attached/)
-  for (const p of [wait, sheet]) assert.match(p, /^The attached picture is one finished screen of a set[^]*by the same hand on the same day/)
+  for (const p of [wait, sheet, gifts]) assert.match(p, /^The attached picture is one finished screen of a set[^]*by the same hand on the same day/)
   assert.match(wait, /Across the middle, from the left edge to the right edge, it stays plain/); assert.match(wait, /Small things only along the bottom and at the far left and far right/)
   assert.match(waitPrompt(base, false), /It is in this place: a small bedroom/); assert.doesNotMatch(waitPrompt(base, false), /attached/)
   assert.match(sheet, /six small separate things, two rows of three/); assert.match(sheet, /1 a stack of two books[^]*6 an envelope/); assert.match(sheet, /transparent background[^]*no cast shadow, no white rim/)
-  assert.doesNotMatch(sheet, /Colour by area/)
-  for (const p of [set, wait, sheet, waitPrompt(base, false), stickerPrompt(base, false)]) { PEOPLE.lastIndex = 0; assert.doesNotMatch(p, PEOPLE); assert.doesNotMatch(p, /cosy|cozy|warm glow|glowing|lamp|viewer/i) }
+  assert.match(gifts, /three small separate things in one row across the middle/); assert.match(gifts, /1 a small envelope[^]*2 a round-lidded present box[^]*3 an old-fashioned key/); assert.match(gifts, /transparent background[^]*no cast shadow, no white rim/)
+  for (const p of [sheet, gifts]) assert.doesNotMatch(p, /Colour by area/)
+  for (const p of [set, wait, sheet, gifts, waitPrompt(base, false), stickerPrompt(base, false), giftPrompt(base, false)]) { PEOPLE.lastIndex = 0; assert.doesNotMatch(p, PEOPLE); assert.doesNotMatch(p, /cosy|cozy|warm glow|glowing|lamp|viewer/i) }
   // a service that takes 1000 characters: the short style, whole
   const long: Theme = { ...base, place: 'p'.repeat(240), waitView: 'w'.repeat(200) }
-  for (const p of [setPrompt(long, 1000), waitPrompt(long, false, 1000)]) { assert.ok(p.length <= 1000, String(p.length)); assert.match(p, /No writing\.$/) }
+  for (const p of [setPrompt(long, 1000), waitPrompt(long, false, 1000), giftPrompt(long, false, 1000)]) { assert.ok(p.length <= 1000, String(p.length)); assert.match(p, /No writing\.$/) }
 })
 
 test('a sheet cut into its stickers: in reading order, specks left out, near parts as one, insides solid', () => {
@@ -94,7 +103,7 @@ test('what is no sheet of stickers: nothing on it, nothing see-through, or one t
 const character = (id: string, x: number): CharacterItem => ({ id, kind: 'character', name: id, x, y: 240, w: 560, h: 840, lines: 'ai', tuning: { view: { x: 0, y: 0, zoom: 1 } } } as CharacterItem)
 const scene: Scene = { id: 's1', name: 'Mine', width: 1920, height: 1080, background: '#fff', items: [character('c1', 680), { id: 'b1', kind: 'subtitle', of: 'c1', style: 'bubble', size: 34, showName: false, typewriter: true, linger: 2.5, x: 600, y: 100, w: 600, h: 160 }, { id: 't1', kind: 'text', text: 'old', size: 20, color: '#000', bg: 'transparent', x: 0, y: 0, w: 10, h: 10 }], topic: 'x', talk: {} as Scene['talk'], guides: false, mask: false, crop: false }
 const pic = (key: string, w = 300, h = 200) => ({ key, url: `blob:${key}`, w, h })
-const pics = { set: pic('set', 1536, 864), wait: pic('wait', 1536, 864), desk: pic('desk', 800, 151), stickers: [pic('a'), pic('b'), pic('c'), pic('d')], game: pic('game', 1920, 1080), gameDesk: pic('gameDesk', 435, 81) }
+const pics = { set: pic('set', 1536, 864), wait: pic('wait', 1536, 864), desk: pic('desk', 800, 151), stickers: [pic('a'), pic('b'), pic('c'), pic('d')], gifts: [pic('g1'), pic('g2'), pic('g3')], game: pic('game', 1920, 1080), gameDesk: pic('gameDesk', 435, 81) }
 let n = 0
 const make = { names: { chat: '闲聊', game: '游戏', frame: '游戏框', start: '马上开播', break: '休息', end: '下播', desk: '桌子', sticker: (i: number) => `贴纸 ${i}` }, background: (url: string) => `url("${url}")`, game: 'transparent', uid: () => `n${++n}` }
 
@@ -124,6 +133,12 @@ test('the set put together: five scenes, the ones there untouched', () => {
   for (const s of [start, rest, end]) assert.deepEqual(s.items.flatMap((i) => i.kind === 'text' ? [[i.font, i.color, i.bg, i.edge]] : []), [['round', PASTEL.paper, 'transparent', PASTEL.line], ['round', PASTEL.ink, PASTEL.paper, undefined]])
   const long = assembleKit(project, scene, { ...base, words: { ...WORDS, end: '今'.repeat(16) } }, pics, make)[4].items.find((i) => i.kind === 'text'); assert.ok(long?.kind === 'text' && long.size * 16 <= long.w, 'a long title on one line')
   const ids = next.flatMap((s) => s.items.filter((i) => i.kind !== 'character').map((i) => i.id)); assert.equal(new Set(ids).size, ids.length, 'every new item has its own id')
+})
+
+test('the gifts\' pictures go into both gift alerts; a set without them has alerts with words only', () => {
+  const project: Project = { active: 's1', scenes: [scene] }, arts = (gifts: typeof pics.gifts) => assembleKit(project, scene, base, { ...pics, gifts }, make).flatMap((s) => s.items.flatMap((i) => i.kind === 'widget' && i.type === 'alert' ? [i.art] : []))
+  const art = ['g1', 'g2', 'g3'].map((key) => ({ asset: key, url: `blob:${key}` }))
+  assert.deepEqual(arts(pics.gifts), [art, art]); assert.deepEqual(arts([]), [undefined, undefined])
 })
 
 test('the game scene: a 16:9 hole the game shows through, the cast small in the right column behind a desk, the day\'s line on the bar', () => {
@@ -226,5 +241,9 @@ test('new scenes come after the words being typed are in, and may leave the stag
   const counts = () => store.project().scenes.slice(1, 3).map((s) => s.items.length), before = counts(), game = store.project().scenes[2]
   assert.ok(store.addImages([{ scene: chat.id, items: [picture('p3')] }, { scene: game.id, items: [picture('p4'), picture('p5')] }, { scene: 'gone', items: [picture('p6')] }]))
   assert.deepEqual(counts(), [before[0] + 1, before[1] + 2]); store.undo(); assert.deepEqual(counts(), before)
+  // with a change to what is there, in the same step
+  const thanks = () => store.project().scenes.slice(1, 3).flatMap((s) => s.items.flatMap((i) => i.kind === 'widget' && i.type === 'alert' ? [i.big] : [])), change = (i: Scene['items'][number]) => i.kind === 'widget' && i.type === 'alert' ? { ...i, big: 50 } : i
+  assert.ok(store.addImages([{ scene: chat.id, items: [picture('p8')], change }, { scene: game.id, items: [], change }]))
+  assert.deepEqual([thanks(), counts()], [[50, 50], [before[0] + 1, before[1]]]); store.undo(); assert.deepEqual([thanks(), counts()], [[1000, 1000], before])
   assert.equal(store.addImages([{ scene: 'gone', items: [picture('p7')] }]), false)
 })

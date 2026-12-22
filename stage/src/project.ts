@@ -104,6 +104,11 @@ export async function projectFile(project: Project, signal?: AbortSignal, progre
       } else if (item.kind === 'image') {
         const id = await picture(item.asset, item.url, item.name)
         item.asset = id; item.url = 'picture:' + id
+      } else if (item.kind === 'widget' && item.type === 'alert') {
+        // new ones, not changed where they are: a copied alert has the same pictures as the one it came from
+        const art: typeof item.art = []
+        for (const pic of item.art ?? []) { const id = pic && await picture(pic.asset, pic.url, tr('礼物图')); art.push(id ? { asset: id, url: 'picture:' + id } : null) }
+        if (item.art) item.art = art
       }
     }
   }
@@ -234,6 +239,12 @@ export async function openProject(file: File, signal?: AbortSignal): Promise<{ p
         const key = pictureKeys.get(item.asset!)
         if (!key) throw bad()
         item.asset = key; item.url = 'picture:' + key
+      } else if (item.kind === 'widget' && item.type === 'alert') {
+        for (const pic of item.art ?? []) if (pic) {
+          const key = pictureKeys.get(pic.asset)
+          if (!key) throw bad()
+          pic.asset = key
+        }
       }
     }
   }
@@ -244,7 +255,10 @@ export async function openProject(file: File, signal?: AbortSignal): Promise<{ p
   const imageUrls = new Map(assets.map((asset) => [asset.key, cacheAsset(asset)]))
   for (const scene of scenes) {
     if (scene.backgroundAsset) scene.background = imageBackground(imageUrls.get(scene.backgroundAsset)!)
-    for (const item of scene.items) if (item.kind === 'image' && item.asset) item.url = imageUrls.get(item.asset)!
+    for (const item of scene.items) {
+      if (item.kind === 'image' && item.asset) item.url = imageUrls.get(item.asset)!
+      else if (item.kind === 'widget' && item.type === 'alert') for (const pic of item.art ?? []) if (pic) pic.url = imageUrls.get(pic.asset)!
+    }
   }
   const active = scenes.find((s) => s.id === raw.active)!
   return { project: { active: active.id, scenes: shareCast(scenes, active) }, missing: 0, dropped: 0 }

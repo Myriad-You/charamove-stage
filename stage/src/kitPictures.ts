@@ -73,17 +73,18 @@ export function areStickers(found: readonly Piece[], data: ArrayLike<number>, w:
   return false
 }
 
-/** the sheet as files, one a sticker; asked: how many it was to have. One that isn't stickers is an error */
-export async function cutSheet(file: Blob, asked: number): Promise<File[]> {
+/** the sheet as files, one a sticker; asked: how many it was to have. One that isn't stickers is an error. gifts: each has
+ *  its place (kitPrompt.ts), so it is all of them or an error, what hangs loosely (a ribbon, a tag) taken with its own */
+export async function cutSheet(file: Blob, asked: number, gifts = false): Promise<File[]> {
   const image = await createImageBitmap(file), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!
   try {
     c.width = image.width; c.height = image.height; g.drawImage(image, 0, 0)
-    const { data } = g.getImageData(0, 0, c.width, c.height), found = pieces(data, c.width, c.height), files: File[] = []
-    if (!areStickers(found, data, c.width, c.height, asked)) throw new Error(tr('图里没有分开的透明底贴纸'))
+    const { data } = g.getImageData(0, 0, c.width, c.height), found = pieces(data, c.width, c.height, gifts ? { most: asked, gap: Math.round(Math.min(c.width, c.height) * .03) } : {}), files: File[] = []
+    if (!areStickers(found, data, c.width, c.height, asked) || (gifts && found.length < asked)) throw new Error(gifts ? tr('图里没有分开的三件礼物') : tr('图里没有分开的透明底贴纸'))
     for (const [i, p] of found.entries()) {
       const one = document.createElement('canvas'); one.width = p.w; one.height = p.h
       one.getContext('2d')!.putImageData(new ImageData(new Uint8ClampedArray(p.data), p.w, p.h), 0, 0)
-      files.push(await png(one, `sticker-${i + 1}.png`))
+      files.push(await png(one, `${gifts ? 'gift' : 'sticker'}-${i + 1}.png`))
     }
     return files
   } finally { image.close() }
