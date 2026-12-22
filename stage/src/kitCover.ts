@@ -3,7 +3,8 @@
 // of a thumbnail: a few big words, one face, a sticker or two. Nothing that platforms take a cover down for: no address,
 // code, corner tag or button.
 import { coverStrip } from './kitPictures'
-import type { Theme } from './kitTheme'
+import { coverItems } from './kitRoom'
+import { BAR, type Theme } from './kitTheme'
 import type { CharacterItem, ImageItem, Item, Scene, TextItem } from './scene'
 
 /** where a character's head is in its picture, in shares of the picture's width and height, as the player gives it: its
@@ -13,8 +14,8 @@ export type Head = { x: number; y: number; w: number }
 const HALF: Head = { x: .5, y: .215, w: .345 }
 /** its part of the set's pictures and names (kitAssemble.ts) */
 type Pic = { key: string; url: string; w: number; h: number }
-type CoverPictures = { set: Pic; stickers: readonly Pic[]; strip: Pic }
-type CoverNames = { cover: string; strip: string; sticker: (n: number) => string }
+type CoverPictures = { set: Pic; things: readonly Pic[]; stickers: readonly Pic[]; strip: Pic }
+type CoverNames = { cover: string; strip: string; thing: (n: number) => string; sticker: (n: number) => string }
 type Box = { x: number; y: number; w: number; h: number }
 
 /** a character's width counted in letters' heights: a CJK one 1, another a little over half */
@@ -61,9 +62,10 @@ export function coverScene(from: Scene, cast: Item[], theme: Theme, pics: CoverP
   const behind = new Set(shown.filter((_, i) => i % 2).map((c) => c.id)), back = (i: Item) => behind.has(i.kind === 'image' && i.attachment ? i.attachment.of : i.id)
   const title = titleLines(theme.words.cover, words.w, words.h)
   return { ...from, id: uid(), name: names.cover, background: background(pics.set.url), backgroundAsset: pics.set.key, items: [
+    ...coverItems(pics.things, W, H, { names, uid }),
     ...[...cast.filter(back), ...cast.filter((i) => !back(i))].map((i) => { const box = placed.get(i.id); return box ? { ...i, ...box } : i }),
     text(words, title.text, title.size, { color: paper, edge: line }),
-    picture(pics.strip, names.strip, bar), text(bar, theme.words.game, Math.min(bar.h * .4, bar.w * .84 / wide(theme.words.game)), { color: ink }),
+    { ...picture(pics.strip, names.strip, bar), group: BAR }, { ...text(bar, theme.words.game, Math.min(bar.h * .4, bar.w * .84 / wide(theme.words.game)), { color: ink }), group: BAR },
     ...coverStickers(pics.stickers, W, H, shown.length, theme, { names, uid })] }
 }
 

@@ -2,15 +2,16 @@
 // (src/kitPrompt.ts), the sticker sheet cut apart (src/kitPictures.ts) and the scenes put together (src/kitAssemble.ts).
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { kitLook, PASTEL, pastelTheme, PEOPLE, readTheme, themePrompt, type Theme } from '../src/kitTheme'
-import { giftPrompt, setPrompt, stickerPrompt, waitPrompt } from '../src/kitPrompt'
+import { inHole, openPath, readHole } from '../src/hole'
+import { kitLook, PASTEL, pastelTheme, PEOPLE, quiet, readTheme, themePrompt, type Theme } from '../src/kitTheme'
+import { barePrompt, emptyPrompt, giftPrompt, setPrompt, sillPrompt, stickerPrompt, thingsPrompt, waitPrompt } from '../src/kitPrompt'
 import { contrast, LOOKS } from '../src/widgets'
 import type { CharacterItem, SubtitleItem, Project, Scene } from '../src/scene'
 
 const kept = new Map<string, string>()
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => kept.set(key, value) } })
 Object.assign(globalThis, { location: { search: '', pathname: '/', hostname: 'localhost', origin: 'http://localhost' }, BroadcastChannel: undefined, window: globalThis, addEventListener: () => {}, document: { activeElement: null, documentElement: {} }, HTMLElement: class {} })
-const { areStickers, deskBox, gameBar, gameBox, GAME_DESK, pieces } = await import('../src/kitPictures'), { assembleKit } = await import('../src/kitAssemble'), { titleLines } = await import('../src/kitCover')
+const { areStickers, cleared, isHazy, deskBox, gameBar, gameBox, GAME_DESK, pieces } = await import('../src/kitPictures'), { assembleKit } = await import('../src/kitAssemble'), { titleLines } = await import('../src/kitCover')
 
 const WORDS = { start: '马上开播', startSub: '先去倒杯水吧', break: '休息一下', breakSub: '马上回来', end: '今天就到这里', endSub: '下次见', thanks: '谢谢 {name}！', done: '开始啦！', game: '今天边玩边聊', cover: '一起来玩' }
 const base = pastelTheme(WORDS)
@@ -94,6 +95,22 @@ test('a sheet cut into its stickers: in reading order, specks left out, near par
   const shaded = pieces(data, w, h, { least: 20, gap: 3 })[0]; assert.deepEqual([at(shaded, 20, 37), at(shaded, 20, 20)], [60, 255])
 })
 
+test('a sheet of things each in its place: one that came apart is one, not two and another lost; a haze is taken off', () => {
+  const w = 120, h = 80, data = new Uint8ClampedArray(w * h * 4).fill(0)
+  const paint = (x0: number, y0: number, pw: number, ph: number, a = 255) => { for (let y = y0; y < y0 + ph; y++) for (let x = x0; x < x0 + pw; x++) data[(y * w + x) * 4 + 3] = a }
+  paint(8, 6, 24, 24); paint(48, 6, 24, 24); paint(88, 6, 24, 24)
+  paint(6, 46, 12, 26); paint(26, 46, 10, 26)   // one, in two
+  paint(48, 46, 24, 26); paint(92, 56, 12, 12)  // the last the smallest
+  const cut = (more: object) => pieces(data, w, h, { least: 20, gap: 3, most: 6, ...more }).map((p) => [p.x, p.w])
+  assert.deepEqual(cut({ grid: [3, 2] }), [[6, 28], [46, 28], [86, 28], [4, 34], [46, 28], [90, 16]])
+  assert.equal(cut({}).filter(([x]) => x === 90).length, 0, 'as it was: the smallest gone')
+  // what is strung up is low and hangs at the very top of its place: still the third, not a row of its own
+  data.fill(0); paint(8, 10, 24, 28); paint(48, 10, 24, 28); paint(88, 1, 24, 6); paint(8, 46, 24, 26); paint(48, 46, 24, 26); paint(88, 46, 24, 26)
+  assert.deepEqual(cut({ grid: [3, 2] }).map(([x]) => x), [6, 46, 86, 6, 46, 86]); assert.deepEqual(cut({}).slice(0, 1).map(([x]) => x), [86])
+  const pixels = new Uint8ClampedArray([0, 30, 64, 137, 210, 255].flatMap((a) => [9, 9, 9, a])); cleared(pixels)
+  assert.deepEqual([...pixels].filter((_, i) => i % 4 === 3), [0, 0, 0, 128, 255, 255]); assert.equal(pixels[0], 9)
+})
+
 test('what is no sheet of stickers: nothing on it, nothing see-through, or one thing over most of it', () => {
   const w = 120, h = 80, sheet = (a: number, ...boxes: number[][]) => { const d = new Uint8ClampedArray(w * h * 4); for (let i = 3; i < d.length; i += 4) d[i] = a; for (const [x0, y0, pw, ph] of boxes) for (let y = y0; y < y0 + ph; y++) for (let x = x0; x < x0 + pw; x++) d[(y * w + x) * 4 + 3] = 255; return d }
   const good = (d: Uint8ClampedArray, asked = 6) => areStickers(pieces(d, w, h), d, w, h, asked)
@@ -105,9 +122,9 @@ test('what is no sheet of stickers: nothing on it, nothing see-through, or one t
 const character = (id: string, x: number): CharacterItem => ({ id, kind: 'character', name: id, x, y: 240, w: 560, h: 840, lines: 'ai', tuning: { view: { x: 0, y: 0, zoom: 1 } } } as CharacterItem)
 const scene: Scene = { id: 's1', name: 'Mine', width: 1920, height: 1080, background: '#fff', items: [character('c1', 680), { id: 'b1', kind: 'subtitle', of: 'c1', style: 'bubble', size: 34, showName: false, typewriter: true, linger: 2.5, x: 600, y: 100, w: 600, h: 160 }, { id: 't1', kind: 'text', text: 'old', size: 20, color: '#000', bg: 'transparent', x: 0, y: 0, w: 10, h: 10 }], topic: 'x', talk: {} as Scene['talk'], guides: false, mask: false, crop: false }
 const pic = (key: string, w = 300, h = 200) => ({ key, url: `blob:${key}`, w, h })
-const pics = { set: pic('set', 1536, 864), wait: pic('wait', 1536, 864), desk: pic('desk', 800, 151), stickers: [pic('a'), pic('b'), pic('c'), pic('d')], gifts: [pic('g1'), pic('g2'), pic('g3')], game: pic('game', 1920, 1080), gameDesk: pic('gameDesk', 435, 81), strip: pic('strip', 756, 135) }
+const pics = { set: pic('set', 1536, 864), wait: pic('wait', 1536, 864), desk: pic('desk', 800, 151), stickers: [pic('a'), pic('b'), pic('c'), pic('d')], gifts: [pic('g1'), pic('g2'), pic('g3')], game: pic('game', 1920, 1080), gameDesk: pic('gameDesk', 435, 81), strip: pic('strip', 756, 135), things: [] as ReturnType<typeof pic>[], sill: [] as ReturnType<typeof pic>[], frame: pic('frame', 1410, 810), bar: pic('bar', 1344, 103) }
 let n = 0
-const make = { names: { chat: '闲聊', game: '游戏', frame: '游戏框', start: '马上开播', break: '休息', end: '下播', cover: '封面', strip: '花边条', desk: '桌子', sticker: (i: number) => `贴纸 ${i}` }, background: (url: string) => `url("${url}")`, game: 'transparent', uid: () => `n${++n}` }
+const make = { names: { chat: '闲聊', game: '游戏', wall: '墙', frame: '游戏框', bar: '字条', thing: (i: number) => `摆设 ${i}`, start: '马上开播', break: '休息', end: '下播', cover: '封面', strip: '花边条', desk: '桌子', sticker: (i: number) => `贴纸 ${i}` }, background: (url: string) => `url("${url}")`, game: 'transparent', uid: () => `n${++n}` }
 
 test('the set put together: six scenes, the ones there untouched', () => {
   const project: Project = { active: 's1', scenes: [scene, { ...scene, id: 's0', items: [] }] }, before = JSON.stringify(project)
@@ -155,9 +172,12 @@ test('the game scene: a 16:9 hole the game shows through, the cast small in the 
   const [chat, game] = assembleKit(project, scene, base, pics, make), box = gameBox(W, H), bar = gameBar(W, H)
   assert.equal(JSON.stringify(project), before)
   assert.equal(game.background, 'transparent'); assert.equal(assembleKit(project, scene, base, pics, { ...make, game: '#00b140' })[1].background, '#00b140', 'green on a web page')
-  assert.deepEqual(game.items.map((i) => i.kind === 'widget' ? i.type : i.kind), ['image', 'character', 'image', 'image', 'image', 'chat', 'alert', 'text', 'subtitle'])
-  const [frame, c, desk, ...rest] = game.items
-  assert.ok(frame.kind === 'image' && frame.asset === 'game' && frame.name === '游戏框' && frame.x === 0 && frame.y === 0 && frame.w === W && frame.h === H && frame.locked, 'the frame under everything, the stage\'s size, not to be dragged by its empty wall')
+  assert.deepEqual(game.items.map((i) => i.kind === 'widget' ? i.type : i.kind), ['image', 'image', 'image', 'character', 'image', 'image', 'image', 'chat', 'alert', 'text', 'subtitle'])
+  const [wall, frame, strip, c, desk, ...rest] = game.items
+  assert.ok(wall.kind === 'image' && wall.asset === 'game' && wall.name === '墙' && wall.x === 0 && wall.y === 0 && wall.w === W && wall.h === H && wall.locked && !wall.hole, 'the wall under everything, the stage\'s size, not to be dragged')
+  assert.ok(frame.kind === 'image' && frame.asset === 'frame' && frame.name === '游戏框' && !frame.locked && frame.hole && frame.x < box.x && frame.y < box.y && frame.x + frame.w > box.x + box.w && frame.y + frame.h > box.y + box.h, 'the frame by itself, round the game')
+  const h = frame.hole; assert.ok(Math.abs(frame.x + h.x * frame.w - box.x) <= 5 && Math.abs(h.w * frame.w - box.w) <= 8 && Math.abs(h.h * frame.h - box.h) <= 8, 'its opening is the game\'s box')
+  assert.ok(strip.kind === 'image' && strip.asset === 'bar' && !strip.locked && strip.x === bar.x && strip.y === bar.y && strip.w === bar.w, 'and the bar')
   assert.ok(c.kind === 'character' && Math.abs(c.h - H * .5) <= 1 && Math.abs(c.y + c.h - H * 1.06) <= 1 && Math.abs(c.x + c.w / 2 - W * .885) <= 1 && c.x >= W * .77 && c.x + c.w <= W, 'half the height, a little below the bottom edge, in the right column')
   assert.deepEqual(chat.items[0], { ...scene.items[0], y: 305 }, 'the chat\'s cast as it was')
   const small = deskBox(W, H, GAME_DESK)
@@ -172,7 +192,7 @@ test('the game scene: a 16:9 hole the game shows through, the cast small in the 
   assert.ok(sub.kind === 'subtitle' && sub.of === 'c1' && sub.id !== 'b1' && sub.x >= 0 && sub.x + sub.w <= W && sub.y < c.y + c.h / 2 && sub.x >= W * .769 && sub.w >= W * .16 && sub.size < 34 && sub.size >= 14, 'its bubble with it, in the column')
   // one wide and low stands on the bar all the same; what everyone says goes with the first of them
   const low = assembleKit(project, { ...scene, items: scene.items.map((i) => i.kind === 'subtitle' ? { ...i, of: 'all' } : i) }, base, { ...pics, stickers: [pic('wide', 300, 60), pic('b')] }, make)[1]
-  const wide = low.items[3], all = low.items.at(-1)!; assert.ok(wide.kind === 'image' && Math.abs(wide.y + wide.h - (bar.y + bar.h * .15)) <= 1, 'on the bar\'s upper edge')
+  const wide = low.items[5], all = low.items.at(-1)!; assert.ok(wide.kind === 'image' && Math.abs(wide.y + wide.h - (bar.y + bar.h * .15)) <= 1, 'on the bar\'s upper edge')
   assert.ok(all.kind === 'subtitle' && all.of === 'all' && all.x === sub.x && all.y === sub.y && all.w === sub.w, 'moved as the first one\'s own')
   // several of them, on wide stages and squarer ones: close together in the column, each head and most of each well
   // above the desk, and a bubble wide enough to read
@@ -285,4 +305,101 @@ test('new scenes come after the words being typed are in, and may leave the stag
   assert.ok(store.addImages([{ scene: chat.id, items: [picture('p8')], change }, { scene: game.id, items: [], change }]))
   assert.deepEqual([thanks(), counts()], [[50, 50], [before[0] + 1, before[1]]]); store.undo(); assert.deepEqual([thanks(), counts()], [[1000, 1000], before])
   assert.equal(store.addImages([{ scene: 'gone', items: [picture('p7')] }]), false)
+})
+
+const six = ['window', 'shelf', 'garland', 'bed', 'table', 'basket'].map((key, i) => pic(key, [420, 410, 410, 470, 290, 310][i], [390, 230, 180, 330, 380, 270][i])), five = ['left', 'vase', 'sheep', 'books', 'right'].map((key, i) => pic(key, [210, 180, 410, 240, 210][i], [780, 300, 275, 220, 780][i]))
+const assets = (s: Scene, of: string[]) => s.items.flatMap((i) => i.kind === 'image' && of.includes(i.asset ?? '') ? [i.asset] : [])
+
+test('a room of things: each an item of its own, behind the cast, none locked, in the chat and on the cover; the quiet screens have theirs', () => {
+  const keys = six.map((p) => p.key), row = five.map((p) => p.key)
+  for (const [W, H] of [[1920, 1080], [1080, 1920], [1440, 1080]]) {
+    const from: Scene = { ...scene, width: W, height: H }, [chat, game, start, rest, end, cover] = assembleKit({ active: 's1', scenes: [from] }, from, base, { ...pics, things: six, sill: five }, make), at = `${W}×${H}`
+    assert.deepEqual(chat.items.slice(0, 6).map((i) => i.kind === 'image' && i.asset), keys, `${at}: at the very back`)
+    for (const s of [start, rest, end]) assert.deepEqual([assets(s, row), assets(s, keys)], [row, ['garland']], at)
+    assert.deepEqual(assets(game, [...keys, ...row]), []); assert.deepEqual(assets(cover, keys), H > W ? ['garland'] : ['garland', 'shelf', 'basket'], `${at}: a cover has fewer`)
+    const all = [chat, start, cover].flatMap((s) => s.items.filter((i) => i.kind === 'image' && [...keys, ...row].includes(i.asset ?? '')))
+    for (const i of all) {
+      const p = [...six, ...five].find((p) => i.kind === 'image' && p.key === i.asset)!
+      assert.ok(!i.locked && Math.abs(i.w / i.h - p.w / p.h) < .02, `${at}: ${p.key} not locked, its own shape`); assert.ok(i.x < W && i.y < H && i.x + i.w > 0 && i.y + i.h > 0 && i.y + i.h <= H, `${at}: ${p.key} on the stage`)
+    }
+    const box = chat.items.find((i) => i.kind === 'widget' && i.type === 'chat')!, face = chat.items.find((i) => i.kind === 'character')!, shown = chat.items.slice(0, 6).filter((i) => !i.hidden)
+    assert.ok(shown.length >= 4, at); for (const i of shown) assert.ok(i.x + i.w <= box.x || i.x >= box.x + box.w || i.y >= box.y + box.h * .9 || i.y + i.h <= box.y, `${at}: not under the viewers' lines`)
+    if (W === 1920) for (const i of shown) assert.ok(i.x + i.w < face.x + face.w * .25 || i.x > face.x + face.w * .85, 'nor behind a face')
+    const ids = [chat, game, start, rest, end, cover].flatMap((s) => s.items.filter((i) => i.kind !== 'character').map((i) => i.id)); assert.equal(new Set(ids).size, ids.length)
+  }
+})
+
+test('a frame with an opening: the pictures under it are open there, wherever it is moved, made bigger, turned or mirrored', async () => {
+  const picture = (id: string, more: object) => ({ id, kind: 'image' as const, url: 'blob:x', name: id, x: 0, y: 0, w: 400, h: 200, ...more }), hole = { x: .1, y: .1, w: .8, h: .8, r: .02 }
+  const box = (path: string) => { const p = [...path.slice(path.indexOf('Z') + 1).matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])]), xs = p.map((q) => q[0]), ys = p.map((q) => q[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map(Math.round) }
+  const wall = picture('wall', {}), at = (more: object, under: object = {}) => { const w = { ...wall, ...under }, f = picture('f', { x: 100, y: 50, w: 100, h: 50, hole, ...more }); return openPath(w, [w, f]) }
+  assert.deepEqual(box(at({})!), [110, 55, 190, 95]); assert.match(at({})!, /^M0 0H400V200H0Z/)
+  assert.deepEqual(box(at({ x: 200, y: 0, w: 200, h: 100 })!), [220, 10, 380, 90], 'moved and made bigger')
+  assert.deepEqual(box(at({ rotation: Math.PI / 2 })!), [130, 35, 170, 115], 'on its side'); assert.deepEqual(box(at({}, { flip: true })!), [210, 55, 290, 95], 'in a mirrored one'); assert.deepEqual(box(at({}, { x: 50, y: 20 })!), [60, 35, 140, 75], 'in one that is elsewhere')
+  assert.equal(at({ hidden: true }), null); assert.equal(at({ hole: undefined }), null); const f = picture('f', { hole }); assert.equal(openPath(wall, [f, wall]), null, 'one over it is whole'); assert.equal(openPath(f, [wall, f]), null)
+  // two that lie over each other, and one within another: open in all of both, painted once (even-odd: a point is open
+  // when it is in just one of the pieces)
+  const within = (path: string, x: number, y: number) => path.slice(path.indexOf('Z') + 1).split('Z').filter(Boolean).filter((one) => {
+    const p = [...one.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])])
+    return p.reduce((odd, a, i) => { const b = p[(i + 1) % p.length]; return (a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0] ? !odd : odd }, false)
+  }).length
+  for (const [one, two] of [[{ x: 100, y: 50 }, { x: 140, y: 70 }], [{ x: 100, y: 50 }, { x: 100, y: 50 }], [{ x: 40, y: 20, w: 300, h: 160 }, { x: 150, y: 80, rotation: .5 }], [{ x: 100, y: 50, hole: { ...hole, r: .4 } }, { x: 140, y: 60, hole: { ...hole, r: .4 } }]] as object[][]) {
+    const f = [one, two].map((o, i) => picture('f' + i, { x: 0, y: 0, w: 100, h: 50, hole, ...o })), path = openPath(wall, [wall, ...f])!, alone = f.map((o) => openPath(wall, [wall, o])!)
+    for (let x = .37; x < 400; x += 7) for (let y = .41; y < 200; y += 5) assert.equal(within(path, x, y), alone.some((p) => within(p, x, y)) ? 1 : 0, `${x} ${y}`)
+  }
+  assert.deepEqual([inHole(hole, .5, .5), inHole(hole, .05, .5), inHole(undefined, .5, .5)], [true, false, false])
+  // kept with the item; what is no opening is left out
+  assert.deepEqual(readHole({ ...hole, more: 1 }), hole); for (const no of [null, 7, {}, { ...hole, w: 0 }, { ...hole, x: -1 }, { ...hole, r: NaN }, { ...hole, h: '1' }]) assert.equal(readHole(no), undefined)
+  const { loadable } = await import('../src/scene'), read = (value: unknown) => (loadable({ ...scene, items: [{ ...wall, hole: value } as typeof wall] })!.items[0] as { hole?: unknown }).hole
+  assert.deepEqual([read(hole), read({ x: 2 }), read(undefined)], [hole, undefined, undefined])
+})
+
+test('colours that would draw the eye are made quieter, as light and of the same hue; the pastel set\'s stay', () => {
+  const loud = readTheme(JSON.stringify({ place: 'a room', palette: { wall: '#ff66aa', paper: '#ffffff', line: '#ff0000', fill1: '#ff2266', fill2: '#00c8ff', ink: '#222222', accent: '#ff0055' } }), base)!.palette
+  const spread = (hex: string) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)); return Math.max(...c) - Math.min(...c) }
+  assert.ok(spread(loud.wall) < 45 && spread(loud.fill1) < 60 && spread(loud.fill2) < 95, JSON.stringify(loud)); assert.ok(parseInt(loud.fill1.slice(1, 3), 16) > parseInt(loud.fill1.slice(3, 5), 16), 'still a red')
+  assert.deepEqual(readTheme(JSON.stringify({ place: 'a room', palette: PASTEL }), base)!.palette, PASTEL); assert.equal(quiet('#808080', .01), '#808080')
+})
+
+test('what the sheets of things and the empty views are asked for: after the backdrop, by name and place, in the set\'s colours', () => {
+  const [room, bare, things, sill] = [emptyPrompt(base), barePrompt(base), thingsPrompt(base), sillPrompt(base)]
+  for (const p of [room, bare, things, sill]) { assert.match(p, /^The attached picture is one finished screen/); assert.match(p, /Its colours are these and pale or muted neighbours of them: [^\n]*#f3eefa/); assert.match(p, /nothing bright, strong or dark in large areas/); assert.match(p, /No writing\.$/); PEOPLE.lastIndex = 0; assert.doesNotMatch(p, PEOPLE); assert.ok(p.length < 2600, String(p.length)) }
+  assert.match(things, /two rows of three/); assert.match(things, /Top row[^\n]*1 a wide window[^\n]*2 a wall shelf[^\n]*3 a garland[^\n]*\nBottom row[^\n]*4 a whole bed[^\n]*5 a low round table[^\n]*6 a round woven basket/); assert.match(sill, /1 a long curtain[^\n]*2 a vase[^\n]*4 a stack[^\n]*5 the first one again/)
+  for (const p of [things, sill]) assert.match(p, /transparent background/); assert.match(emptyPrompt(base, undefined, true), /tall 9:16/); assert.match(barePrompt(base, undefined, true), /tall 9:16/); assert.doesNotMatch(room, /bed|window/)
+})
+
+test('the things of a plan keep their places; what is off is the pastel set\'s', () => {
+  const t = readTheme(JSON.stringify({ place: 'a cafe', wall: ['a shop window', 'a girl at a shelf'], floor: ['a counter', 7, 'a fig tree'], sill: 'x', hang: 'a linen curtain', bareView: 'a morning sky' }), base)!
+  assert.deepEqual([t.wall, t.floor, t.sill, t.hang, t.bareView], [['a shop window', base.wall[1], base.wall[2]], ['a counter', base.floor[1], 'a fig tree'], base.sill, 'a linen curtain', 'a morning sky'])
+  assert.match(themePrompt('English'), /"wall":\["","",""\],"floor":\["","",""\]/); assert.match(themePrompt('English'), /never draws the eye/)
+})
+
+test('a haze round everything on a sheet is told from soft edges', () => {
+  const sheet = (haze: number, share: number) => { const d = new Uint8ClampedArray(1000 * 4); for (let i = 0; i < 1000; i++) d[i * 4 + 3] = i < 300 ? 255 : i < 300 + share * 1000 ? haze : 0; return d }
+  assert.equal(isHazy(sheet(40, .08)), true); assert.equal(isHazy(sheet(40, .01)), false); assert.equal(isHazy(sheet(10, .5)), false); assert.equal(isHazy(sheet(120, .08)), false)
+})
+
+test('things put in later go behind all there is, the empty room in the place of the whole one, in one step', async () => {
+  const { store } = await import('../src/scene')
+  store.replace({ ...scene, talk: store.get().talk }); store.addScenes((now, from) => assembleKit(now, from, base, pics, make), false)
+  const [, chat, , start] = store.project().scenes, picture = { id: 'u1', kind: 'image' as const, url: 'blob:x', name: 'x', x: 0, y: 0, w: 1, h: 1 }, look = () => { const s = store.project().scenes; return [s[1].backgroundAsset, s[1].items[0].id, s[3].backgroundAsset, s[3].items.length] }, before = look()
+  const background = { from: 'set', url: 'url("blob:room")', asset: 'room' }
+  assert.ok(store.addImages([{ scene: chat.id, items: [], under: [picture], background }, { scene: start.id, items: [], background, under: [{ ...picture, id: 'u2' }] }]))
+  assert.deepEqual(look(), ['room', 'u1', 'wait', start.items.length + 1], 'another background stays'); store.undo(); assert.deepEqual(look(), before)
+})
+
+test('the bar moved takes the day\'s line with it, the line alone goes alone; a copy is by itself, and one undo is enough', async () => {
+  const { store } = await import('../src/scene'), at = (id: string) => { const i = store.get().items.find((i) => i.id === id)!; return [i.x, i.y] }
+  for (const [W, H] of [[1920, 1080], [1080, 1920]]) {
+    const from: Scene = { ...scene, width: W, height: H }, [, game, , , , cover] = assembleKit({ active: 's1', scenes: [from] }, from, base, { ...pics, things: six, sill: five }, make)
+    for (const s of [game, cover]) {
+      const both = s.items.filter((i) => i.group); if (!both.some((i) => i.kind === 'image')) continue
+      assert.deepEqual(both.map((i) => i.kind).sort(), ['image', 'text'])
+      store.replace(s); const [bar, line] = ['image', 'text'].map((k) => both.find((i) => i.kind === k)!), was = [at(bar.id), at(line.id)]
+      store.place(bar.id, { x: bar.x + 30, y: bar.y - 20 }); assert.deepEqual([at(bar.id), at(line.id)], was.map(([x, y]) => [x + 30, y - 20]))
+      store.undo(); assert.deepEqual([at(bar.id), at(line.id)], was)
+      store.place(line.id, { x: line.x + 5, y: line.y }); assert.deepEqual([at(bar.id), at(line.id)], [was[0], [was[1][0] + 5, was[1][1]]])
+      store.duplicate(bar.id); assert.equal(store.get().items.filter((i) => i.group).length, 2)
+    }
+  }
 })

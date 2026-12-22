@@ -12,6 +12,7 @@ import { sampleAt } from './samples'
 import { tr } from './i18n'
 import { readAudienceRules } from './triggers'
 import { readAttachment } from './attachmentData'
+import { readHole } from './hole'
 
 type Model = { id: string; name: string; format: Format; files: { path: string; entry: string; type: string }[] }
 type Picture = { id: string; name: string; type: string; entry: string }
@@ -132,6 +133,7 @@ function validateAttachments(value: Record<string, unknown>) {
   for (const item of items) if (record(item) && item.kind === 'image') {
     if (item.rotation !== undefined && (typeof item.rotation !== 'number' || !Number.isFinite(item.rotation) || Math.abs(item.rotation) > 1e6)) throw bad()
     if (item.flip !== undefined && typeof item.flip !== 'boolean') throw bad()
+    if (item.hole !== undefined && !readHole(item.hole)) throw bad()
     if (item.attachment !== undefined) {
       const attachment = readAttachment(item.attachment)
       if (!attachment || !items.some((c) => record(c) && c.kind === 'character' && c.id === attachment.of)) throw bad()
@@ -152,6 +154,7 @@ function sceneFrom(value: unknown, packed: boolean): Scene {
   for (const item of value.items) {
     if (!record(item) || !text(item.id) || ids.has(item.id)) throw bad()
     ids.add(item.id)
+    if (item.group !== undefined && !text(item.group)) throw bad()
     for (const name of ['x', 'y', 'w', 'h']) if (typeof item[name] !== 'number' || !Number.isFinite(item[name]) || Math.abs(item[name] as number) > 1e6 || ((name === 'w' || name === 'h') && ((item[name] as number) <= 0 || (item[name] as number) > 16384))) throw bad()
     if (item.kind === 'character') {
       if ((typeof item.name !== 'string' || item.name.length > 256) || typeof item.persona !== 'string' || !record(item.model) || !record(item.voice)) throw bad()

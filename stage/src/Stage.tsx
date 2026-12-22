@@ -1,3 +1,4 @@
+import { inHole, openPath } from './hole'
 import { tr } from './i18n'
 // The stage: the scene at its own size (1920 × 1080 by default), fitted into the room the panels leave (always the
 // same room: opening a panel never moves it), or zoomed (then the room scrolls). Two layers:
@@ -120,9 +121,9 @@ type Drag = (e: RPointerEvent, item: Item, handle: Handle | null) => void
 
 /** where an item's edges and middle may snap to: the stage's, and every other visible item's */
 function snapTargets(self: string) {
-  const s = store.get(), xs = [0, s.width / 2, s.width], ys = [0, s.height / 2, s.height]
+  const s = store.get(), xs = [0, s.width / 2, s.width], ys = [0, s.height / 2, s.height], me = s.items.find((i) => i.id === self), group = me?.kind === 'image' && me.group
   for (const i of s.items) {
-    if (i.id === self || i.hidden) continue
+    if (i.id === self || i.hidden || (group && i.group === group)) continue
     const picture = i.kind === 'image' ? imageGeometry(i, s, propSource) : null
     if (picture?.hidden) continue
     const r = picture ? geometryBounds(picture) : i
@@ -158,7 +159,7 @@ function useDrag(s: number, setGuides: (g: Guide[]) => void): Drag {
       const k = scale.current, dx = (ev.clientX - x0) / k, dy = (ev.clientY - y0) / k
       if (!started) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 3) return; started = true; store.begin() }
       if (picture && o.kind === 'image') {
-        if (!handle && (o.attachment || o.rotation)) { store.patch(o.id, moveImage(o, picture, dx, dy)); return }
+        if (!handle && (o.attachment || o.rotation)) { store.place(o.id, moveImage(o, picture, dx, dy)); return }
         if (handle) {
         const delta = turn(dx, dy, -picture.rotation), sx = handle.includes('w') ? -1 : 1, sy = handle.includes('n') ? -1 : 1
         const rx = delta.x * sx / picture.w, ry = delta.y * sy / picture.h
@@ -178,7 +179,7 @@ function useDrag(s: number, setGuides: (g: Guide[]) => void): Drag {
           if (sy) { y += sy.d; g.push({ axis: 'y', at: sy.at }) }
         }
         setGuides(g)
-        store.patch(o.id, { x: Math.round(x), y: Math.round(y) })
+        store.place(o.id, { x: Math.round(x), y: Math.round(y) })
         return
       }
       const keep = o.kind === 'character' || o.kind === 'image'
@@ -204,10 +205,11 @@ function useDrag(s: number, setGuides: (g: Guide[]) => void): Drag {
 }
 
 function Placed({ item, edit, scale, drag, onMenu, onHover }: { item: Item; edit: boolean; scale: number; drag: Drag; onMenu: (m: MenuAt) => void; onHover: (id: string | null) => void }) {
-  const [editing, setEditing] = useState(false), picture = useImageGeometry(item), hidden = picture?.hidden ?? item.hidden
+  const [editing, setEditing] = useState(false), picture = useImageGeometry(item), hidden = picture?.hidden ?? item.hidden, open = item.kind === 'image' ? openPath(item, store.get().items) : null
   return (
-    <div className={`placed ${item.kind}${edit ? ' editable' : ''}${item.locked ? ' locked' : ''}`} style={{ left: picture?.x ?? item.x, top: picture?.y ?? item.y, width: picture?.w ?? item.w, height: picture?.h ?? item.h, transform: picture ? 'rotate(' + picture.rotation + 'rad) scaleX(' + (picture.flip ? -1 : 1) + ')' : undefined, visibility: hidden ? 'hidden' : undefined, pointerEvents: hidden ? 'none' : undefined }}
-      onPointerDown={(e) => { if (edit && !editing) { if (item.locked) { e.stopPropagation(); store.select(item.id) } else drag(e, item, null) } }}
+    <div className={`placed ${item.kind}${edit ? ' editable' : ''}${item.locked ? ' locked' : ''}`} style={{ left: picture?.x ?? item.x, top: picture?.y ?? item.y, width: picture?.w ?? item.w, height: picture?.h ?? item.h, transform: picture ? 'rotate(' + picture.rotation + 'rad) scaleX(' + (picture.flip ? -1 : 1) + ')' : undefined, clipPath: open ? `path(evenodd, '${open}')` : undefined, visibility: hidden ? 'hidden' : undefined, pointerEvents: hidden ? 'none' : undefined }}
+      /* through a frame's opening the first press only selects it: it is the game that is seen there */
+      onPointerDown={(e) => { if (edit && !editing) { if (item.locked || (item.kind === 'image' && store.selected() !== item.id && inHole(item.hole, e.nativeEvent.offsetX / e.currentTarget.offsetWidth, e.nativeEvent.offsetY / e.currentTarget.offsetHeight))) { e.stopPropagation(); store.select(item.id) } else drag(e, item, null) } }}
       onContextMenu={(e) => { if (!edit) return; e.preventDefault(); store.select(item.id); onMenu({ id: item.id, x: e.clientX, y: e.clientY }) }}
       onPointerEnter={() => onHover(item.id)} onPointerLeave={() => onHover(null)}
       onDoubleClick={() => { if (edit && item.kind === 'text' && !item.locked) setEditing(true) }}>
