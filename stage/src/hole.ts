@@ -52,7 +52,7 @@ function apart(shapes: Point[][]): Point[][] {
     for (const other of turned.slice(0, turned.indexOf(shape))) rest = rest.flatMap((piece) => {
       const outside: Point[][] = []
       let inside = piece
-      other.forEach((a, i) => { const { left, right } = split(inside, a, other[(i + 1) % other.length]); if (right.length > 2 && Math.abs(area(right)) > .01) outside.push(right); inside = left })
+      other.forEach((a, i) => { const b = other[(i + 1) % other.length]; if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 1e-6) return; const { left, right } = split(inside, a, b); if (right.length > 2 && Math.abs(area(right)) > .01) outside.push(right); inside = left })
       return outside
     })
     done.push(...rest)

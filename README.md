@@ -85,7 +85,7 @@ Not sure yet? **Watch a demo first**: free, with nothing to set up.
   to match — chat, a game, starting soon, a break, the end and a cover. Everything in them is a piece of its own — the
   window, the bed, the frame round the game — so drag it, resize it or take it out. While you are on air a scalloped curtain in the
   set's colours goes by between them, and any scene can be saved as a picture. In the desktop app the game scene is see-through where
-  the game goes: put the game's capture under Stage's in OBS and size it to the frame, wherever you put that; on the web it is a green screen. Pictures need an OpenAI,
+  the game goes: put the game's capture under Stage's in OBS and size it to the frame, wherever you put that (take the frame out and the wall behind it covers the game: take that out too); on the web it is a green screen. Pictures need an OpenAI,
   OpenRouter, Zhipu or Alibaba Cloud Bailian key as your text model;
   with a model that can't leave the background out (Zhipu's, Bailian's 3.0) the room is one whole picture and a set has no
   stickers or gift pictures, and with Zhipu it isn't drawn after the backdrop you pick.

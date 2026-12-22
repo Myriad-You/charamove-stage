@@ -86,16 +86,16 @@ try {
       const { paintScene } = await import('/src/paintScene.ts'), s = window.__stage.store.get(), pictures = new Map(), c = new OffscreenCanvas(1920, 1080).getContext('2d')
       for (const i of s.items) if (i.kind === 'image') { const p = new Image(); p.src = i.url; await p.decode(); pictures.set(i.url, p) }
       paintScene(c, { ...s, items: s.items.filter((i) => i.kind === 'image') }, { pictures, canvas: () => undefined, parts: () => undefined })
-      return [[100, 500], [1400, 500]].map(([x, y]) => [isGreen(g, x, y), isGreen(c, x, y)])
+      return [[100, 500], [1460, 500]].map(([x, y]) => [isGreen(g, x, y), isGreen(c, x, y)])
     }, shot.toString('base64')); return sides
   }
   await output.waitForTimeout(600); assert.deepEqual(await green(), [[true, true], [false, false]])
   const drag = async (find, dx, dy, inside = false) => {
-    const { x, y } = await page.evaluate(({ find, dx, inside }) => { const { store } = window.__stage, s = store.get(), i = s.items.find((i) => i.name === find), r = document.querySelector('.stage').getBoundingClientRect(), k = r.width / s.width; return { x: r.x + (i.x + i.w * (dx > 0 ? .3 : .6)) * k, y: r.y + (i.y + i.h * (i.hole && !inside ? i.hole.y / 2 : .5)) * k, k } }, { find, dx, inside })
+    const { x, y } = await page.evaluate(({ find, inside }) => { const { store } = window.__stage, s = store.get(), i = s.items.find((i) => i.name === find), r = document.querySelector('.stage').getBoundingClientRect(), k = r.width / s.width; return { x: r.x + (i.x + i.w * .3) * k, y: r.y + (i.y + i.h * (i.hole && !inside ? i.hole.y / 2 : .5)) * k, k } }, { find, inside })
     await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx / 2, y + dy / 2, { steps: 4 }); await page.mouse.move(x + dx, y + dy, { steps: 4 }); await page.mouse.up()
   }
   const where = (name) => page.evaluate((name) => { const i = window.__stage.store.get().items.find((i) => i.name === name); return [i.x, i.y] }, name)
-  const from = await where('游戏框'); await drag('游戏框', 100, 0, true); assert.deepEqual(await where('游戏框'), from, 'the game itself is no handle'); await drag('游戏框', 100, 0); const to = await where('游戏框'); assert.ok(to[0] > from[0] + 60, JSON.stringify([from, to]))
+  const from = await where('游戏框'); await page.evaluate(() => window.__stage.store.select(null)); await drag('游戏框', 100, 0, true); assert.deepEqual(await where('游戏框'), from, 'a press on the game only selects the frame'); await drag('游戏框', 100, 0, true); const inside = await where('游戏框'); assert.ok(inside[0] > from[0] + 60, 'selected, it is taken anywhere'); await page.evaluate(() => { const { store } = window.__stage; store.undo(); store.select(null) }); assert.deepEqual(await where('游戏框'), from); await drag('游戏框', 100, 0); const to = await where('游戏框'); assert.ok(to[0] > from[0] + 60, JSON.stringify([from, to]))
   await output.waitForTimeout(600); assert.deepEqual(await green(), [[false, false], [true, true]], 'the hole went with it'); await output.screenshot({ path: join(artifacts, '7-frame-moved.png') })
   await page.evaluate(() => window.__stage.store.undo()); assert.deepEqual(await where('游戏框'), from)
   await page.evaluate((id) => window.__stage.store.switchScene(id), ids[0]); await page.waitForTimeout(400)

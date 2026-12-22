@@ -13,7 +13,9 @@ type Part = { n: number; x0: number; y0: number; x1: number; y1: number; labels:
 
 /** the things on a sheet (RGBA, w × h), at most `most`, in reading order: what hangs together where alpha is `empty`
  *  or more, parts close to each other taken as one (a star and its cord), specks under `least` pixels left out. Each
- *  is to be in a place of its own on `grid`, so with more than `most` those in one place are one. It comes cut to itself with a little margin, only its own pixels in it, its inside solid from alpha `full` on */
+ *  is to be in a place of its own on `grid`, so with more than `most` those in one place are one, and the rows are the
+ *  grid's (a small thing high in its place is still in its row). It comes cut to itself with a little margin, only its
+ *  own pixels in it, its inside solid from alpha `full` on */
 export function pieces(data: ArrayLike<number>, w: number, h: number, { empty = 24, full = 100, most = 6, least = Math.max(48, w * h * .0008), gap = Math.round(Math.min(w, h) * .015), grid = undefined as readonly [cols: number, rows: number] | undefined } = {}): Piece[] {
   const label = new Int32Array(w * h), parts: Part[] = [], stack: number[] = []
   const solid = (i: number) => data[i * 4 + 3] >= empty
@@ -55,8 +57,9 @@ export function pieces(data: ArrayLike<number>, w: number, h: number, { empty = 
   // rows first: a piece whose middle is below the row's lowest top starts another
   const mid = (p: Part) => (p.y0 + p.y1) / 2
   groups.sort((p, q) => mid(p) - mid(q))
-  const rows: Part[][] = []
-  for (const p of groups) { const row = rows.at(-1); if (row && mid(p) < Math.max(...row.map((r) => r.y1))) row.push(p); else rows.push([p]) }
+  let rows: Part[][] = grid ? Array.from({ length: grid[1] }, (_, r) => groups.filter((p) => Math.floor(mid(p) / h * grid[1]) === r)) : []
+  if (!grid || rows.some((row) => row.length !== grid[0])) rows = []
+  if (!rows.length) for (const p of groups) { const row = rows.at(-1); if (row && mid(p) < Math.max(...row.map((r) => r.y1))) row.push(p); else rows.push([p]) }
   return rows.flatMap((row) => row.sort((p, q) => p.x0 - q.x0)).map((p) => {
     const own = new Set(p.labels), m = 2, x0 = Math.max(0, p.x0 - m), y0 = Math.max(0, p.y0 - m), pw = Math.min(w, p.x1 + m + 1) - x0, ph = Math.min(h, p.y1 + m + 1) - y0
     const out = new Uint8ClampedArray(pw * ph * 4), mine = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h && own.has(label[y * w + x])
@@ -94,8 +97,8 @@ export function isHazy(data: ArrayLike<number>) {
   return n > data.length / 4 * .02
 }
 /** what is on a sheet. All but stickers have each its place (kitPrompt.ts), so it is all of them or an error, what hangs
- *  loosely (a ribbon, a tag) or came apart taken with its own. The room's things are behind someone: `back`, a colour they are brought
- *  this much nearer to, whatever the model made of "quiet" */
+ *  loosely (a ribbon, a tag) or came apart taken with its own, and two that are close kept two. The room's things are
+ *  behind someone: `back`, a colour they are brought this much nearer to, whatever the model made of "quiet" */
 export type SheetOf = 'stickers' | 'gifts' | 'things'
 export const BACK = .22
 /** the sheet as files, one a thing; asked: how many it was to have. One that isn't separate things is an error */
@@ -104,7 +107,9 @@ export async function cutSheet(file: Blob, asked: number, of: SheetOf = 'sticker
   const image = await createImageBitmap(file), c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true })!
   try {
     c.width = image.width; c.height = image.height; g.drawImage(image, 0, 0)
-    const { data } = g.getImageData(0, 0, c.width, c.height), apart = () => pieces(data, c.width, c.height, whole ? { most: asked, grid: [asked / rows, rows], gap: Math.round(Math.min(c.width, c.height) * .03) } : {}), files: File[] = []
+    const { data } = g.getImageData(0, 0, c.width, c.height), files: File[] = []
+    const cut = (gap: number) => pieces(data, c.width, c.height, whole ? { most: asked, grid: [asked / rows, rows], gap: Math.round(Math.min(c.width, c.height) * gap) } : {})
+    const apart = () => { const all = cut(.03); return whole && all.length < asked ? cut(.01) : all }
     const hazy = whole && isHazy(data)
     if (hazy) cleared(data)
     let found = apart()

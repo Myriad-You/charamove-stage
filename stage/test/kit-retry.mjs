@@ -68,7 +68,7 @@ try {
   assert.deepEqual(await pictures(), [['桌子', false]]); assert.deepEqual(await gamePictures(), ['墙', '游戏框', '字条', '桌子']); await kit.getByText('还要画 1 张图').waitFor(); await button('只补贴纸（再收 1 张图的费用）').scrollIntoViewIfNeeded(); await page.screenshot({ path: join(artifacts, '7-stickers-failed.png') })
   await page.evaluate(() => { const { store } = window.__stage; store.switchScene(store.project().scenes[0].id) }); service.answer = () => null
   assert.equal(await asked(async () => { await button('只补贴纸（再收 1 张图的费用）').click(); await page.locator('.toast', { hasText: '贴纸放好了' }).waitFor() }), 1); assert.ok(sticker(drawn.at(-1)))
-  assert.deepEqual(await pictures(), [['桌子', false], ['贴纸 1', false], ['贴纸 2', false], ['贴纸 3', true], ['贴纸 4', true], ['贴纸 5', true], ['贴纸 6', true]]); assert.deepEqual(await gamePictures(), ['墙', '游戏框', '字条', '桌子', '贴纸 1', '贴纸 2'], 'two on the game\'s frame'); assert.deepEqual(await elsewhere(), [3, 3, 3, 3, 3, 3, 3], 'on the cover and every curtain too'); await undo(); assert.deepEqual(await elsewhere(), [1, 0, 0, 0, 0, 0, 0]); assert.equal((await pictures()).length, 1); assert.equal((await gamePictures()).length, 2, 'one step'); await undo()
+  assert.deepEqual(await pictures(), [['桌子', false], ['贴纸 1', false], ['贴纸 2', false], ['贴纸 3', true], ['贴纸 4', true], ['贴纸 5', true], ['贴纸 6', true]]); assert.deepEqual(await gamePictures(), ['墙', '游戏框', '字条', '桌子', '贴纸 1', '贴纸 2'], 'two on the game\'s frame'); assert.deepEqual(await elsewhere(), [3, 3, 3, 3, 3, 3, 3], 'on the cover and every curtain too'); await undo(); assert.deepEqual(await elsewhere(), [1, 0, 0, 0, 0, 0, 0]); assert.equal((await pictures()).length, 1); assert.equal((await gamePictures()).length, 4, 'one step'); await undo()
   // the gifts come back painted all over, or as two: their alerts have words only, and the three alone can follow, into
   // both alerts in one step; one the streamer has given a picture meanwhile is left as it is
   const arts = () => page.evaluate(() => window.__stage.store.project().scenes.slice(1, 3).map((s) => s.items.find((i) => i.type === 'alert').art?.filter(Boolean).length ?? 0))
@@ -103,7 +103,7 @@ try {
   await undo(); assert.deepEqual(await rooms(), whole, 'one step'); await undo(); assert.deepEqual(await scenes(), ['Mine'])
   // the empty room itself failing is the same: the things, paid for, wait for it
   await button('定调画面 2').click(); service.answer = (body) => isRoom(body) ? 500 : null; await button('用这张做整套').click(); await alert('房间里的摆设没画出来'); await idle(); assert.deepEqual((await rooms()).things, [0, 0, 5, 5, 5, 0])
-  service.answer = () => null; assert.equal(await asked(async () => { await button('只补房间里的摆设（再收 1 张图的费用）').click(); await page.locator('.toast', { hasText: '房间里的摆设放好了' }).waitFor() }), 1); assert.ok(isRoom(drawn.at(-1))); assert.deepEqual((await rooms()).things, [6, 0, 6, 6, 6, 5])
+  service.answer = () => null; assert.equal(await asked(async () => { await button('只补房间里的摆设（再收 1 张图的费用）').click(); await page.locator('.toast', { hasText: '房间里的摆设放好了' }).waitFor() }), 1); assert.ok(isRoom(drawn.at(-1))); assert.deepEqual((await rooms()).things, [6, 0, 6, 6, 6, 3])
   await undo(); await undo(); report.things = 'by themselves'
   // for what follows: a backdrop with its stickers still to come
   await button('定调画面 3').click(); service.answer = (body) => sticker(body) ? 500 : null; await button('用这张做整套').click(); await alert('贴纸没画出来'); await idle(); await undo()

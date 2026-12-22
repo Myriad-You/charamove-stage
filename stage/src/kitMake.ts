@@ -118,7 +118,7 @@ const shotOf = (made: File | { error: string }): Shot => made instanceof File ? 
 
 /** the plan and three backdrops to pick from. The ones there stay until the first of the new ones comes */
 export const startKit = (brain: BrainConfig, words: string, model: string) => go('plan', 0, async (signal, here) => {
-  const at = serviceOf(brain), upright = isUpright(), answer = await askModel(at.c, [{ role: 'system', content: themePrompt(LANGUAGE[getLocale()] ?? 'English') }, { role: 'user', content: words.slice(0, 300) }], 900, signal)
+  const at = serviceOf(brain), upright = isUpright(), answer = await askModel(at.c, [{ role: 'system', content: themePrompt(LANGUAGE[getLocale()] ?? 'English') }, { role: 'user', content: words.slice(0, 300) }], 1600, signal)
   const theme = readTheme(answer, defaults()), sets: Shot[] = Array(SETS).fill(null)
   if (!theme) throw new Error(tr('模型没有给出能用的整套设计，换个说法再试一次'))
   if (!here()) return

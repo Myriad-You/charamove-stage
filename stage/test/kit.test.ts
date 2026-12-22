@@ -104,6 +104,9 @@ test('a sheet of things each in its place: one that came apart is one, not two a
   const cut = (more: object) => pieces(data, w, h, { least: 20, gap: 3, most: 6, ...more }).map((p) => [p.x, p.w])
   assert.deepEqual(cut({ grid: [3, 2] }), [[6, 28], [46, 28], [86, 28], [4, 34], [46, 28], [90, 16]])
   assert.equal(cut({}).filter(([x]) => x === 90).length, 0, 'as it was: the smallest gone')
+  // what is strung up is low and hangs at the very top of its place: still the third, not a row of its own
+  data.fill(0); paint(8, 10, 24, 28); paint(48, 10, 24, 28); paint(88, 1, 24, 6); paint(8, 46, 24, 26); paint(48, 46, 24, 26); paint(88, 46, 24, 26)
+  assert.deepEqual(cut({ grid: [3, 2] }).map(([x]) => x), [6, 46, 86, 6, 46, 86]); assert.deepEqual(cut({}).slice(0, 1).map(([x]) => x), [86])
   const pixels = new Uint8ClampedArray([0, 30, 64, 137, 210, 255].flatMap((a) => [9, 9, 9, a])); cleared(pixels)
   assert.deepEqual([...pixels].filter((_, i) => i % 4 === 3), [0, 0, 0, 128, 255, 255]); assert.equal(pixels[0], 9)
 })
@@ -340,7 +343,7 @@ test('a frame with an opening: the pictures under it are open there, wherever it
     const p = [...one.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => [Number(m[1]), Number(m[2])])
     return p.reduce((odd, a, i) => { const b = p[(i + 1) % p.length]; return (a[1] > y) !== (b[1] > y) && x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0] ? !odd : odd }, false)
   }).length
-  for (const [one, two] of [[{ x: 100, y: 50 }, { x: 140, y: 70 }], [{ x: 100, y: 50 }, { x: 100, y: 50 }], [{ x: 40, y: 20, w: 300, h: 160 }, { x: 150, y: 80, rotation: .5 }]] as object[][]) {
+  for (const [one, two] of [[{ x: 100, y: 50 }, { x: 140, y: 70 }], [{ x: 100, y: 50 }, { x: 100, y: 50 }], [{ x: 40, y: 20, w: 300, h: 160 }, { x: 150, y: 80, rotation: .5 }], [{ x: 100, y: 50, hole: { ...hole, r: .4 } }, { x: 140, y: 60, hole: { ...hole, r: .4 } }]] as object[][]) {
     const f = [one, two].map((o, i) => picture('f' + i, { x: 0, y: 0, w: 100, h: 50, hole, ...o })), path = openPath(wall, [wall, ...f])!, alone = f.map((o) => openPath(wall, [wall, o])!)
     for (let x = .37; x < 400; x += 7) for (let y = .41; y < 200; y += 5) assert.equal(within(path, x, y), alone.some((p) => within(p, x, y)) ? 1 : 0, `${x} ${y}`)
   }

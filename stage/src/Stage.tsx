@@ -208,7 +208,8 @@ function Placed({ item, edit, scale, drag, onMenu, onHover }: { item: Item; edit
   const [editing, setEditing] = useState(false), picture = useImageGeometry(item), hidden = picture?.hidden ?? item.hidden, open = item.kind === 'image' ? openPath(item, store.get().items) : null
   return (
     <div className={`placed ${item.kind}${edit ? ' editable' : ''}${item.locked ? ' locked' : ''}`} style={{ left: picture?.x ?? item.x, top: picture?.y ?? item.y, width: picture?.w ?? item.w, height: picture?.h ?? item.h, transform: picture ? 'rotate(' + picture.rotation + 'rad) scaleX(' + (picture.flip ? -1 : 1) + ')' : undefined, clipPath: open ? `path(evenodd, '${open}')` : undefined, visibility: hidden ? 'hidden' : undefined, pointerEvents: hidden ? 'none' : undefined }}
-      onPointerDown={(e) => { if (edit && !editing) { if (item.locked || (item.kind === 'image' && inHole(item.hole, e.nativeEvent.offsetX / e.currentTarget.offsetWidth, e.nativeEvent.offsetY / e.currentTarget.offsetHeight))) { e.stopPropagation(); store.select(item.id) } else drag(e, item, null) } }}
+      /* through a frame's opening the first press only selects it: it is the game that is seen there */
+      onPointerDown={(e) => { if (edit && !editing) { if (item.locked || (item.kind === 'image' && store.selected() !== item.id && inHole(item.hole, e.nativeEvent.offsetX / e.currentTarget.offsetWidth, e.nativeEvent.offsetY / e.currentTarget.offsetHeight))) { e.stopPropagation(); store.select(item.id) } else drag(e, item, null) } }}
       onContextMenu={(e) => { if (!edit) return; e.preventDefault(); store.select(item.id); onMenu({ id: item.id, x: e.clientX, y: e.clientY }) }}
       onPointerEnter={() => onHover(item.id)} onPointerLeave={() => onHover(null)}
       onDoubleClick={() => { if (edit && item.kind === 'text' && !item.locked) setEditing(true) }}>
