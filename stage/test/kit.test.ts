@@ -247,6 +247,14 @@ test('nobody in the scene being edited: the cast of the nearest one that has som
   const ids = [chat, game, ...rest].flatMap(worn).map((i) => i.id); assert.equal(new Set([...ids, 'h1', 'h3']).size, 14, 'copies of their own')
 })
 
+test('from a scene of a set, the cast stands as in its chat: not as on its cover or in its game', () => {
+  const mine: Scene = { ...scene, id: 'mine', items: [character('c1', 700)] }, set = assembleKit({ active: 'mine', scenes: [mine] }, mine, base, pics, make), scenes = [mine, ...set]
+  const placed = (from: Scene, all = scenes) => { const c = assembleKit({ active: from.id, scenes: all }, from, base, pics, make)[0].items[0] as CharacterItem; return [c.x, c.y, c.w, c.h] }, chat = placed(set[0])
+  for (const from of set.slice(1)) assert.deepEqual(placed(from), chat, from.name)
+  const other = assembleKit({ active: 'mine', scenes: [mine] }, { ...mine, items: [character('c1', 100)] }, { ...base, palette: { ...base.palette, wall: '#123456' } }, pics, make)
+  assert.deepEqual(placed(other[5], [...scenes, ...other]), placed(other[0]), 'of its own set'); assert.deepEqual(placed(mine), placed(mine, [mine]), 'one of your own: as it is')
+})
+
 test('new scenes come after the words being typed are in, and may leave the stage where it is', async () => {
   const { store } = await import('../src/scene')
   store.replace({ ...scene, talk: store.get().talk })

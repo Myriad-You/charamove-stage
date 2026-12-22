@@ -6,7 +6,7 @@ import { Wand2 } from 'lucide-react'
 import { modelOf, providerOf, type BrainConfig } from './brain'
 import { pictureService } from './drawPicture'
 import { tr } from './i18n'
-import { addLost, cancelKit, dropHeld, extrasNamed, finishKit, isDrawn, lostToDraw, putKit, redrawKit, startKit, toDraw, turned, useKit } from './kitMake'
+import { addLost, cancelKit, dropHeld, extrasNamed, finishKit, isDrawn, lostToDraw, putKit, redrawKit, startKit, toDraw, turned, useKit, waiting } from './kitMake'
 import { ModelList, ModelName, useImageModel } from './PictureMaker'
 import { useScene } from './scene'
 
@@ -15,7 +15,7 @@ export function KitMaker({ brain, onSettings }: { brain: BrainConfig; onSettings
   const [words, setWords] = useState(''), [picked, setPicked] = useState(-1)
   useEffect(() => setPicked(-1), [kit.theme])
   if (!model || !service) return <p className="hint">{tr('用 OpenAI、OpenRouter、智谱或阿里云百炼的密钥做文字模型时，可以在这里画背景和贴图')} <button className="link" onClick={onSettings}>{tr('去设置')}</button></p>
-  const upright = scene.height > scene.width, fits = kit.upright === upright, waits = kit.held.at(-1), busy = !!kit.step, clear = service.clear(pick.id), key = tr(providerOf(model).label)
+  const upright = scene.height > scene.width, fits = kit.upright === upright, waits = waiting(kit), busy = !!kit.step, clear = service.clear(pick.id), key = tr(providerOf(model).label)
   const some = kit.sets.some(isDrawn), chosen = isDrawn(kit.sets[picked]), left = toDraw(kit.sets[picked], pick.id, clear), again = kit.lost ? lostToDraw(kit.lost, pick.id) : 0
   const status = kit.step === 'plan' ? tr('正在构思整套…') : kit.step === 'sets' ? tr('正在画定调画面：已画好 {0}/{1}。现在取消，服务商可能仍会收费', kit.drawn, kit.total)
     : kit.step === 'rest' && kit.total ? tr('正在画其余的画面：已画好 {0}/{1}。现在取消，服务商可能仍会收费', kit.drawn, kit.total) : busy ? tr('正在拼成镜头…') : ''
@@ -29,7 +29,7 @@ export function KitMaker({ brain, onSettings }: { brain: BrainConfig; onSettings
       : <button key={i} aria-label={s ? tr('重画定调画面 {0}', i + 1) : tr('定调画面 {0}', i + 1)} disabled={!s || busy} onClick={() => void redrawKit(brain, pick.id, i)}><span>{s ? <>×<br />{tr('重画')}</> : '…'}</span></button>)}</div>}
     {!busy && kit.sets.map((s, i) => s && 'error' in s && <p key={i} className="hint error">{tr('定调画面 {0} 没画出来：{1}。单独重画会再收一张的费用', i + 1, tr(s.error))}</p>)}
     {!busy && waits && <div className="row"><button className="primary wide" disabled={waits.upright !== upright} onClick={() => void putKit()}>{tr('放到这个项目')}</button><button onClick={dropHeld}>{tr('不要了')}</button></div>}
-    {!busy && kit.held.length > 1 && <p className="hint">{tr('还有 {0} 套画好没放，这两个按钮管最近的一套', kit.held.length)}</p>}
+    {!busy && kit.held.length > 1 && <p className="hint">{tr('还有 {0} 套画好没放，这两个按钮只管其中一套', kit.held.length)}</p>}
     {!busy && some && <button className={`${kit.held.length ? '' : 'primary '}wide`} disabled={!chosen || !fits} onClick={() => void finishKit(brain, pick.id, picked)}>{chosen ? tr('用这张做整套') : tr('先点一张定调画面')}</button>}
     <p className="hint" role="status">{status || <>{cost}{(!some || left > 0) && <><br />
       {service.sees ? tr('这句话会发给文字模型；选中的定调画面会一起发给图片服务，后面几张照着它画') : tr('这句话会发给文字模型，写好的画面描述会发给图片服务')}</>}</>}</p>

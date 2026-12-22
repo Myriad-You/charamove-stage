@@ -53,6 +53,9 @@ export function goTo(id: string): boolean {
   return true
 }
 
+/** the one waited for is let go: the picture went elsewhere meanwhile, and the curtain opens on the scene shown */
+export function stayHere() { next = null }
+
 /** all covered: the scene is changed, and it opens a moment later, once the output window has had time to draw it */
 function cover(id: string) {
   if (next?.play === id) { const { scene } = next; next = null; store.switchScene(scene) }

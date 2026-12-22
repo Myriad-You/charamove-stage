@@ -174,10 +174,12 @@ export const finishKit = (brain: BrainConfig, model: string, pick: number) => go
   if (wait.status === 'rejected') throw wait.reason
   await put({ theme, upright, file, rest, there, lost: whyNot(sheets) }, here, false)
 })
-/** the set that was kept last, put into the project that is open now */
-export const putKit = () => go('put', 0, async (_, here) => { const last = kit.held.at(-1); if (last) await put(last, here, true) })
+/** of the sets kept, the one to be put next: the last that stands as the stage does, or, with none, the last */
+export const waiting = ({ held }: Pick<Kit, 'held'>): Job | undefined => held.findLast((j) => j.upright === isUpright()) ?? held.at(-1)
+/** that one, put into the project that is open now */
+export const putKit = () => go('put', 0, async (_, here) => { const job = waiting(kit); if (job) await put(job, here, true) })
 /** the same one, let go */
-export function dropHeld() { if (!run) set({ held: kit.held.slice(0, -1), error: '' }) }
+export function dropHeld() { if (!run) { const job = waiting(kit); set({ held: kit.held.filter((j) => j !== job), error: '' }) } }
 
 async function put(job: Job, here: () => boolean, anywhere: boolean) {
   set({ step: 'put' })
@@ -202,18 +204,18 @@ async function put(job: Job, here: () => boolean, anywhere: boolean) {
     : stay ? tr('整套做好了：加了 6 个镜头，没有切过去；聊天用的叫「闲聊」，在「镜头」里') : tr('整套做好了：加了 6 个镜头，现在在「闲聊」'))
 }
 
-/** only what the set was put on the stage without, into its scenes (those still there), in one step: the stickers
- *  into its chat, its game and its cover and onto its curtain, the gifts' pictures into the gift alerts that have none */
+/** only what the set was put on the stage without, into its scenes, those still there, in one step: the
+ *  stickers into its chat, its game and its cover and onto its curtain, the gifts' pictures into the gift alerts that have none */
 export const addLost = (brain: BrainConfig, model: string) => go('rest', 0, async (signal, here) => {
   const lost = kit.lost, at = serviceOf(brain)
   if (!lost) return
   const bare = (i: Item) => i.kind === 'widget' && i.type === 'alert' && !i.art
   /** what can still be put in, looked at before it is paid for and again once it is drawn */
   const places = () => {
-    const there = (id: string) => store.project().scenes.find((s) => s.id === id), chat = there(lost.scene), game = there(lost.game)
-    const alerts = [chat, game].filter((s): s is Scene => !!s?.items.some(bare)), want: Extras = { stickers: lost.stickers && !!chat, gifts: lost.gifts && alerts.length > 0 }
-    if (want.stickers || want.gifts) return { chat, game, alerts, want }
-    set({ lost: null }); tell(lost.stickers ? tr('那个「闲聊」镜头不在了，{0}没处放', extrasNamed(lost)) : tr('那两个镜头里没有等着配图的礼物提醒了，礼物图没处放'))
+    const there = (id: string) => store.project().scenes.find((s) => s.id === id), chat = there(lost.scene), game = there(lost.game), any = lost.all.map(there).find(Boolean)
+    const alerts = [chat, game].filter((s): s is Scene => !!s?.items.some(bare)), want: Extras = { stickers: lost.stickers && !!any, gifts: lost.gifts && alerts.length > 0 }
+    if (any && (want.stickers || want.gifts)) return { any, chat, game, alerts, want }
+    set({ lost: null }); tell(!any ? tr('这一套的镜头都不在了，{0}没处放', extrasNamed(lost)) : tr('那两个镜头里没有等着配图的礼物提醒了，礼物图没处放'))
     return null
   }
   const before = places()
@@ -227,7 +229,7 @@ export const addLost = (brain: BrainConfig, model: string) => go('rest', 0, asyn
   if (!got.stickers && !got.gifts) throw new Error(why)
   const pics = await Promise.all((got.stickers ? rest.stickers! : []).map(kept)), art = giftArt(await Promise.all((got.gifts ? rest.gifts! : []).map(kept))), now = here() && places()
   if (!now) return
-  const { width: W, height: H } = now.chat ?? now.alerts[0], make = { names: names(), uid }, stickers = got.stickers && now.want.stickers, change = got.gifts ? (i: Item): Item => bare(i) ? { ...i, ...art } as Item : i : undefined
+  const { width: W, height: H } = now.any, make = { names: names(), uid }, stickers = got.stickers && now.want.stickers, change = got.gifts ? (i: Item): Item => bare(i) ? { ...i, ...art } as Item : i : undefined
   const faces = store.project().scenes.find((c) => c.id === lost.cover)?.items.filter((i) => i.kind === 'character' && !i.hidden).length ?? 0
   const items: Record<string, ImageItem[]> = stickers ? { [lost.scene]: stickerItems(pics, W, H, make), [lost.game]: sittingItems(pics, W, H, make), [lost.cover]: coverStickers(pics, W, H, faces, lost.theme, make) } : {}
   store.addImages(lost.all.map((scene) => ({ scene, items: items[scene] ?? [], ...(stickers ? { wipe: wipeStickers(pics) } : {}), ...(scene === lost.scene || scene === lost.game ? { change } : {}) })))
@@ -235,5 +237,6 @@ export const addLost = (brain: BrainConfig, model: string) => go('rest', 0, asyn
   const left: Extras = { stickers: want.stickers && !got.stickers, gifts: want.gifts && !got.gifts }
   set({ lost: left.stickers || left.gifts ? { ...lost, ...left } : null })
   if (why) { tell(tr('{0}没画出来：{1}', extrasNamed(left), why)); return }
-  ui.say(stickers ? tr('{0}放好了，在这一套的镜头里', extrasNamed(got)) : !now.chat ? tr('{0}放好了，在「游戏」镜头里', extrasNamed(got)) : now.game ? tr('{0}放好了，在「闲聊」和「游戏」镜头里', extrasNamed(got)) : tr('{0}放好了，在「闲聊」镜头里', extrasNamed(got)))
+  const put = extrasNamed({ stickers, gifts: got.gifts && now.want.gifts }), [first, second] = now.alerts
+  ui.say(stickers ? tr('{0}放好了，在这一套的镜头里', put) : second ? tr('{0}放好了，在「闲聊」和「游戏」镜头里', put) : first === now.chat ? tr('{0}放好了，在「闲聊」镜头里', put) : tr('{0}放好了，在「游戏」镜头里', put))
 })

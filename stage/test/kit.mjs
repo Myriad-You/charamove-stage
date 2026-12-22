@@ -88,6 +88,20 @@ try {
     return { edged: seen(t), plain: seen({ ...t, edge: undefined }), back: [back.text, back.font, back.edge] }
   })
   assert.ok(kept.edged.edge > 2000 && kept.edged.fill > 2000 && kept.plain.edge === 0, JSON.stringify(kept)); assert.deepEqual(kept.back, ['马上开播', 'round', '#8a5fab']); report.title = kept
+  // saved again by a version from before the gifts' pictures and the curtain: the pictures it knows get numbers of its own,
+  // the others' files are gone and their names stay. It opens, without those, never with some other picture for them
+  const again = await page.evaluate(async () => {
+    const { projectFile, openProject } = await import('/src/project.ts'), { packFiles, unpackFiles } = await import('/src/archive.ts'), { store } = window.__stage
+    const files = await unpackFiles(new File([await projectFile(store.project())], 'x.livstage')), manifest = JSON.parse(await files.get('project.json').text())
+    const pictures = [], renamed = new Map(), known = (id) => { if (!renamed.has(id)) { const p = manifest.pictures.find((x) => x.id === id), n = 'p' + pictures.length; pictures.push({ ...p, id: n, entry: 'pictures/' + n }); renamed.set(id, n); files.set('new/' + n, files.get(p.entry)) } return renamed.get(id) }
+    for (const s of manifest.scenes) { if (s.backgroundAsset) { s.backgroundAsset = known(s.backgroundAsset); s.background = s.background.replace(/picture:[^"')]+/, 'picture:' + s.backgroundAsset) } for (const i of s.items) if (i.kind === 'image') { i.asset = known(i.asset); i.url = 'picture:' + i.asset } }
+    for (const p of manifest.pictures) files.delete(p.entry)
+    for (const p of pictures) { files.set(p.entry, files.get('new/' + p.id)); files.delete('new/' + p.id) }
+    const had = manifest.pictures.length; manifest.pictures = pictures; files.set('project.json', new Blob([JSON.stringify(manifest)]))
+    const back = (await openProject(new File([await packFiles(files)], 'x.livstage'))).project.scenes.slice(-6)
+    return { left: had - pictures.length, art: back.flatMap((s) => s.items.filter((i) => i.type === 'alert').map((i) => i.art ?? null)), stickers: back.map((s) => s.wipe.stickers.length), backgrounds: back.filter((s) => s.background.includes('blob:')).length }
+  })
+  assert.ok(again.left > 0, JSON.stringify(again)); assert.deepEqual(again.art, [null, null]); assert.ok(again.stickers.every((n) => n === 0), JSON.stringify(again)); assert.ok(again.backgrounds >= 5)
   // its outline taken off in the panel on the right, its words typed anew; both undone
   const title = () => page.evaluate(() => { const t = window.__stage.store.get().items.find((i) => i.kind === 'text'); return [t.text, t.edge ?? null, t.font] })
   await page.evaluate(() => { const { store } = window.__stage; store.select(store.get().items.find((i) => i.kind === 'text').id) })

@@ -68,7 +68,9 @@ export async function projectFile(project: Project, signal?: AbortSignal, progre
       }
     }
     if (blob.size > 64 * 2 ** 20) throw bad()
-    id = 'p' + pictures.length
+    // never one another file has: saved again by a version that doesn't know what names it (a gift's picture, a curtain's
+    // sticker), it is then missing, not some other picture
+    id = 'p' + uid()
     const entry = 'pictures/' + id
     pictures.push({ id, name, type: blob.type || 'application/octet-stream', entry })
     pictureKeys.set(source, id); add(entry, blob); return id
@@ -105,10 +107,11 @@ export async function projectFile(project: Project, signal?: AbortSignal, progre
         const id = await picture(item.asset, item.url, item.name)
         item.asset = id; item.url = 'picture:' + id
       } else if (item.kind === 'widget' && item.type === 'alert') {
-        // new ones, not changed where they are: a copied alert has the same pictures as the one it came from
+        // new ones, not changed where they are: a copied alert has the same pictures as the one it came from. One that
+        // isn't kept here any more is left out, as a curtain's sticker is
         const art: typeof item.art = []
-        for (const pic of item.art ?? []) { const id = pic && await picture(pic.asset, pic.url, tr('礼物图')); art.push(id ? { asset: id, url: 'picture:' + id } : null) }
-        if (item.art) item.art = art
+        for (const pic of item.art ?? []) { const id = pic && await getAsset(pic.asset) && await picture(pic.asset, pic.url, tr('礼物图')); art.push(id ? { asset: id, url: 'picture:' + id } : null) }
+        if (item.art) item.art = art.some(Boolean) ? art : undefined
       }
     }
     // a curtain's sticker that isn't kept here any more is left out: it goes without, and the project is saved
@@ -247,14 +250,11 @@ export async function openProject(file: File, signal?: AbortSignal): Promise<{ p
         if (!key) throw bad()
         item.asset = key; item.url = 'picture:' + key
       } else if (item.kind === 'widget' && item.type === 'alert') {
-        for (const pic of item.art ?? []) if (pic) {
-          const key = pictureKeys.get(pic.asset)
-          if (!key) throw bad()
-          pic.asset = key
-        }
+        const art = item.art?.map((pic) => { const key = pic && pictureKeys.get(pic.asset); return key ? { asset: key, url: 'picture:' + key } : null })
+        item.art = art?.some(Boolean) ? art : undefined
       }
     }
-    // one saved again by a version that doesn't know of it may name a picture that isn't in the file: left out
+    // one saved again by a version that doesn't know of it names pictures that aren't in the file: left out, as above
     if (scene.wipe) scene.wipe = { ...scene.wipe, stickers: scene.wipe.stickers.flatMap((s) => { const key = pictureKeys.get(s.key); return key ? [{ key, url: 'picture:' + key }] : [] }) }
   }
   for (const asset of assets) { signal?.throwIfAborted(); await inspectPicture(asset.blob) }

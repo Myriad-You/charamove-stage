@@ -28,11 +28,15 @@ export const giftArt = (pics: readonly Pic[]): { art?: GiftPic[] } => pics.lengt
 
 const fitIn = (p: Pic, w: number, h: number) => { const k = Math.min(w / p.w, h / p.h); return { w: Math.round(p.w * k), h: Math.round(p.h * k) } }
 
-/** the scene the cast is taken from: the one being edited, or, with nobody showing in it, the nearest one with somebody */
+const setOf = ({ off: _off, ...wipe }: Wipe) => JSON.stringify(wipe)
+/** the scene the cast is taken from: the one being edited, or, with nobody showing in it, the nearest one with somebody.
+ *  Of a set's scenes (one curtain for all of them) its first, the chat: in its game and on its cover they are placed for
+ *  that picture alone */
 function castScene(project: Project, from: Scene): Scene {
   const at = project.scenes.findIndex((s) => s.id === from.id), far = (s: Scene) => Math.abs(project.scenes.indexOf(s) - at)
   const seen = (s: Scene) => s.items.some((i) => i.kind === 'character' && !i.hidden)
-  return seen(from) ? from : project.scenes.filter(seen).sort((a, b) => far(a) - far(b))[0] ?? from
+  const found = seen(from) ? from : project.scenes.filter(seen).sort((a, b) => far(a) - far(b))[0] ?? from, set = found.wipe && setOf(found.wipe)
+  return set ? project.scenes.find((s) => s.wipe && setOf(s.wipe) === set && seen(s)) ?? found : found
 }
 
 const image = (id: string, p: Pic, name: string, x: number, y: number, w: number, h: number, hidden = false): ImageItem =>

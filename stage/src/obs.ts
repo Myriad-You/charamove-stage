@@ -2,6 +2,7 @@
 // OBS's scenes goes with which of Stage's 镜头. Where a pair is set, switching either one switches the other.
 import { useSyncExternalStore } from 'react'
 import type { ObsState } from '../../protocol/src/obs'
+import { stayHere } from './cut'
 import { store } from './scene'
 
 /** the app's side; undefined in a browser, and in a desktop build from before it */
@@ -41,14 +42,19 @@ export function watchObs() {
   const app = bridge()
   if (!app) return () => {}
   try { state = { ...state, pairs: readPairs(localStorage.getItem(PAIRS)) } } catch { /* none kept */ }
-  let shown = store.get().id, told = false
+  // asked: the scene OBS was told to go to and hasn't said it is on yet: that one is no choice made in OBS
+  let shown = store.get().id, told = false, asked = ''
   const offState = app.onState((obs) => {
     told = true
     const before = state.obs
     set({ obs })
     // a switch made in OBS, already on air: here it is a plain cut, never behind a curtain; as it connects, each stays
     // where it is
+    if (obs.status !== 'on') asked = ''
     if (before?.status !== 'on' || obs.status !== 'on' || obs.scene === before.scene) return
+    if (obs.scene === asked) { asked = ''; return }
+    // the last word, whether it has a scene here or not: one still behind a curtain is not gone to any more
+    stayHere()
     const id = stageFor(state.pairs, obs.scene, store.get().id, store.project().scenes.map((s) => s.id))
     if (id) store.switchScene(id)
   })
@@ -57,7 +63,7 @@ export function watchObs() {
     if (id === shown) return
     shown = id
     const name = state.obs && obsFor(state.pairs, id, state.obs)
-    if (name) void app.scene(name).catch(() => {})
+    if (name) { asked = name; void app.scene(name).catch(() => { if (asked === name) asked = '' }) }
   })
   app.get().then((obs) => { if (!told) set({ obs }) }, () => {})
   return () => { offState(); offScene() }
