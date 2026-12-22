@@ -252,7 +252,12 @@ test('from a scene of a set, the cast stands as in its chat: not as on its cover
   const placed = (from: Scene, all = scenes) => { const c = assembleKit({ active: from.id, scenes: all }, from, base, pics, make)[0].items[0] as CharacterItem; return [c.x, c.y, c.w, c.h] }, chat = placed(set[0])
   for (const from of set.slice(1)) assert.deepEqual(placed(from), chat, from.name)
   const other = assembleKit({ active: 'mine', scenes: [mine] }, { ...mine, items: [character('c1', 100)] }, { ...base, palette: { ...base.palette, wall: '#123456' } }, pics, make)
-  assert.deepEqual(placed(other[5], [...scenes, ...other]), placed(other[0]), 'of its own set'); assert.deepEqual(placed(mine), placed(mine, [mine]), 'one of your own: as it is')
+  assert.deepEqual(placed(other[5], [...scenes, ...other]), placed(other[0]), 'of its own set')
+  // one of the set you changed yourself is as you left it: a copy of the chat, somebody let into the break
+  const moved = (s: Scene): Scene => ({ ...s, id: s.id + '-mine', items: s.items.map((i) => i.kind === 'character' ? { ...i, hidden: false, x: 1200 } : i) })
+  for (const s of [set[0], set[3]]) assert.equal(placed(moved(s), [...scenes, moved(s)])[0], 1200, s.name)
+  assert.deepEqual(placed(set[5], [mine, ...set.slice(1)]).slice(2), [set[5].items[0]].map((c) => [(c as CharacterItem).w, (c as CharacterItem).h])[0], 'its chat gone: as it is')
+  assert.deepEqual(placed(mine), placed(mine, [mine]), 'one of your own: as it is')
 })
 
 test('new scenes come after the words being typed are in, and may leave the stage where it is', async () => {

@@ -52,9 +52,8 @@ export function watchObs() {
     // where it is
     if (obs.status !== 'on') asked = ''
     if (before?.status !== 'on' || obs.status !== 'on' || obs.scene === before.scene) return
-    if (obs.scene === asked) { asked = ''; return }
     // the last word, whether it has a scene here or not: one still behind a curtain is not gone to any more
-    stayHere()
+    if (obs.scene === asked) asked = ''; else stayHere()
     const id = stageFor(state.pairs, obs.scene, store.get().id, store.project().scenes.map((s) => s.id))
     if (id) store.switchScene(id)
   })
@@ -63,7 +62,8 @@ export function watchObs() {
     if (id === shown) return
     shown = id
     const name = state.obs && obsFor(state.pairs, id, state.obs)
-    if (name) { asked = name; void app.scene(name).catch(() => { if (asked === name) asked = '' }) }
+    // turned down, it answers false
+    if (name) { asked = name; void app.scene(name).catch(() => false).then((done) => { if (!done && asked === name) asked = '' }) }
   })
   app.get().then((obs) => { if (!told) set({ obs }) }, () => {})
   return () => { offState(); offScene() }
