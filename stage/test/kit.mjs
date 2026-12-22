@@ -95,6 +95,7 @@ try {
     await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx / 2, y + dy / 2, { steps: 4 }); await page.mouse.move(x + dx, y + dy, { steps: 4 }); await page.mouse.up()
   }
   const where = (name) => page.evaluate((name) => { const i = window.__stage.store.get().items.find((i) => i.name === name); return [i.x, i.y] }, name)
+  await panel.getByRole('button', { name: '关闭', exact: true }).click()  // it lies over the left of the stage
   const from = await where('游戏框'); await page.evaluate(() => window.__stage.store.select(null)); await drag('游戏框', 100, 0, true); assert.deepEqual(await where('游戏框'), from, 'a press on the game only selects the frame'); await drag('游戏框', 100, 0, true); const inside = await where('游戏框'); assert.ok(inside[0] > from[0] + 60, 'selected, it is taken anywhere'); await page.evaluate(() => { const { store } = window.__stage; store.undo(); store.select(null) }); assert.deepEqual(await where('游戏框'), from); await drag('游戏框', 100, 0); const to = await where('游戏框'); assert.ok(to[0] > from[0] + 60, JSON.stringify([from, to]))
   await output.waitForTimeout(600); assert.deepEqual(await green(), [[false, false], [true, true]], 'the hole went with it'); await output.screenshot({ path: join(artifacts, '7-frame-moved.png') })
   await page.evaluate(() => window.__stage.store.undo()); assert.deepEqual(await where('游戏框'), from)
