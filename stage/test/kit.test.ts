@@ -10,9 +10,9 @@ import type { CharacterItem, SubtitleItem, Project, Scene } from '../src/scene'
 const kept = new Map<string, string>()
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => kept.set(key, value) } })
 Object.assign(globalThis, { location: { search: '', pathname: '/', hostname: 'localhost', origin: 'http://localhost' }, BroadcastChannel: undefined, window: globalThis, addEventListener: () => {}, document: { activeElement: null, documentElement: {} }, HTMLElement: class {} })
-const { areStickers, deskBox, gameBar, gameBox, GAME_DESK, pieces } = await import('../src/kitPictures'), { assembleKit } = await import('../src/kitAssemble')
+const { areStickers, deskBox, gameBar, gameBox, GAME_DESK, pieces } = await import('../src/kitPictures'), { assembleKit } = await import('../src/kitAssemble'), { titleLines } = await import('../src/kitCover')
 
-const WORDS = { start: '马上开播', startSub: '先去倒杯水吧', break: '休息一下', breakSub: '马上回来', end: '今天就到这里', endSub: '下次见', thanks: '谢谢 {name}！', done: '开始啦！', game: '今天边玩边聊' }
+const WORDS = { start: '马上开播', startSub: '先去倒杯水吧', break: '休息一下', breakSub: '马上回来', end: '今天就到这里', endSub: '下次见', thanks: '谢谢 {name}！', done: '开始啦！', game: '今天边玩边聊', cover: '一起来玩' }
 const base = pastelTheme(WORDS)
 
 test('a plan is read from the answer; what is missing or off is the pastel set\'s, and its words are readable', () => {
@@ -32,12 +32,14 @@ test('a plan is read from the answer; what is missing or off is the pastel set\'
   assert.equal(readTheme('{"words":{"game":"今天打到第三关就睡觉"}}', base)!.words.game, '今天打到第三关就睡觉')
   assert.equal([...readTheme('{"words":{"game":"' + '玩'.repeat(50) + '"}}', base)!.words.game].length, 32, 'as long as the other lines')
   assert.equal(readTheme('{"words":{"game":7}}', base)!.words.game, WORDS.game)
+  // the cover's title, none in an answer from before there was one
+  assert.deepEqual([t.words.cover, readTheme('{"words":{"cover":"今晚打游戏"}}', base)!.words.cover], [WORDS.cover, '今晚打游戏'])
 })
 
 test('the plan is asked for as data, its words short in the streamer\'s language', () => {
   const p = themePrompt('Simplified Chinese')
   assert.match(p, /words, in Simplified Chinese/); assert.match(p, /Titles at most 8 characters in Chinese or Japanese/); assert.match(p, /containing \{name\}/); assert.match(p, /no people, characters/)
-  assert.match(p, /"game":""/); assert.match(p, /game is the line on the bar under the game/)
+  assert.match(p, /"game":"","cover":""/); assert.match(p, /game is the line on the bar under the game/)
 })
 
 test('the pastel look is the 粉彩 look, and a set\'s look is scalloped and readable', () => {
@@ -94,16 +96,17 @@ test('what is no sheet of stickers: nothing on it, nothing see-through, or one t
 const character = (id: string, x: number): CharacterItem => ({ id, kind: 'character', name: id, x, y: 240, w: 560, h: 840, lines: 'ai', tuning: { view: { x: 0, y: 0, zoom: 1 } } } as CharacterItem)
 const scene: Scene = { id: 's1', name: 'Mine', width: 1920, height: 1080, background: '#fff', items: [character('c1', 680), { id: 'b1', kind: 'subtitle', of: 'c1', style: 'bubble', size: 34, showName: false, typewriter: true, linger: 2.5, x: 600, y: 100, w: 600, h: 160 }, { id: 't1', kind: 'text', text: 'old', size: 20, color: '#000', bg: 'transparent', x: 0, y: 0, w: 10, h: 10 }], topic: 'x', talk: {} as Scene['talk'], guides: false, mask: false, crop: false }
 const pic = (key: string, w = 300, h = 200) => ({ key, url: `blob:${key}`, w, h })
-const pics = { set: pic('set', 1536, 864), wait: pic('wait', 1536, 864), desk: pic('desk', 800, 151), stickers: [pic('a'), pic('b'), pic('c'), pic('d')], game: pic('game', 1920, 1080), gameDesk: pic('gameDesk', 435, 81) }
+const pics = { set: pic('set', 1536, 864), wait: pic('wait', 1536, 864), desk: pic('desk', 800, 151), stickers: [pic('a'), pic('b'), pic('c'), pic('d')], game: pic('game', 1920, 1080), gameDesk: pic('gameDesk', 435, 81), strip: pic('strip', 756, 135) }
 let n = 0
-const make = { names: { chat: '闲聊', game: '游戏', frame: '游戏框', start: '马上开播', break: '休息', end: '下播', desk: '桌子', sticker: (i: number) => `贴纸 ${i}` }, background: (url: string) => `url("${url}")`, game: 'transparent', uid: () => `n${++n}` }
+const make = { names: { chat: '闲聊', game: '游戏', frame: '游戏框', start: '马上开播', break: '休息', end: '下播', cover: '封面', strip: '花边条', desk: '桌子', sticker: (i: number) => `贴纸 ${i}` }, background: (url: string) => `url("${url}")`, game: 'transparent', uid: () => `n${++n}` }
 
-test('the set put together: five scenes, the ones there untouched', () => {
+test('the set put together: six scenes, the ones there untouched', () => {
   const project: Project = { active: 's1', scenes: [scene, { ...scene, id: 's0', items: [] }] }, before = JSON.stringify(project)
   const next = assembleKit(project, scene, base, pics, make)
-  assert.equal(JSON.stringify(project), before); assert.equal(next.length, 5)
+  assert.equal(JSON.stringify(project), before); assert.equal(next.length, 6)
   const [chat, , start, rest, end] = next
-  assert.deepEqual(next.map((s) => [s.name, s.backgroundAsset]), [['闲聊', 'set'], ['游戏', undefined], ['马上开播', 'wait'], ['休息', 'wait'], ['下播', 'wait']])
+  assert.deepEqual(next.map((s) => [s.name, s.backgroundAsset]), [['闲聊', 'set'], ['游戏', undefined], ['马上开播', 'wait'], ['休息', 'wait'], ['下播', 'wait'], ['封面', 'set']])
+  const { wall, paper, line, fill1, fill2 } = PASTEL; for (const s of next) assert.deepEqual(s.wipe, { wall, paper, line, fill1, fill2, stickers: ['a', 'b', 'c'].map((key) => ({ key, url: `blob:${key}` })) }, 'each behind the same curtain')
   // the chat: the cast a little lower, the desk in front of it, the overlays, two stickers out and two hidden, the subtitle new
   assert.deepEqual(chat.items.map((i) => i.kind === 'widget' ? i.type : i.kind), ['character', 'image', 'image', 'image', 'image', 'image', 'chat', 'alert', 'subtitle'])
   assert.deepEqual(chat.items[0], { ...scene.items[0], y: 305 }, 'it stood on the bottom edge: lower, its sleeves behind the desk')
@@ -183,12 +186,35 @@ test('a text keeps its round letters and its edge; one from before has neither, 
   assert.deepEqual(read({ align: 'left' }), { ...plain, align: 'left' }); assert.deepEqual(read({ align: 'justify' }), plain)
 })
 
-test('put on the stage in one step: one undo takes all five back', async () => {
+test('the cover: big words clear of every face, all of it in the picture, however the stage and however many', () => {
+  const words = { ...WORDS, cover: '今晚打游戏', game: '今天打到第三关就睡觉' }, theme = { ...base, words }
+  type Box = { x: number; y: number; w: number; h: number }
+  const inside = (b: Box, W: number, H: number) => b.x >= 0 && b.y >= 0 && b.x + b.w <= W && b.y + b.h <= H, apart = (a: Box, b: Box) => a.x + a.w <= b.x + 1 || b.x + b.w <= a.x + 1 || a.y + a.h <= b.y + 1 || b.y + b.h <= a.y + 1
+  for (const [W, H] of [[1920, 1080], [1080, 1920], [1080, 1080], [1440, 1080]]) for (const n of [0, 1, 2, 3]) {
+    const cast = Array.from({ length: n }, (_, i) => character(`c${i}`, i * 100)), from = { ...scene, width: W, height: H, items: [...cast, { ...character('off', 0), hidden: true }, scene.items[1]] }
+    const head = { x: .45, y: .22, w: .34 }, s = assembleKit({ active: 's1', scenes: [from] }, from, theme, pics, { ...make, head: () => head }).at(-1)!, at = `${W}×${H}, ${n}`
+    const [title, line] = s.items.filter((i) => i.kind === 'text'), pictures = s.items.filter((i) => i.kind === 'image'), shown = s.items.filter((i) => i.kind === 'character' && !i.hidden)
+    assert.ok(title.kind === 'text' && title.text.replace('\n', '') === '今晚打游戏' && title.font === 'round' && title.color === PASTEL.paper && title.edge === PASTEL.line && title.bg === 'transparent', at)
+    const rows = title.text.split('\n'); assert.ok(rows.length <= 2 && Math.max(...rows.map((r) => r.length)) * title.size <= title.w && rows.length * title.size * 1.2 <= title.h + 1, `${at}: it fits`)
+    assert.ok(title.size >= Math.min(W, H) * .13, `${at}: big, ${title.size}`)
+    assert.ok(line.kind === 'text' && line.text === words.game && line.size * line.text.length <= line.w * .86)
+    for (const i of [title, line, ...pictures]) assert.ok(inside(i, W, H), `${at}: ${i.kind} in the picture`)
+    const faces = shown.map((c) => { const w = head.w * c.w; return { x: c.x + head.x * c.w - w / 2, y: c.y + head.y * c.h - w * .6, w, h: w * 1.3 } })
+    assert.equal(faces.length, n); for (const [i, f] of faces.entries()) { assert.ok(inside(f, W, H), `${at}: a face in the picture`); for (const o of [title, line, ...pictures, ...faces.slice(i + 1)]) assert.ok(apart(f, o), `${at}: a face clear`) }
+    for (const c of shown) assert.ok(c.y + c.h >= H, 'no end of its picture shows')
+    assert.deepEqual([s.items.some((i) => i.kind === 'subtitle' || i.kind === 'widget'), s.items.some((i) => i.id === 'off' && i.hidden), pictures.map((i) => i.kind === 'image' && i.asset)], [false, true, ['strip', 'c', 'd']])
+  }
+  // two lines between words, not in the middle of one; a sign never first; a short one in one line where that is as big
+  assert.equal(titleLines('今晚打游戏', 900, 540).text, '今晚\n打游戏'); assert.equal(titleLines('Game night', 900, 540).text, 'Game\nnight'); assert.ok(!/\n[^\p{L}\p{N}]/u.test(titleLines('来玩吧！！', 500, 540).text)); assert.equal(titleLines('歌', 900, 540).text, '歌')
+  assert.deepEqual(assembleKit({ active: 's1', scenes: [scene] }, scene, theme, { ...pics, stickers: [] }, make).at(-1)!.items.filter((i) => i.kind === 'image').length, 1, 'without stickers all the same')
+})
+
+test('put on the stage in one step: one undo takes all six back', async () => {
   const { store } = await import('../src/scene')
   store.replace({ ...scene, talk: store.get().talk })
   const before = store.project()
   store.addScenes((now, from) => assembleKit(now, from, base, pics, make), true)
-  assert.equal(store.project().scenes.length, 6); assert.equal(store.get().name, '闲聊')
+  assert.equal(store.project().scenes.length, 7); assert.equal(store.get().name, '闲聊')
   store.undo()
   assert.deepEqual(store.project().scenes.map((s) => s.id), before.scenes.map((s) => s.id)); assert.equal(store.get().id, 's1')
 })
@@ -197,13 +223,13 @@ test('nobody in the scene being edited: the cast of the nearest one that has som
   const hat = (id: string, of: string) => ({ id, kind: 'image' as const, url: 'blob:hat', name: 'hat', x: 0, y: -200, w: 90, h: 60, attachment: { of, part: 'head' as const, width: 560, mirror: false, anchor: { x: .5, y: .2, rotation: 0, scale: 1 } } })
   const off: Scene = { ...scene, id: 'off', items: [{ ...character('c1', 0), hidden: true }] }, far: Scene = { ...scene, id: 'far', items: [character('c1', 40)] }
   const near: Scene = { ...scene, id: 'near', items: [character('c1', 900), hat('h1', 'c1'), { ...hat('h2', 'c1'), attachment: undefined }, { ...hat('h3', 'c1'), hidden: true }] }
-  const [chat, game, ...quiet] = assembleKit({ active: 'off', scenes: [far, scene, near, off] }, off, base, pics, make)
+  const [chat, game, ...rest] = assembleKit({ active: 'off', scenes: [far, scene, near, off] }, off, base, pics, make), quiet = rest.slice(0, 3), cover = rest[3]
   assert.equal(chat.items[0].x, 900); assert.equal(assembleKit({ active: 'off', scenes: [off] }, off, base, pics, make)[0].items[0].hidden, true, 'nobody anywhere: nobody')
   const worn = (s: Scene) => s.items.flatMap((i) => i.kind === 'image' && i.attachment ? [i] : [])
   assert.deepEqual(worn(chat).map((i) => [i.attachment!.of, i.x, i.y, !!i.hidden]), [['c1', 0, -200, false], ['c1', 0, -200, true]], 'the hats, not a picture that is just there; one off stays off')
   for (const s of quiet) assert.deepEqual(worn(s).map((i) => i.hidden), [true, true])
-  assert.deepEqual(worn(game).map((i) => [i.attachment!.of, i.x, i.y, !!i.hidden]), [['c1', 0, -200, false], ['c1', 0, -200, true]], 'placed by the character, so they follow it as it is made small')
-  const ids = [chat, game, ...quiet].flatMap(worn).map((i) => i.id); assert.equal(new Set([...ids, 'h1', 'h3']).size, 12, 'copies of their own')
+  for (const s of [game, cover]) assert.deepEqual(worn(s).map((i) => [i.attachment!.of, i.x, i.y, !!i.hidden]), [['c1', 0, -200, false], ['c1', 0, -200, true]], 'placed by the character, so they follow it as it is made small, or big')
+  const ids = [chat, game, ...rest].flatMap(worn).map((i) => i.id); assert.equal(new Set([...ids, 'h1', 'h3']).size, 14, 'copies of their own')
 })
 
 test('new scenes come after the words being typed are in, and may leave the stage where it is', async () => {
@@ -214,7 +240,7 @@ test('new scenes come after the words being typed are in, and may leave the stag
   Object.assign(document, { activeElement: typing })
   let seen = ''
   const more = store.addScenes((now, from) => { seen = from.items.flatMap((i) => i.kind === 'text' ? [i.text] : []).join(); return assembleKit(now, from, base, pics, make) }, false)
-  assert.equal(seen, 'typed'); assert.equal(store.get().id, 's1'); assert.equal(store.project().scenes.length, 6); assert.equal(more.length, 5)
+  assert.equal(seen, 'typed'); assert.equal(store.get().id, 's1'); assert.equal(store.project().scenes.length, 7); assert.equal(more.length, 6)
   const text = () => store.project().scenes[0].items.flatMap((i) => i.kind === 'text' ? [i.text] : [])
   assert.deepEqual(text(), ['typed']); store.undo(); assert.equal(store.project().scenes.length, 1); assert.deepEqual(text(), ['typed'], 'one step, the words kept')
   // several pictures into a scene that isn't shown: one step too

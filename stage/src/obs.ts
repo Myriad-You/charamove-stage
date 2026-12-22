@@ -46,7 +46,8 @@ export function watchObs() {
     told = true
     const before = state.obs
     set({ obs })
-    // a switch made in OBS; as it connects, each stays where it is
+    // a switch made in OBS, already on air: here it is a plain cut, never behind a curtain; as it connects, each stays
+    // where it is
     if (before?.status !== 'on' || obs.status !== 'on' || obs.scene === before.scene) return
     const id = stageFor(state.pairs, obs.scene, store.get().id, store.project().scenes.map((s) => s.id))
     if (id) store.switchScene(id)

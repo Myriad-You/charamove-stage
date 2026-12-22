@@ -22,6 +22,7 @@ import { CONTROLS, controlOf, controlSettings, type Control } from './workflow'
 import { aiLabel, aiLabelBox, markBox, showsAI, TEXT_EDGE, textFont } from './paint'
 import { ThrowLayer } from './ThrowLayer'
 import { WidgetView } from './WidgetView'
+import { WipeLayer } from './WipeLayer'
 import { WIDGET_LABEL } from './widgets'
 
 export type Insets = { top: number; right: number; bottom: number; left: number }
@@ -70,6 +71,7 @@ export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false }: {
       <div className="stage" style={{ width: scene.width, height: scene.height, transform: `scale(${s})`, left, top, ...bg }} onPointerDown={deselect}>
         {scene.items.map((it) => (it.kind === 'character' || !it.hidden) && <Placed key={it.id} item={it} edit={edit} scale={s} drag={drag} onMenu={onMenu} onHover={setHover} />)}
         <ThrowLayer w={scene.width} h={scene.height} scale={s} />
+        <WipeLayer scene={scene} scale={s} />
         {showsAI(scene) && <AiLabel w={scene.width} h={scene.height} />}
         {mark && <Mark w={scene.width} h={scene.height} />}
       </div>

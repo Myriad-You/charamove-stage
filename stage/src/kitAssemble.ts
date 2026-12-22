@@ -1,20 +1,24 @@
-// 一句话生成整套, put together: five new scenes to go after the ones there are — the chat, with the cast as it stands in
+// 一句话生成整套, put together: six new scenes to go after the ones there are — the chat, with the cast as it stands in
 // the scene being edited; the game, the cast small beside a frame the game shows through; and the three quiet screens
-// (starting soon, a break, the end) with the cast stepped off. The scenes already there are left as they are;
+// (starting soon, a break, the end) with the cast stepped off; and the room's cover (kitCover.ts). Each is come to behind
+// a curtain in the set's colours (wipe.ts). The scenes already there are left as they are;
 // store.addScenes puts the new ones in place, so one undo takes them all.
 import type { CharacterItem, ImageItem, Item, Project, Scene, SubtitleItem, TextItem } from './scene'
 import { deskBox, gameBar, gameBox, GAME_DESK, kitSize } from './kitPictures'
 import { frameScale, scallopInner } from './widgetPaint'
+import { coverScene, type Head } from './kitCover'
 import { kitLook, type Theme } from './kitTheme'
+import { WIPE_STICKERS, type Wipe } from './wipe'
 import { readWidget, type WidgetItem, type WidgetSettings } from './widgets'
 
 export type Pic = { key: string; url: string; w: number; h: number }
 /** the pictures, kept as assets: the backdrop picked, the quiet picture, the desk, the stickers cut from their sheet,
- *  the game scene's frame and its small desk */
-export type KitPictures = { set: Pic; wait: Pic; desk: Pic; stickers: Pic[]; game: Pic; gameDesk: Pic }
-export type KitNames = { chat: string; game: string; frame: string; start: string; break: string; end: string; desk: string; sticker: (n: number) => string }
-/** game: the game scene's background, what OBS sees through: transparent in the desktop app, green on a web page */
-type Make = { names: KitNames; background: (url: string) => string; game: string; uid: () => string }
+ *  the game scene's frame and its small desk, the strip on the cover */
+export type KitPictures = { set: Pic; wait: Pic; desk: Pic; stickers: Pic[]; game: Pic; gameDesk: Pic; strip: Pic }
+export type KitNames = { chat: string; game: string; frame: string; start: string; break: string; end: string; cover: string; strip: string; desk: string; sticker: (n: number) => string }
+/** game: the game scene's background, what OBS sees through: transparent in the desktop app, green on a web page. head: where a
+ *  character's face is in its picture, when that is known */
+type Make = { names: KitNames; background: (url: string) => string; game: string; uid: () => string; head?: (id: string) => Head | null }
 
 const fitIn = (p: Pic, w: number, h: number) => { const k = Math.min(w / p.w, h / p.h); return { w: Math.round(p.w * k), h: Math.round(p.h * k) } }
 
@@ -74,7 +78,10 @@ function inColumn(items: Item[], subtitles: SubtitleItem[], W: number, H: number
   return { cast, said }
 }
 
-/** the five scenes, the chat first, the game after it */
+/** the stickers on the curtain of a set */
+export const wipeStickers = (pics: readonly Pic[]): Wipe['stickers'] => pics.slice(0, WIPE_STICKERS).map(({ key, url }) => ({ key, url }))
+
+/** the six scenes, the chat first, the game after it, the cover last */
 export function assembleKit(project: Project, now: Scene, theme: Theme, pics: KitPictures, make: Make): Scene[] {
   const from = castScene(project, now), { names, background, uid } = make
   const W = from.width, H = from.height, look = kitLook(theme.palette), size = kitSize(W, H), { ink, paper, line } = theme.palette
@@ -127,5 +134,6 @@ export function assembleKit(project: Project, now: Scene, theme: Theme, pics: Ki
     // no title of its own: the one above it says it
     ...(countdown ? [widget({ type: 'countdown', title: '', done: w.done, secs: 300 }, W * .415, H * .475, W * .17, H * .115)] : []),
     text(sub, H * (countdown ? .615 : .535), H * .066, H * .036, { color: ink, bg: paper })])
-  return [chat, game, quiet(names.start, w.start, w.startSub, true), quiet(names.break, w.break, w.breakSub, false), quiet(names.end, w.end, w.endSub, false)]
+  const { wall, fill1, fill2 } = theme.palette, wipe: Wipe = { wall, paper, line, fill1, fill2, stickers: wipeStickers(pics.stickers) }
+  return [chat, game, quiet(names.start, w.start, w.startSub, true), quiet(names.break, w.break, w.breakSub, false), quiet(names.end, w.end, w.endSub, false), coverScene(from, dressed(), theme, pics, make)].map((s) => ({ ...s, wipe }))
 }

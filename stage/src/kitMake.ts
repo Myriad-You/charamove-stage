@@ -11,9 +11,11 @@ import { features } from './core/platform'
 import { outputOn } from './conversation'
 import { drawPicture, pictureService } from './drawPicture'
 import { getLocale, tr } from './i18n'
-import { assembleKit, sittingItems, stickerItems, type KitNames, type Pic } from './kitAssemble'
+import { actors } from './actors'
+import { assembleKit, sittingItems, stickerItems, wipeStickers, type KitNames, type Pic } from './kitAssemble'
 import { setPrompt, stickerPrompt, waitPrompt } from './kitPrompt'
-import { cutSheet, deskFile, gameFrameFile, GAME_DESK } from './kitPictures'
+import { coverStickers, type Head } from './kitCover'
+import { coverStripFile, cutSheet, deskFile, gameFrameFile, GAME_DESK } from './kitPictures'
 import { pastelTheme, readTheme, themePrompt, type Theme } from './kitTheme'
 import { store, uid } from './scene'
 import { ui } from './shell/ui'
@@ -31,8 +33,9 @@ export type Kit = {
   /** all drawn, and not put on the stage (another project was open, or the stage upright): kept, whatever is drawn
    *  after, until put in or let go */
   held: Job[]
-  /** put on the stage without its stickers: they can still go into these scenes, the set's chat and its game */
-  lost: { scene: string; game: string; theme: Theme; file: File } | null
+  /** put on the stage without its stickers: they can still go into these scenes, the set's chat, its game and its cover,
+   *  and onto the curtain of all of them */
+  lost: { scene: string; game: string; cover: string; all: string[]; theme: Theme; file: File } | null
 }
 const SETS = 3
 let kit: Kit = { step: '', theme: null, sets: [], drawn: 0, total: 0, error: '', held: [], lost: null }, run: AbortController | null = null
@@ -53,11 +56,13 @@ export function toDraw(shot: Shot | undefined, model: string, stickers: boolean)
 }
 
 /** the words the set starts with where the model gives none, in the streamer's language */
-const defaults = () => pastelTheme({ start: tr('马上开播'), startSub: tr('先去倒杯水吧'), break: tr('休息一下'), breakSub: tr('马上回来'), end: tr('今天就到这里'), endSub: tr('下次见'), thanks: tr('谢谢 {name}！'), done: tr('开始啦！'), game: tr('今天边玩边聊') })
-const names = (): KitNames => ({ chat: tr('闲聊'), game: tr('游戏'), frame: tr('游戏框'), start: tr('马上开播'), break: tr('休息'), end: tr('下播'), desk: tr('桌子'), sticker: (n) => tr('贴纸 {0}', n) })
+const defaults = () => pastelTheme({ start: tr('马上开播'), startSub: tr('先去倒杯水吧'), break: tr('休息一下'), breakSub: tr('马上回来'), end: tr('今天就到这里'), endSub: tr('下次见'), thanks: tr('谢谢 {name}！'), done: tr('开始啦！'), game: tr('今天边玩边聊'), cover: tr('一起来玩') })
+const names = (): KitNames => ({ chat: tr('闲聊'), game: tr('游戏'), frame: tr('游戏框'), start: tr('马上开播'), break: tr('休息'), end: tr('下播'), cover: tr('封面'), strip: tr('花边条'), desk: tr('桌子'), sticker: (n) => tr('贴纸 {0}', n) })
 /** what OBS sees the game through in the game scene: the desktop app's output window is see-through there; a web page's
  *  can't be, so it is green for a chroma key */
 const gameGround = () => features.shell ? 'transparent' : '#00b140'
+/** where a character's face is in its picture, as last drawn */
+const headOf = (id: string): Head | null => { const h = actors.get(id)?.player.getAnchor('head'); return h && h.scale > .02 ? { x: h.x, y: h.y, w: h.scale } : null }
 const net = { send: aiFetch, failed }
 const message = (e: unknown) => e instanceof Error ? e.message : String(e)
 const closed = () => ui.get().pop !== 'widgets'
@@ -135,7 +140,7 @@ async function drawer({ c, service }: ReturnType<typeof serviceOf>, theme: Theme
   }
 }
 
-/** the rest of the set after the backdrop picked, put on the stage as five new scenes in one step */
+/** the rest of the set after the backdrop picked, put on the stage as six new scenes in one step */
 export const finishKit = (brain: BrainConfig, model: string, pick: number) => go('rest', 0, async (signal, here) => {
   const at = serviceOf(brain), theme = kit.theme, chosen = kit.sets[pick], stickers = at.service.clear(model)
   if (!theme || !isDrawn(chosen)) return
@@ -157,7 +162,7 @@ async function put(job: Job, here: () => boolean, anywhere: boolean) {
   set({ step: 'put' })
   const { theme, file, rest } = job, { width, height } = store.get()
   const pics = { set: await kept(file), wait: await kept(rest.wait!), desk: await kept(await deskFile(theme.palette, width, height)), stickers: await Promise.all((rest.stickers ?? []).map(kept)),
-    game: await kept(await gameFrameFile(theme.palette, width, height)), gameDesk: await kept(await deskFile(theme.palette, width, height, GAME_DESK)) }
+    game: await kept(await gameFrameFile(theme.palette, width, height)), gameDesk: await kept(await deskFile(theme.palette, width, height, GAME_DESK)), strip: await kept(await coverStripFile(theme.palette, width, height)) }
   if (!here()) return
   const other = !anywhere && !store.project().scenes.some((s) => job.there.includes(s.id))
   if (other || store.get().height > store.get().width) {
@@ -166,16 +171,16 @@ async function put(job: Job, here: () => boolean, anywhere: boolean) {
     return
   }
   // while someone may be watching, the stage stays on the scene it is on
-  const stay = outputOn(), [chat, game] = store.addScenes((now, from) => assembleKit(now, from, theme, pics, { names: names(), background: imageBackground, game: gameGround(), uid }), !stay)
+  const stay = outputOn(), made = store.addScenes((now, from) => assembleKit(now, from, theme, pics, { names: names(), background: imageBackground, game: gameGround(), uid, head: headOf }), !stay), [chat, game] = made
   // the pictures are shared by every try at this set: stickers drawn since are there, and a copy that waited is done with
   const lost = !rest.stickers && job.lost && tr('贴纸没画出来，其余的都放好了：{0}', job.lost)
-  set({ held: kit.held.filter((j) => j.rest !== rest), lost: lost ? { scene: chat.id, game: game.id, theme, file } : null, error: lost || '' })
-  ui.say(lost ? (stay ? tr('贴纸没画出来，其余的放好了：加了 5 个镜头，没有切过去，「闲聊」在「镜头」里；可以在「直播素材」里只补贴纸') : tr('贴纸没画出来，其余的放好了：加了 5 个镜头，现在在「闲聊」；可以在「直播素材」里只补贴纸'))
-    : stay ? tr('整套做好了：加了 5 个镜头，没有切过去；聊天用的叫「闲聊」，在「镜头」里') : tr('整套做好了：加了 5 个镜头，现在在「闲聊」'))
+  set({ held: kit.held.filter((j) => j.rest !== rest), lost: lost ? { scene: chat.id, game: game.id, cover: made.at(-1)!.id, all: made.map((s) => s.id), theme, file } : null, error: lost || '' })
+  ui.say(lost ? (stay ? tr('贴纸没画出来，其余的放好了：加了 6 个镜头，没有切过去，「闲聊」在「镜头」里；可以在「直播素材」里只补贴纸') : tr('贴纸没画出来，其余的放好了：加了 6 个镜头，现在在「闲聊」；可以在「直播素材」里只补贴纸'))
+    : stay ? tr('整套做好了：加了 6 个镜头，没有切过去；聊天用的叫「闲聊」，在「镜头」里') : tr('整套做好了：加了 6 个镜头，现在在「闲聊」'))
 }
 
-/** only the stickers, into the chat and the game of the set put on the stage without them (the game's, if it is still
- *  there), in one step */
+/** only the stickers, into the chat, the game and the cover of the set put on the stage without them (those still there),
+ *  and onto its curtain, in one step */
 export const addStickers = (brain: BrainConfig, model: string) => go('rest', 1, async (signal, here) => {
   const lost = kit.lost, at = serviceOf(brain)
   if (!lost) return
@@ -191,7 +196,8 @@ export const addStickers = (brain: BrainConfig, model: string) => go('rest', 1, 
   const pics = await Promise.all(rest.stickers!.map(kept)), s = here() && scene()
   if (!s) return
   const make = { names: names(), uid }
-  const game = store.project().scenes.some((g) => g.id === lost.game)
-  store.addImages([{ scene: s.id, items: stickerItems(pics, s.width, s.height, make) }, { scene: lost.game, items: sittingItems(pics, s.width, s.height, make) }])
-  set({ lost: null }); ui.say(game ? tr('贴纸放好了，在「闲聊」和「游戏」镜头里') : tr('贴纸放好了，在「闲聊」镜头里'))
+  const cover = store.project().scenes.find((c) => c.id === lost.cover), faces = cover?.items.filter((i) => i.kind === 'character' && !i.hidden).length ?? 0
+  const items: Record<string, ReturnType<typeof stickerItems>> = { [s.id]: stickerItems(pics, s.width, s.height, make), [lost.game]: sittingItems(pics, s.width, s.height, make), [lost.cover]: coverStickers(pics, s.width, s.height, faces, lost.theme, make) }
+  store.addImages(lost.all.map((scene) => ({ scene, items: items[scene] ?? [], wipe: wipeStickers(pics) })))
+  set({ lost: null }); ui.say(tr('贴纸放好了，在这一套的镜头里'))
 })

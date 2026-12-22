@@ -80,8 +80,9 @@ Not sure yet? **Watch a demo first**: free, with nothing to set up.
   scenes), face tracking with your camera, a gamepad, games and the Neuro SDK, and a friend on stage with you. **AI goes live** rides out network blips and busy services.
 - **On-stream overlays.** Chat, gift alerts, a goal bar and a countdown, drawn on the stage, so OBS and your recordings
   show them too. Seven looks, or describe one and your own model makes it; it can draw a background or a sticker as well.
-  Or say in one line what your stream is, and get a whole set: pick one of three backdrops, and five scenes are made
-  to match — chat, a game, starting soon, a break and the end. In the desktop app the game scene is see-through where
+  Or say in one line what your stream is, and get a whole set: pick one of three backdrops, and six scenes are made
+  to match — chat, a game, starting soon, a break, the end and a cover. While you are on air a scalloped curtain in the
+  set's colours goes by between them, and any scene can be saved as a picture. In the desktop app the game scene is see-through where
   the game goes: put the game's capture under Stage's in OBS and size it to the frame; on the web it is a green screen. Pictures need an OpenAI,
   OpenRouter, Zhipu or Alibaba Cloud Bailian key as your text model; a whole set can't be made for an upright stage yet,
   and with Zhipu it has no stickers and isn't drawn after the backdrop you pick.

@@ -5,7 +5,7 @@ import { getLocale, tr } from './i18n'
 // what moves it, how it moves and looks; a subtitle's speaker and style; a text's words. With nothing selected, the
 // stage's: shape, background, and the talk rules (order, cutting in, language, length).
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Captions, Copy, Crosshair, Eye, EyeOff, Image as ImageIcon, ImagePlus, LayoutGrid, Lock, LockOpen, Radio, Trash, Type, UserRound, Volume2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Captions, Copy, Crosshair, Eye, EyeOff, Image as ImageIcon, ImageDown, ImagePlus, LayoutGrid, Lock, LockOpen, Radio, Trash, Type, UserRound, Volume2 } from 'lucide-react'
 import { actors, onActors } from './actors'
 import { talk, useConversation } from './conversation'
 import {
@@ -35,6 +35,8 @@ import { keysOf, MOVE_KEYS } from './characterKeys'
 import { modeOf } from './control'
 import { readReactionSettings, type ReactionFeeling } from './reactions'
 import { showCardPage, useCardPage } from './shell/cardPage'
+import { ui } from './shell/ui'
+import { savePicture } from './scenePicture'
 import { CardImport } from './CardImport'
 import { CARD_LIMITS } from './characterCard'
 import { SITE } from './host'
@@ -415,6 +417,7 @@ function SceneSettings() {
       </div>
       {(pictureError || background.error) && <p className="error" role="alert">{pictureError || background.error}</p>}
       <button className="wide" disabled={!characters(scene).length} onClick={() => store.set({ items: arrange(scene) }, 'arrange')}><LayoutGrid size={14} />{tr("自动排好角色")}</button>
+      <button className="wide" onClick={() => void savePicture().catch((e: Error) => ui.say(e.message))}><ImageDown size={14} />{tr("存成图片")}</button>
       <Switch label={tr("安全区参考线")} on={scene.guides} set={(guides) => store.set({ guides })} hint={tr("标题安全区（90%）和动作安全区（93%）")} />
       {scene.height > scene.width
         ? <Switch label={tr("抖音 / TikTok 界面遮罩")} on={scene.mask} set={(mask) => store.set({ mask })} hint={tr("顶栏、评论区和右侧按钮会盖住的地方")} />

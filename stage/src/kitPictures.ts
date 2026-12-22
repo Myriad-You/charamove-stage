@@ -156,3 +156,13 @@ export async function gameFrameFile(p: Palette, W: number, H: number): Promise<F
   scallop(g, look, bar.x, bar.y, bar.w, bar.h, frameScale(size, bar.w, bar.h), p.paper)
   return png(c, 'game-frame.png')
 }
+
+/** the size of the strip under a cover's title (kitCover.ts) */
+export const coverStrip = (W: number, H: number) => { const h = Math.round(Math.min(W, H) * .125); return { w: Math.round(Math.min(W * .74, h * 5.6)), h } }
+/** the strip as a picture its size: the game scene's bar, by itself */
+export async function coverStripFile(p: Palette, W: number, H: number): Promise<File> {
+  const { w, h } = coverStrip(W, H), c = document.createElement('canvas')
+  c.width = w; c.height = h
+  scallop(c.getContext('2d')!, kitLook(p), 0, 0, w, h, frameScale(kitSize(W, H) * 1.3, w, h), p.paper)
+  return png(c, 'cover-strip.png')
+}

@@ -14,6 +14,7 @@ import { isOutput, onMsg, outputOpen, post } from './link'
 import { placeOf, readWidget, type Look, type WidgetItem, type WidgetSettings, type WidgetType, type WidgetWords } from './widgets'
 import { cardOf, local, sampleAt, type Card } from './samples'
 import type { Format } from './bodies/formats'
+import { readWipe, type Wipe } from './wipe'
 
 /** what moves a character. auto: by itself (breathes, blinks, looks around, looks at whoever speaks); face: a webcam
  *  (replay: the built-in face replay, for trying without one); mic: the microphone moves the mouth; pointer: it
@@ -193,6 +194,8 @@ export type Scene = {
   /** a CSS background: a colour, a gradient, an image, or 'transparent' (a checkerboard here) */
   background: string
   backgroundAsset?: string
+  /** the curtain it is come to behind (cut.ts); none: a plain cut */
+  wipe?: Wipe
   /** items in drawing order: the last is in front */
   items: Item[]
   topic: string
@@ -268,6 +271,7 @@ export function loadable(s: Partial<Scene> | null, keepRemote = true): Scene | n
     goal: GOAL_IDS.includes(s.talk?.goal as Goal) ? s.talk!.goal : undefined, audience: AUDIENCE_IDS.includes(s.talk?.audience as Audience) ? s.talk!.audience : undefined, you: YOU_IDS.includes(s.talk?.you as You) ? s.talk!.you : undefined }, items: s.items.filter((i) => i.kind !== 'widget' || readWidget(i, widgetWords(), i.id)).map(normalize) }
   if (value.talk.start !== undefined && !START_KINDS.includes(value.talk.start)) delete value.talk.start
   if (value.talk.throws !== undefined) value.talk.throws = readThrows(value.talk.throws)
+  if (value.wipe !== undefined) { const wipe = readWipe(value.wipe); if (wipe) value.wipe = wipe; else delete value.wipe }
   return keepRemote ? value : persistentScene(value)
 }
 
@@ -403,6 +407,13 @@ export const store = {
     scenes = project().scenes.map((s) => s.id === id ? { ...s, background, backgroundAsset } : s)
     scene = scenes.find((s) => s.id === scene.id)!; emit()
   },
+  /** whether a scene that has a curtain is come to behind it */
+  setWipe(id: string, on: boolean) {
+    if (!scenes.some((s) => s.id === id && s.wipe && !s.wipe.off !== on)) return
+    remember('wipe:' + id)
+    const change = (s: Scene): Scene => { if (s.id !== id || !s.wipe) return s; const { off: _, ...wipe } = s.wipe; return { ...s, wipe: on ? wipe : { ...wipe, off: true } } }
+    scenes = project().scenes.map(change); scene = scenes.find((s) => s.id === scene.id)!; emit()
+  },
   setTalk(p: Partial<Talk>) { remember(`talk:${Object.keys(p).join()}`); scene = { ...scene, talk: { ...scene.talk, ...p } }; emit() },
   /** a new character (and its bubble) where there is room; with none left on the stage, everyone is spread out again
    *  with it (arrange), in the same undo step */
@@ -422,13 +433,13 @@ export const store = {
     scenes = project().scenes.map((s) => s.id === sceneId ? { ...s, items: [...s.items, ...items] } : s)
     emit(); return true
   },
-  /** pictures into several scenes in one step (one undo takes them all); a scene no longer there is left out. Whether
-   *  any went in */
-  addImages(to: readonly { scene: string; items: ImageItem[] }[]) {
-    const there = to.filter((t) => t.items.length && scenes.some((s) => s.id === t.scene))
+  /** pictures into several scenes in one step (one undo takes them all); a scene no longer there is left out. wipe:
+   *  the stickers its curtain gets. Whether any went in */
+  addImages(to: readonly { scene: string; items: ImageItem[]; wipe?: Wipe['stickers'] }[]) {
+    const there = to.filter((t) => (t.items.length || t.wipe) && scenes.some((s) => s.id === t.scene))
     if (!there.length) return false
     remember('add-images:' + there.map((t) => t.scene).join())
-    const more = (s: Scene) => { const t = there.find((t) => t.scene === s.id); return t ? { ...s, items: [...s.items, ...t.items] } : s }
+    const more = (s: Scene) => { const t = there.find((t) => t.scene === s.id); return t ? { ...s, items: [...s.items, ...t.items], ...(t.wipe && s.wipe ? { wipe: { ...s.wipe, stickers: t.wipe } } : {}) } : s }
     scene = more(scene); scenes = scenes.map((s) => s.id === scene.id ? scene : more(s))
     emit(); return true
   },

@@ -1,4 +1,5 @@
 import { Check, Copy, Plus, Sparkles, Trash } from 'lucide-react'
+import { goTo } from './cut'
 import { store, useScene } from './scene'
 import { tr } from './i18n'
 
@@ -9,9 +10,10 @@ export function ScenesMenu({ close, onStartPage }: { close: () => void; onStartP
     <header><b>{tr('镜头')}</b><span className="num">{scenes.length}</span><small className="shot-saved">{tr('已自动保存')}</small></header>
     <div className="shots-list">
       {scenes.map((shot, index) => <div className={`shot-row${shot.id === scene.id ? ' active' : ''}`} key={shot.id}>
-        <button className="shot-choice" aria-current={shot.id === scene.id ? 'true' : undefined} onClick={() => { store.switchScene(shot.id); close() }}>
+        <button className="shot-choice" aria-current={shot.id === scene.id ? 'true' : undefined} onClick={() => { goTo(shot.id); close() }}>
           <span className="shot-number num">{index + 1}</span><span>{shot.name || tr('未命名舞台')}</span>{shot.id === scene.id && <Check size={15} />}
         </button>
+        {shot.wipe && <label className="shot-wipe" title={tr('切到这个镜头时，用花边幕布过渡')}><input type="checkbox" checked={!shot.wipe.off} onChange={(e) => store.setWipe(shot.id, e.target.checked)} />{tr('转场')}</label>}
         <button className="icon danger" disabled={scenes.length === 1} title={tr('删除镜头')} onClick={() => store.removeScene(shot.id)}><Trash size={14} /></button>
       </div>)}
     </div>

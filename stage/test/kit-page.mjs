@@ -10,7 +10,7 @@ const samples = process.env.STAGE_KIT_SAMPLES
 const PLAN = { place: 'a small bedroom in soft pastel colours: a window with tied curtains, the end of a bed with a plush sheep', waitView: 'the window seen close, curtains tied at the sides, a plain evening sky',
   palette: { wall: '#f3eefa', paper: '#fcfafe', line: '#8a5fab', fill1: '#fcdbef', fill2: '#d1bce9', ink: '#4a3a66', accent: '#b03c78' },
   stickers: ['a stack of books with a mug', 'two tulips with a ribbon', 'a ribbon bow', 'a star on a cord', 'a sleeping plush sheep', 'an envelope with a heart'],
-  words: { start: '马上开播', startSub: '今晚唱歌，先去倒杯水吧', break: '休息一下', breakSub: '马上回来', end: '今天就到这里', endSub: '下次见', thanks: '谢谢 {name}', done: '开始啦！', game: '今天打到第三关就睡觉' } }
+  words: { start: '马上开播', startSub: '今晚唱歌，先去倒杯水吧', break: '休息一下', breakSub: '马上回来', end: '今天就到这里', endSub: '下次见', thanks: '谢谢 {name}', done: '开始啦！', game: '今天打到第三关就睡觉', cover: '今晚打游戏' } }
 const file = async (name) => (await readFile(join(samples, name))).toString('base64')
 /** `open` is called with the page's things as soon as they are there, so the caller can close them whatever happens */
 export async function openKit(open) {
