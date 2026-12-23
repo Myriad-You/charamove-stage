@@ -1,6 +1,6 @@
 // The one start button, named by the goal, and beside it the three rows that set the start: 谁上场 (who takes part, and
-// how: you, AI, shown only), 谁在看 (only you, or a 直播间 with Twitch or without chat), 你参与吗. Limits and Twitch
-// live here and nowhere else; the rest of the talk rules (language, depth, order, interrupting, pace, what a 直播间
+// how: you, AI, shown only), 谁在看 (only you, or a 直播间 with Twitch or without chat), 你参与吗. Limits live
+// here and nowhere else (who watches and the chat are on the 直播间 card too); the rest of the talk rules (language, depth, order, interrupting, pace, what a 直播间
 // does without chat) are folded under the rows.
 import { useRef } from 'react'
 import { ChevronDown, Play, X } from 'lucide-react'

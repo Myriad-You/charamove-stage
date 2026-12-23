@@ -200,6 +200,9 @@ try {
   // what the video will be is words, not something to press; a voice that is not recorded says why, in the card
   assert.match(await recordCard.locator('.record-spec').innerText(), /^\d+ × \d+ · 30 fps · MP4/); assert.equal(await recordCard.locator('.chip').count(), 0)
   assert.match(await recordCard.locator('.record-voices .off').first().innerText(), /没有声音|系统朗读录不进视频/)
+  // muted is a reason of its own, and no voice to set up for it
+  const mute = (muted) => page.evaluate((muted) => { const { store } = window.__stage; for (const c of store.get().items) if (c.kind === 'character') store.patch(c.id, { muted }) }, muted)
+  await mute(true); await recordCard.locator('.record-voices .off', { hasText: '已静音' }).first().waitFor(); assert.equal(await recordCard.locator('.record-voices button').count(), 0); await mute(false)
   await recordCard.locator('.record-voices .off button').first().click()
   await settings.waitFor(); await recordCard.waitFor({ state: 'hidden' })
   await settings.locator('button[data-close]').click()

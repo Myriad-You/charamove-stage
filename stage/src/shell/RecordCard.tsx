@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { CircleAlert, ExternalLink, Volume2, VolumeX, X } from 'lucide-react'
 import { useBrainConfig } from '../brain'
 import { useConversation } from '../conversation'
+import { busGain, useMixer } from '../mixer'
 import { participants, useScene } from '../scene'
 import { useAccount } from '../livliv'
 import { rec, recording, takeLimit, useRecording } from '../recording'
@@ -48,13 +49,15 @@ function Preview({ file }: { file: File }) {
 /** what to record, then the video being made, then saving it */
 export function RecordCard({ onClose, onVoices, onModel }: { onClose: () => void; onVoices: () => void; onModel: () => void }) {
   const r = useRecording(), { scene } = useScene(), conv = useConversation(), speech = useActiveSpeech(), brain = useBrainConfig()
-  useAccount()  // what can be heard changes with the account (and, on livliv.ai, how long a take may run)
+  useMixer(); useAccount()  // what can be heard changes with the account (and, on livliv.ai, how long a take may run)
   const most = takeLimit()
   const [mic, setMic] = useState(false), [withTalk, setWithTalk] = useState(true)
   const voiced = participants(scene).filter((c) => c.lines === 'ai' || (c.lines === 'me' && c.readAloud))
   // the demo's lines are recordings, whatever the voice settings say
   const demo = brain.kind === 'demo' && !!demoFor(participants(scene))
-  const heard = (c: (typeof voiced)[number]) => { const v = voiceRoute(c, speech); return !!actors.get(c.id)?.liveAudio || demo || v === 'api' || v === 'livliv' }
+  // (muted, on its own or in the mixer, says nothing at all)
+  const quiet = (c: (typeof voiced)[number]) => c.muted ? tr("已静音") : busGain('characters') === 0 ? tr("调音台里静音了") : ''
+  const heard = (c: (typeof voiced)[number]) => { if (quiet(c)) return false; const v = voiceRoute(c, speech); return !!actors.get(c.id)?.liveAudio || demo || v === 'api' || v === 'livliv' }
   // no character's voice can be recorded (system speech can't): the button says so, their rows lead to the voices
   const silent = voiced.length > 0 && !voiced.some(heard)
   const talks = withTalk && !conv.running && voiced.some((c) => c.lines === 'ai')
@@ -73,7 +76,7 @@ export function RecordCard({ onClose, onVoices, onModel }: { onClose: () => void
         {voiced.length > 0 && <ul className="record-voices" aria-label={tr("谁的声音录得进去")}>
           {voiced.map((c) => heard(c)
             ? <li key={c.id}><Volume2 size={14} /><div><b>{c.name}</b><span>{tr("声音会录进视频")}</span></div></li>
-            : <li key={c.id} className="off"><VolumeX size={14} /><div><b>{c.name}</b><span>{voiceRoute(c, speech) === 'none' ? tr("没有声音") : tr("系统朗读录不进视频")}</span></div><button className="link" aria-label={tr("设置 {0} 的声音", c.name)} onClick={onVoices}>{tr("设置声音")}</button></li>)}
+            : <li key={c.id} className="off"><VolumeX size={14} /><div><b>{c.name}</b><span>{quiet(c) || (voiceRoute(c, speech) === 'none' ? tr("没有声音") : tr("系统朗读录不进视频"))}</span></div>{!quiet(c) && <button className="link" aria-label={tr("设置 {0} 的声音", c.name)} onClick={onVoices}>{tr("设置声音")}</button>}</li>)}
         </ul>}
         {voiced.some((c) => c.lines === 'ai') && <label className="switch"><span>{tr("同时开始对话")}</span><input type="checkbox" checked={withTalk && !conv.running} disabled={conv.running} onChange={(e) => setWithTalk(e.target.checked)} /><i /></label>}
         <label className="switch" title={tr("建议戴耳机")}><span>{tr("录进麦克风")}</span><input type="checkbox" checked={mic} onChange={(e) => setMic(e.target.checked)} /><i /></label>

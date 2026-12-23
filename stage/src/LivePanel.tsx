@@ -30,7 +30,7 @@ export function LivePanel({ goal, partner, onClose }: { goal: Goal; partner: boo
   const seen = useRef(model)
   useEffect(() => { if (seen.current === model) return; seen.current = model; setWindows(null); liveSetup.set({ windowId: '' }); setVisionError('') }, [model])
   const cast = participants(scene).filter((c) => c.lines === 'ai')
-  const active = state.running && state.mode === 'live'
+  const active = state.running && state.mode === 'live', options = optionsOf(scene.talk, goal, partner)
   const { needsAiri } = liveGame(setup), game = setup.game
   const textOnly = cast.some((c) => !c.muted && voiceRoute(c, speech) === 'none')
   // AIRI or not: the one rule (brains/select.ts); a game or a window asks for it whatever the switch says
@@ -116,7 +116,8 @@ export function LivePanel({ goal, partner, onClose }: { goal: Goal; partner: boo
     {!state.running && cast.length > 0 && <section className="section">
       <h3>{tr('谁在看')}</h3>
       <AudienceChoice goal={goal} partner={partner} />
-      {optionsOf(scene.talk, goal, partner).audience === 'me' && <p className="hint">{tr('现在只有你在看。选「直播间」再开始，角色会回应观众的弹幕')}</p>}
+      {/* the characters among themselves (你参与吗: 不参与) answer a connected chat now and then even so */}
+      {options.audience === 'me' && options.you !== 'none' && <p className="hint">{tr('现在只有你在看。选「直播间」再开始，角色会回应观众的弹幕')}</p>}
     </section>}
     {/* the viewers' messages: while live, before a start, and for a stage you perform alone (no start options there) */}
     {(active || !state.running || !cast.length) && <AudiencePanel />}

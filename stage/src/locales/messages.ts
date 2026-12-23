@@ -5262,4 +5262,6 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "声音会录进视频": {"zh-Hans": "声音会录进视频", "zh-Hant": "聲音會錄進影片", "en": "The voice goes into the video", "ja": "声は動画に入ります"},
   "设置声音": {"zh-Hans": "设置声音", "zh-Hant": "設定聲音", "en": "Set up a voice", "ja": "声を設定"},
   "设置 {0} 的声音": {"zh-Hans": "设置 {0} 的声音", "zh-Hant": "設定 {0} 的聲音", "en": "Set up a voice for {0}", "ja": "{0}の声を設定"},
+  "已静音": {"zh-Hans": "已静音", "zh-Hant": "已靜音", "en": "Muted", "ja": "ミュート中"},
+  "调音台里静音了": {"zh-Hans": "调音台里静音了", "zh-Hant": "調音台裡靜音了", "en": "Muted in the mixer", "ja": "ミキサーでミュート中"},
 }
