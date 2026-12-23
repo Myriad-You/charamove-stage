@@ -55,11 +55,11 @@ export function RecordCard({ onClose, onVoices, onModel }: { onClose: () => void
   const voiced = participants(scene).filter((c) => c.lines === 'ai' || (c.lines === 'me' && c.readAloud))
   // the demo's lines are recordings, whatever the voice settings say
   const demo = brain.kind === 'demo' && !!demoFor(participants(scene))
-  // (muted, on its own or in the mixer, says nothing at all)
-  const quiet = (c: (typeof voiced)[number]) => c.muted ? tr("已静音") : busGain('characters') === 0 ? tr("调音台里静音了") : ''
+  // (muted or turned down to nothing, on its own or in the mixer, says nothing at all)
+  const quiet = (c: (typeof voiced)[number]) => c.muted ? tr("已静音") : busGain('characters') === 0 ? tr("调音台里静音了") : c.tuning.volume === 0 ? tr("音量是 0") : ''
   const heard = (c: (typeof voiced)[number]) => { if (quiet(c)) return false; const v = voiceRoute(c, speech); return !!actors.get(c.id)?.liveAudio || demo || v === 'api' || v === 'livliv' }
   // no character's voice can be recorded (system speech can't): the button says so, their rows lead to the voices
-  const silent = voiced.length > 0 && !voiced.some(heard)
+  const silent = voiced.length > 0 && !voiced.some(heard) && !mic
   const talks = withTalk && !conv.running && voiced.some((c) => c.lines === 'ai')
   // the characters would start talking with no model to think with: the model first, then the recording (a card
   // never opens over a recording that is going on)
