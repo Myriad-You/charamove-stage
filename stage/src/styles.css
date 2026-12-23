@@ -84,6 +84,9 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent-soft); outli
 .row.two .field { flex: 1; }
 .row input:not([type]) { flex: 1; width: auto; }
 .swatch { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line-2); }
+/* six in a row, so that ten, eleven or twelve of them make two rows */
+.swatches { display: grid; grid-template-columns: repeat(6, 26px); justify-content: space-between; gap: 8px 0; }
+.swatches .swatch { width: 26px; height: 26px; }
 .swatch.on { box-shadow: 0 0 0 2px var(--accent); background-clip: padding-box; }
 .swatch.clear { background: conic-gradient(#ddd 25%, #fff 0 50%, #ddd 0 75%, #fff 0) 0 0 / 10px 10px; }
 .swatch.add { display: inline-grid; place-items: center; background: #fff; color: var(--fg-2); }
@@ -372,6 +375,15 @@ a.get:hover { text-decoration: underline; text-underline-offset: 3px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: 12px; line-height: 20px;
   background: var(--hover); color: var(--fg-2); }
 .chip.off { color: var(--fg-3); text-decoration: line-through; text-decoration-color: rgb(0 0 0 / .25); }
+.popover.record .record-spec { margin: 0 0 8px; }
+.record-voices { display: grid; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+.record-voices li { display: flex; align-items: center; gap: 8px; font-size: 13px; line-height: 18px; }
+.record-voices svg { flex: none; color: var(--fg-3); }
+.record-voices li > div { flex: 1; min-width: 0; display: grid; }
+.record-voices b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.record-voices span { font-size: 12px; color: var(--fg-3); overflow-wrap: anywhere; }
+.record-voices .off span { color: #8f5b0a; }
+.record-voices .link { flex: none; font-size: 12px; }
 .chip.warn { background: color-mix(in srgb, var(--wait) 22%, #fff); color: #8f5b0a; }
 .popover.record .recording { margin-top: 10px; }
 .big-clock { display: inline-flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }

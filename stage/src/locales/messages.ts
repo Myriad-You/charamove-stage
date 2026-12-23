@@ -5256,5 +5256,10 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "藏起来了，点「图层」里的眼睛就回来": {"zh-Hans": "藏起来了，点「图层」里的眼睛就回来", "zh-Hant": "藏起來了，點「圖層」裡的眼睛就回來", "en": "Hidden. The eye under “Layers” brings it back", "ja": "隠しました。「レイヤー」の目のアイコンで戻せます"},
   "勾上「转场」，切到那个镜头时先拉一下幕布": {"zh-Hans": "勾上「转场」，切到那个镜头时先拉一下幕布", "zh-Hant": "勾上「轉場」，切到那個鏡頭時先拉一下布幕", "en": "With “Transition” ticked, a curtain is drawn on the way into that scene", "ja": "「切り替え演出」にチェックを入れると、そのシーンに切り替えるとき幕が引かれます"},
   "整套做好了：加了 6 个镜头，现在在「闲聊」；原来的画面还在，点左上角镜头名字旁的箭头切回去": {"zh-Hans": "整套做好了：加了 6 个镜头，现在在「闲聊」；原来的画面还在，点左上角镜头名字旁的箭头切回去", "zh-Hant": "整套做好了：加了 6 個鏡頭，現在在「閒聊」；原來的畫面還在，點左上角鏡頭名字旁的箭頭切回去", "en": "The set is ready: 6 scenes added, now on “Just chatting”. What you had is still there: the arrow by the scene name, top left, takes you back", "ja": "セットができました：6シーンを追加し、いまは「雑談」です。元の画面も残っています。左上のシーン名の横の矢印から戻れます"},
-  "样图画好了，到「直播素材」的「生成整套画面」里挑一张": {"zh-Hans": "样图画好了，到「直播素材」的「生成整套画面」里挑一张", "zh-Hant": "樣圖畫好了，到「直播素材」的「生成整套畫面」裡挑一張", "en": "The samples are ready: pick one in “Stream overlays”, under “Make a whole set”", "ja": "見本ができました。「配信パーツ」の「セットを作る」で1枚選んでください"}
+  "样图画好了，到「直播素材」的「生成整套画面」里挑一张": {"zh-Hans": "样图画好了，到「直播素材」的「生成整套画面」里挑一张", "zh-Hant": "樣圖畫好了，到「直播素材」的「生成整套畫面」裡挑一張", "en": "The samples are ready: pick one in “Stream overlays”, under “Make a whole set”", "ja": "見本ができました。「配信パーツ」の「セットを作る」で1枚選んでください"},
+  "现在只有你在看。选「直播间」再开始，角色会回应观众的弹幕": {"zh-Hans": "现在只有你在看。选「直播间」再开始，角色会回应观众的弹幕", "zh-Hant": "現在只有你在看。選「直播間」再開始，角色會回應觀眾的彈幕", "en": "Only you are watching now. Choose “Live audience”, then start, and the characters answer the viewers’ messages", "ja": "今はあなただけが見ています。「配信の視聴者」を選んで始めると、キャラクターが視聴者のコメントに答えます"},
+  "谁的声音录得进去": {"zh-Hans": "谁的声音录得进去", "zh-Hant": "誰的聲音錄得進去", "en": "Whose voice is recorded", "ja": "録音される声"},
+  "声音会录进视频": {"zh-Hans": "声音会录进视频", "zh-Hant": "聲音會錄進影片", "en": "The voice goes into the video", "ja": "声は動画に入ります"},
+  "设置声音": {"zh-Hans": "设置声音", "zh-Hant": "設定聲音", "en": "Set up a voice", "ja": "声を設定"},
+  "设置 {0} 的声音": {"zh-Hans": "设置 {0} 的声音", "zh-Hant": "設定 {0} 的聲音", "en": "Set up a voice for {0}", "ja": "{0}の声を設定"},
 }

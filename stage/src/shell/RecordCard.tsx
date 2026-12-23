@@ -55,7 +55,7 @@ export function RecordCard({ onClose, onVoices, onModel }: { onClose: () => void
   // the demo's lines are recordings, whatever the voice settings say
   const demo = brain.kind === 'demo' && !!demoFor(participants(scene))
   const heard = (c: (typeof voiced)[number]) => { const v = voiceRoute(c, speech); return !!actors.get(c.id)?.liveAudio || demo || v === 'api' || v === 'livliv' }
-  // no character's voice can be recorded (system speech can't): the button says so, the chips lead to the voices
+  // no character's voice can be recorded (system speech can't): the button says so, their rows lead to the voices
   const silent = voiced.length > 0 && !voiced.some(heard)
   const talks = withTalk && !conv.running && voiced.some((c) => c.lines === 'ai')
   // the characters would start talking with no model to think with: the model first, then the recording (a card
@@ -66,18 +66,15 @@ export function RecordCard({ onClose, onVoices, onModel }: { onClose: () => void
       <header><span className="title">{tr("录制")}</span><button className="icon" data-close="true" aria-label={tr("关闭")} onClick={onClose}><X size={16} /></button></header>
       {(r.phase === 'recording' || r.phase === 'making' || r.phase === 'done') && r.error && <p className="error" role="alert">{r.error}</p>}
       {(r.phase === 'idle' || r.phase === 'starting') && <>
-        <div className="chips">
-          <span className="chip num">{scene.width} × {scene.height}</span><span className="chip">30 fps</span><span className="chip">MP4</span>
-          {scene.background === 'transparent' && <span className="chip warn" title={tr("透明背景会录成绿幕")}>{tr("绿幕")}</span>}
-          {features.host === 'site' && <span className="chip num">{most.seconds < 60 ? tr("最长 {0} 秒", most.seconds) : tr("最长 {0} 分钟", Math.round(most.seconds / 60))}</span>}
-          {features.host === 'site' && most.mark && <span className="chip">{tr("LivLiv 标记")}</span>}
-        </div>
+        <p className="hint num record-spec">{[`${scene.width} × ${scene.height}`, '30 fps', 'MP4',
+          ...(features.host === 'site' ? [most.seconds < 60 ? tr("最长 {0} 秒", most.seconds) : tr("最长 {0} 分钟", Math.round(most.seconds / 60)), ...(most.mark ? [tr("LivLiv 标记")] : [])] : [])].join(' · ')}</p>
+        {scene.background === 'transparent' && <p className="hint">{tr("透明背景会录成绿幕")}</p>}
         {features.host === 'site' && most.mark && <p className="hint"><a href="/pricing" target="_blank" rel="noopener">{tr("会员录 5 分钟，没有标记")}<ExternalLink size={11} /></a></p>}
-        {voiced.length > 0 && <div className="chips voices">
+        {voiced.length > 0 && <ul className="record-voices" aria-label={tr("谁的声音录得进去")}>
           {voiced.map((c) => heard(c)
-            ? <span key={c.id} className="chip"><Volume2 size={12} />{c.name}</span>
-            : <button key={c.id} className="chip off" title={voiceRoute(c, speech) === 'none' ? tr("没有声音") : tr("系统朗读录不进视频")} onClick={onVoices}><VolumeX size={12} />{c.name}</button>)}
-        </div>}
+            ? <li key={c.id}><Volume2 size={14} /><div><b>{c.name}</b><span>{tr("声音会录进视频")}</span></div></li>
+            : <li key={c.id} className="off"><VolumeX size={14} /><div><b>{c.name}</b><span>{voiceRoute(c, speech) === 'none' ? tr("没有声音") : tr("系统朗读录不进视频")}</span></div><button className="link" aria-label={tr("设置 {0} 的声音", c.name)} onClick={onVoices}>{tr("设置声音")}</button></li>)}
+        </ul>}
         {voiced.some((c) => c.lines === 'ai') && <label className="switch"><span>{tr("同时开始对话")}</span><input type="checkbox" checked={withTalk && !conv.running} disabled={conv.running} onChange={(e) => setWithTalk(e.target.checked)} /><i /></label>}
         <label className="switch" title={tr("建议戴耳机")}><span>{tr("录进麦克风")}</span><input type="checkbox" checked={mic} onChange={(e) => setMic(e.target.checked)} /><i /></label>
         <div className="row end">

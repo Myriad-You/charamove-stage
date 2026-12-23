@@ -191,13 +191,16 @@ try {
   assert.equal(await options.locator('.limits select').inputValue(), '60', 'the start options keep what was set')
   assert.equal(await options.locator('.limits input[type="number"]').inputValue(), '42')
   await options.locator('button[data-close]').click(); await options.waitFor({ state: 'detached' })
-  // 录制 → a voice chip → the voice settings → closed → 录制 again, as it was left
+  // 录制 → a voice's row → the voice settings → closed → 录制 again, as it was left
   await page.getByRole('button', { name: '录制', exact: true }).click()
   const recordCard = page.locator('.popover.record')
   await recordCard.waitFor()
   const micLabel = recordCard.locator('label.switch').filter({ hasText: '录进麦克风' }), micSwitch = micLabel.locator('input')
   await micLabel.click(); assert.equal(await micSwitch.isChecked(), true)
-  await recordCard.locator('.chips.voices button.chip.off').first().click()
+  // what the video will be is words, not something to press; a voice that is not recorded says why, in the card
+  assert.match(await recordCard.locator('.record-spec').innerText(), /^\d+ × \d+ · 30 fps · MP4/); assert.equal(await recordCard.locator('.chip').count(), 0)
+  assert.match(await recordCard.locator('.record-voices .off').first().innerText(), /没有声音|系统朗读录不进视频/)
+  await recordCard.locator('.record-voices .off button').first().click()
   await settings.waitFor(); await recordCard.waitFor({ state: 'hidden' })
   await settings.locator('button[data-close]').click()
   await settings.waitFor({ state: 'detached' }); await recordCard.waitFor()

@@ -5,7 +5,8 @@ import { getLocale, tr } from './i18n'
 // what moves it, how it moves and looks; a subtitle's speaker and style; a text's words. With nothing selected, the
 // stage's: shape, background, and the talk rules (order, cutting in, language, length).
 import { useEffect, useRef, useState } from 'react'
-import { BringToFront, Captions, Copy, Crosshair, Eye, EyeOff, Image as ImageIcon, ImageDown, ImagePlus, LayoutGrid, Lock, LockOpen, Radio, SendToBack, Trash, Type, UserRound, Volume2 } from 'lucide-react'
+import { Captions, Copy, Crosshair, Eye, EyeOff, Image as ImageIcon, ImageDown, ImagePlus, LayoutGrid, Lock, LockOpen, Radio, Trash, Type, UserRound, Volume2 } from 'lucide-react'
+import { Backward, Forward } from './layerIcons'
 import { actors, onActors } from './actors'
 import { talk, useConversation } from './conversation'
 import {
@@ -56,8 +57,8 @@ export function Panel({ onFold, onAccount, onVoice }: { onFold: () => void; onAc
           <span className="panel-identity"><b>{item.kind === 'text' || item.kind === 'subtitle' ? settingsLabel(item) : itemName(item, scene.items)}</b>{item.kind !== 'text' && item.kind !== 'subtitle' && <small>{settingsLabel(item)}</small>}</span>
           <span className="tools">
             <button disabled={item.kind === 'character' && !!item.remote} className="icon" title={tr("复制（⌘D）")} onClick={() => store.duplicate(item.id)}><Copy size={15} /></button>
-            <button className="icon" title={tr("往前一层")} onClick={() => store.restack(item.id, 1)}><BringToFront size={15} /></button>
-            <button className="icon" title={tr("往后一层")} onClick={() => store.restack(item.id, -1)}><SendToBack size={15} /></button>
+            <button className="icon" title={tr("往前一层")} onClick={() => store.restack(item.id, 1)}><Forward /></button>
+            <button className="icon" title={tr("往后一层")} onClick={() => store.restack(item.id, -1)}><Backward /></button>
             {!(item.kind === 'character' && item.remote) && <button className={`icon${item.hidden ? ' on' : ''}`} title={item.hidden ? tr("显示") : tr("隐藏")} onClick={() => { store.patch(item.id, { hidden: !item.hidden }); if (!item.hidden) ui.say(tr('藏起来了，点「图层」里的眼睛就回来')) }}>{item.hidden ? <EyeOff size={15} /> : <Eye size={15} />}</button>}
             <button className="icon danger" title={item.kind === 'character' && item.remote ? tr("隐藏朋友角色") : tr("删除（Delete）")} onClick={() => store.remove(item.id)}>{item.kind === 'character' && item.remote ? <EyeOff size={15} /> : <Trash size={15} />}</button>
           </span>
@@ -350,18 +351,18 @@ function TextPanel({ t, patch }: { t: TextItem; patch: (p: Partial<TextItem>) =>
     <label className="field"><span>{tr("内容")}</span><textarea rows={2} value={t.text} onChange={(e) => patch({ text: e.target.value })} /></label>
     <Slider label={tr("字号")} value={t.size} min={16} max={160} show={String(Math.round(t.size))} set={(size) => patch({ size })} />
     <div className="field"><span>{tr("颜色")}</span>
-      <div className="row">
+      <div className="swatches">
         {['#1f1d1a', '#ffffff', ...COLORS].map((col) => <button key={col} className={`swatch${t.color === col ? ' on' : ''}`} style={{ background: col }} aria-label={col} onClick={() => patch({ color: col })} />)}
       </div>
     </div>
     <div className="field"><span>{tr("描边")}</span>
-      <div className="row">
+      <div className="swatches">
         <button className={`swatch clear${t.edge ? '' : ' on'}`} aria-label={tr("不描边")} title={tr("不描边")} onClick={() => patch({ edge: undefined })} />
         {['#ffffff', '#1f1d1a', ...COLORS].map((col) => <button key={col} className={`swatch${t.edge === col ? ' on' : ''}`} style={{ background: col }} aria-label={col} onClick={() => patch({ edge: col })} />)}
       </div>
     </div>
     <div className="field"><span>{tr("底色")}</span>
-      <div className="row">
+      <div className="swatches">
         {['transparent', '#ffffff', '#1f1d1a', ...COLORS].map((col) => <button key={col} className={`swatch${t.bg === col ? ' on' : ''}${col === 'transparent' ? ' clear' : ''}`}
           style={col === 'transparent' ? {} : { background: col }} aria-label={col} onClick={() => patch({ bg: col })} />)}
       </div>
@@ -409,7 +410,7 @@ function SceneSettings() {
         store.set({ width: r.w, height: r.h, items: arrange({ ...scene, width: r.w, height: r.h, items }) }, 'shape')
       }} />
       <div className="field spaced"><span>{tr("背景")}</span>
-        <div className="row">
+        <div className="swatches">
           {BACKGROUNDS.filter((b) => features.shell || b.c !== 'transparent' || scene.background === 'transparent').map((b) => <button key={b.c} className={`swatch${scene.background === b.c ? ' on' : ''}${b.c === 'transparent' ? ' clear' : ''}`}
             style={b.c === 'transparent' ? {} : { background: b.c }} title={tr(b.t)} aria-label={tr(b.t)} onClick={() => { store.set({ background: b.c, backgroundAsset: undefined }); setPictureError('') }} />)}
           <button className="swatch add" title={tr("用一张图片")} aria-label={tr("用一张图片")} onClick={() => { pictureScene.current = scene.id; pic.current?.click() }}><ImagePlus size={13} /></button>

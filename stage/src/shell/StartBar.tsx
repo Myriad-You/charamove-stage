@@ -51,6 +51,12 @@ export function StartRows({ goal, partner, open, onToggle }: { goal: Goal; partn
   </button>
 }
 
+/** 谁在看: only you, or a 直播间. In the start options, and on the 直播间 card before a start */
+export function AudienceChoice({ goal, partner }: { goal: Goal; partner: boolean }) {
+  const { scene } = useScene(), conv = useConversation(), options = optionsOf(scene.talk, goal, partner)
+  return <div className="seg" role="group" aria-label={tr('谁在看')}>{AUDIENCES.map((a) => <button key={a.id} className={options.audience === a.id ? 'on' : ''} aria-pressed={options.audience === a.id} disabled={conv.running} title={tr(a.hint)} onClick={() => store.setTalk({ ...options, audience: a.id })}>{tr(a.label)}</button>)}</div>
+}
+
 export function StartOptionsCard({ goal, partner, onClose }: { goal: Goal; partner: boolean; onClose: () => void }) {
   const { scene } = useScene(), conv = useConversation(), chat = useChat(), live = useLiveSetup()
   const t = scene.talk, options = optionsOf(t, goal, partner)
@@ -73,7 +79,7 @@ export function StartOptionsCard({ goal, partner, onClose }: { goal: Goal; partn
     </section>
     <section className="option-row">
       <h3>{tr('谁在看')}</h3>
-      <div className="seg">{AUDIENCES.map((a) => <button key={a.id} className={options.audience === a.id ? 'on' : ''} disabled={conv.running} title={tr(a.hint)} onClick={() => set({ audience: a.id })}>{tr(a.label)}</button>)}</div>
+      <AudienceChoice goal={goal} partner={partner} />
       {options.audience === 'live' && <div className="twitch-row"><p className="hint">{tr('直播间弹幕（可选）')}</p><AudiencePanel heading={false} /></div>}
     </section>
     <section className="option-row">

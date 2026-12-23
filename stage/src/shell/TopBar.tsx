@@ -5,8 +5,8 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDown, Menu, CircleHelp, FolderOpen, LayoutTemplate, LoaderCircle, MessagesSquare, Volume2, MonitorPlay, Pencil, Play, Redo2, Save, Settings, Undo2 } from 'lucide-react'
 import { playDemo } from '../brain'
-import { talk, useConversation } from '../conversation'
-import { participants, store, useScene } from '../scene'
+import { talk } from '../conversation'
+import { store, useScene } from '../scene'
 import { cancel as pttCancel } from '../ptt'
 import { OTHER_TEMPLATES, TEMPLATES, type TemplateId } from '../templates'
 import { GOALS } from './goals'
@@ -25,11 +25,8 @@ export function TopBar({ onTemplate, onGoal }: { onTemplate: (id: TemplateId) =>
   const { pop, castOpen } = useUi(), toggle = ui.toggle, say = ui.say
   const onStartPage = () => ui.setPop('start'), onCast = () => ui.set((now) => ({ castOpen: !now.castOpen }))
   const { scene, canUndo, canRedo } = useScene()
-  const narrow = useNarrow(), conv = useConversation()
-  // 直播间: the card with the viewers' chat; with an AI cast and no live session that card has nothing (its Twitch is
-  // set in the start options' 谁在看), so there, as the console's 直播间 tag does
-  const roomInOptions = !features.vision && participants(scene).some((c) => c.lines === 'ai') && !(conv.running && conv.mode === 'live')
-  const openRoom = () => toggle(roomInOptions ? 'start-options' : 'live')
+  const narrow = useNarrow()
+  const openRoom = () => toggle('live')
   const file = useRef<HTMLInputElement>(null)
   const [io, setIO] = useState<'save' | 'open' | null>(null), [progress, setProgress] = useState(0)
   const task = useRef<AbortController | null>(null)
@@ -78,7 +75,7 @@ export function TopBar({ onTemplate, onGoal }: { onTemplate: (id: TemplateId) =>
           )}
         </div>
         <button className={pop === 'mixer' ? 'icon on' : 'icon'} title={tr('调音台')} onClick={() => toggle('mixer')}><Volume2 size={16} /></button>
-        <button className={`live-room-button${pop === (roomInOptions ? 'start-options' : 'live') ? ' on' : ''}`} title={`${tr('弹幕')} · ${throwsName()}`} onClick={openRoom}><MessagesSquare size={15} />{tr('直播间')}</button>
+        <button className={`live-room-button${pop === 'live' ? ' on' : ''}`} title={`${tr('弹幕')} · ${throwsName()}`} onClick={openRoom}><MessagesSquare size={15} />{tr('直播间')}</button>
         <RecordButton on={pop === 'record'} toggle={() => toggle('record')} />
         <button className="primary output-button" title={tr("输出到 OBS")} onClick={() => toggle('output')}><MonitorPlay size={15} />{narrow ? 'OBS' : tr("输出到 OBS")}</button>
         <span className="sep" />
