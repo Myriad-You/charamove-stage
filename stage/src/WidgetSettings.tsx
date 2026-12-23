@@ -125,7 +125,11 @@ export function WidgetPanel({ it, patch }: { it: WidgetItem; patch: Patch }) {
       {it.type === 'countdown' && <>
         <Timer it={it} />
         <Text label="标题" value={it.title} set={(title) => patch({ title })} />
-        <Duration secs={it.secs} set={(secs) => { patch({ secs }); resetTimer(it.key) }} />
+        <Duration secs={it.secs} set={(secs) => {
+          // the scene cut away, or it is gone: nothing to write, and one running in another scene runs on
+          if (!store.get().items.some((i) => i.id === it.id)) return
+          patch({ secs }); resetTimer(it.key)
+        }} />
         <Text label="到点后显示" value={it.done} set={(done) => patch({ done })} />
       </>}
       {it.type === 'clock' && <Switch label={tr('显示日期')} on={it.date} set={(date) => patch({ date })} />}

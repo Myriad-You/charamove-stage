@@ -956,8 +956,10 @@ button.account-cta:hover:not(:disabled) { background:#68549e;border-color:#68549
 .welcome-play { display:flex;align-items:center;gap:6px;flex:none;margin-left:auto;color:var(--accent);font-size:13px }
 .empty-card .big { text-wrap:balance }
 .cast { display:flex;flex-direction:column }
-.cast-scroll { flex:1;min-height:0;height:auto }
-.cast-guide { flex:none;padding:0 8px 8px }
+.cast-scroll { flex:1 0 0;min-height:0;height:auto }
+.cast:has(.cast-guide) .cast-scroll { min-height:112px }
+/* on a low window it scrolls, so there is always room for the cast above it */
+.cast-guide { flex:0 1 auto;min-height:0;overflow:auto;padding:0 8px 8px }
 .cast-guide .coach { position:static;width:auto;max-width:none;padding:10px;border-radius:10px;background:var(--hover);box-shadow:none }
 .cast-guide .coach header { display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:11px;line-height:18px;padding:0;margin:0 0 5px;color:var(--fg-3) }
 .cast-guide .coach header>span { display:flex;align-items:center;gap:3px }

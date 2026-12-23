@@ -38,7 +38,7 @@ export function WidgetsPanel({ left, onClose, onSettings }: { left: number; onCl
   const run = useRef<AbortController | null>(null)
   // a page with something going on, or with something to say, has a dot
   const page = useUi().materials, kit = useKit(), making = useMaking(), tabs = useId()
-  const dots = { one: !!(busy || error), set: !!(kit.step || kit.error || kit.held.length || kit.sets.some((s) => s && 'error' in s)), picture: !!(making.busy || making.error || making.held) }
+  const dots = { one: !!(busy || error), set: !!(kit.step || kit.error || kit.held.length || kit.sets.some((s) => s && 'error' in s && s.error !== tr('已取消'))), picture: !!(making.busy || making.error || making.held) }
   useEffect(() => () => run.current?.abort(), [])
   useEffect(() => { const timer = setInterval(() => setOutput(outputOpen()), 500); return () => clearInterval(timer) }, [])
   const wear = (made: Made) => {
