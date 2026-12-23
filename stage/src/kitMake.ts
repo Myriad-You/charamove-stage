@@ -141,7 +141,8 @@ export const redrawKit = (brain: BrainConfig, model: string, i: number) => go('s
   if (!theme || isDrawn(kit.sets[i])) return
   put(null)
   const made = await backdrop(at, theme, model, kit.upright, signal)
-  if (here()) put(shotOf(made))
+  if (!here()) return
+  put(shotOf(made)); ui.sayFor('set', made instanceof File ? tr('样图画好了，到「直播素材」的「生成整套画面」里挑一张') : tr(made.error))
 })
 
 const dataUrl = (file: Blob) => new Promise<string>((done, fail) => { const r = new FileReader(); r.onload = () => done(String(r.result)); r.onerror = () => fail(r.error); r.readAsDataURL(file) })

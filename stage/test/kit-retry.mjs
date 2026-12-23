@@ -19,6 +19,8 @@ try {
   /** how many pictures were asked for while this went on */
   const asked = async (what) => { const before = drawn.length; await what(); return drawn.length - before }
   const undo = () => page.evaluate(() => window.__stage.store.undo()), sticker = isStickers, quiet = (body) => /A quiet view in the same place/.test(body.prompt)
+  // nothing left standing at the bottom of the window: what comes next is new
+  const quieted = () => page.locator('.toast').waitFor({ state: 'detached' })
   let release = () => {}
   const hold = () => { const wait = new Promise((done) => { release = done }); service.answer = () => wait }
   await card(); await panel.getByRole('tab', { name: '生成整套画面', exact: true }).click()
@@ -27,6 +29,9 @@ try {
   service.answer = (_, n) => n === 2 ? 500 : null
   await kit.getByRole('textbox').fill('粉色系的小卧室'); await kit.getByRole('textbox').press('Enter'); await page.waitForTimeout(200); assert.equal(await button('取消').count(), 0)
   assert.equal(await asked(async () => { await button('先画 3 张样图').click(); await kit.getByText(/样图 \d 没画出来/).waitFor(); await images(2) }), 3)
+  // that one drawn again and failing again, with another page in sight: said there, and its page has a dot
+  await idle(); hold(); await kit.getByRole('button', { name: /^重画样图/ }).click(); await kit.getByText('正在画样图').waitFor(); await panel.getByRole('tab', { name: '加小件', exact: true }).click(); await quieted(); release(500)
+  await page.locator('.toast').waitFor(); await kit.locator('button', { hasText: '取消' }).waitFor({ state: 'detached' }); const mark = panel.getByRole('tab', { name: '生成整套画面', exact: true }); assert.match(await mark.getAttribute('class'), /busy/); await mark.click(); await kit.getByText(/样图 \d 没画出来/).waitFor()
   await page.screenshot({ path: join(artifacts, '6-backdrop-failed.png') })
   service.answer = () => null
   assert.equal(await asked(async () => { await kit.getByRole('button', { name: /^重画样图/ }).click(); await images(3); await idle() }), 1); report.one = 'drawn again by itself'
@@ -134,7 +139,7 @@ try {
   // the model picked is still picked, so what it drew isn't paid for again
   await button('样图 1').click(); await kit.getByText('都画好了，再放一次不收费').waitFor(); assert.equal(await kit.getByLabel('图片模型', { exact: true }).inputValue(), 'gpt-image-2.6-flare')
   // all of it failing with the card closed is said too
-  await button('样图 2').click(); hold(); await button('用这张做整套').click(); await kit.getByText('正在画其余的画面').waitFor(); await card(); await panel.waitFor({ state: 'detached' }); release(500); await page.locator('.toast').waitFor(); assert.deepEqual(await scenes(), ['Other']); await card(); await kit.getByRole('alert').waitFor()
+  await button('样图 2').click(); hold(); await button('用这张做整套').click(); await kit.getByText('正在画其余的画面').waitFor(); await card(); await panel.waitFor({ state: 'detached' }); await quieted(); release(500); await page.locator('.toast').waitFor(); assert.deepEqual(await scenes(), ['Other']); await card(); await kit.getByRole('alert').waitFor()
   // one waiting can be let go
   await button('样图 3').click(); hold(); await button('用这张做整套').click(); await kit.getByText('正在画其余的画面').waitFor()
   await page.evaluate(async () => { const { emptyScene } = await import('/src/scene.ts'); window.__stage.store.replace({ ...emptyScene(), name: 'Third' }) }); release(null); await alert('项目换了')
@@ -158,7 +163,7 @@ try {
   await maker.getByRole('button', { name: '设为当前镜头的背景', exact: true }).click(); assert.ok(await page.evaluate(() => window.__stage.store.get().backgroundAsset)); assert.equal(drawn.length - single, 1); await draw.waitFor(); report.single = 'goes on, and waits'
   // failed while another page of the card is in sight: said at the bottom of the window, and a dot on the page it is about
   hold(); await maker.getByRole('textbox').fill('山顶'); await draw.click(); await maker.getByText('正在画，可能要一两分钟').waitFor(); await panel.getByRole('tab', { name: '加小件', exact: true }).press('Home'); assert.equal(await maker.isVisible(), false)
-  release(500); await page.locator('.toast').waitFor(); const tab = panel.getByRole('tab', { name: '画一张图', exact: true }); assert.match(await tab.getAttribute('class'), /busy/); await tab.click(); await maker.getByRole('alert').waitFor(); assert.doesNotMatch(await tab.getAttribute('class'), /busy/); report.away = 'said, and marked'
+  await quieted(); release(500); await maker.locator('[role=alert]').waitFor({ state: 'attached' }); await page.locator('.toast', { hasText: await maker.locator('[role=alert]').textContent() }).waitFor(); await maker.locator('button', { hasText: '取消' }).waitFor({ state: 'detached' }); const tab = panel.getByRole('tab', { name: '画一张图', exact: true }); assert.match(await tab.getAttribute('class'), /busy/); await tab.click(); await maker.getByRole('alert').waitFor(); assert.doesNotMatch(await tab.getAttribute('class'), /busy/); report.away = 'said, and marked'
   assert.deepEqual(errors, []); console.log(JSON.stringify({ ok: true, ...report }))
 } catch (error) {
   await opened.page?.screenshot({ path: join(artifacts, 'failed-retry.png') }).catch(() => {}); console.error(JSON.stringify(report)); throw error

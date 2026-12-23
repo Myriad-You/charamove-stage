@@ -38,7 +38,7 @@ export function WidgetsPanel({ left, onClose, onSettings }: { left: number; onCl
   const run = useRef<AbortController | null>(null)
   // a page with something going on, or with something to say, has a dot
   const page = useUi().materials, kit = useKit(), making = useMaking(), tabs = useId()
-  const dots = { one: false, set: !!(kit.step || kit.error || kit.held.length), picture: !!(making.busy || making.error || making.held) }
+  const dots = { one: !!(busy || error), set: !!(kit.step || kit.error || kit.held.length || kit.sets.some((s) => s && 'error' in s)), picture: !!(making.busy || making.error || making.held) }
   useEffect(() => () => run.current?.abort(), [])
   useEffect(() => { const timer = setInterval(() => setOutput(outputOpen()), 500); return () => clearInterval(timer) }, [])
   const wear = (made: Made) => {
@@ -57,7 +57,7 @@ export function WidgetsPanel({ left, onClose, onSettings }: { left: number; onCl
     if (busy || !style.trim()) return
     const control = new AbortController(); run.current = control; setBusy(control); setError('')
     try { const made = await makeLook(brain, style, control.signal); if (!control.signal.aborted) { setMine(made); wear(made) } }
-    catch (e) { if (!control.signal.aborted) setError((e as Error).message) } finally { if (run.current === control) { run.current = null; setBusy(null) } }
+    catch (e) { if (!control.signal.aborted) { setError((e as Error).message); ui.sayFor('one', tr((e as Error).message)) } } finally { if (run.current === control) { run.current = null; setBusy(null) } }
   }
   const same = (a: Look, b: Look) => JSON.stringify(a) === JSON.stringify(b)
   const looks = [...(mine ? [{ id: 'mine', label: '生成的', made: mine }] : []), ...LOOKS.map((l) => ({ id: l.id, label: l.label, made: { look: l.look } as Made }))]

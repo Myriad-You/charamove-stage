@@ -171,6 +171,8 @@ try {
   const long = () => page.evaluate((id) => window.__stage.store.get().items.find((i) => i.id === id).secs, countdown.id), mins = page.getByLabel('几分', { exact: true }), rest = page.getByLabel('几秒', { exact: true }), was = await long()
   await mins.fill('0'); await rest.fill('30'); await rest.press('Enter'); assert.equal(await long(), 30); await rest.fill('0'); await rest.press('Enter'); assert.deepEqual([await long(), await mins.inputValue(), await rest.inputValue()], [30, '0', '30'])
   await page.getByRole('button', { name: '10 分钟', exact: true }).click(); assert.deepEqual([await long(), await mins.inputValue(), await rest.inputValue()], [600, '10', '0']); await mins.fill('2'); await rest.fill('5'); await page.locator('.widget-timer').click(); assert.equal(await long(), 125)
+  // typed, and something else on the stage picked straight away: kept, and in this one
+  const pick = (id) => page.evaluate((id) => window.__stage.store.select(id), id); await rest.fill('45'); await pick(goal.id); await mins.waitFor({ state: 'detached' }); assert.equal(await long(), 165); await pick(countdown.id); assert.equal(await rest.inputValue(), '45')
   await page.evaluate(([id, secs]) => window.__stage.store.patch(id, { secs }), [countdown.id, was])
 
   // a picture for each size of gift: picked in the panel, one taken away; what is big said there; each tried

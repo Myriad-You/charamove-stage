@@ -66,7 +66,7 @@ export function Panel({ onFold, onAccount, onVoice }: { onFold: () => void; onAc
         {item.kind === 'subtitle' && <SubtitlePanel s={item} patch={patch} />}
         {item.kind === 'text' && <TextPanel t={item} patch={patch} />}
         {item.kind === 'image' && <PropPanel item={item} />}
-        {item.kind === 'widget' && <WidgetPanel it={item} patch={patch} />}
+        {item.kind === 'widget' && <WidgetPanel key={item.id} it={item} patch={patch} />}
         <details className="advanced layers-fold"><summary>{tr("图层（{0}）", scene.items.length)}</summary><LayerRows /></details>
       </> : <SceneSettings />}
     </aside>

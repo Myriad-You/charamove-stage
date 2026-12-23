@@ -1,6 +1,6 @@
 // The right panel for one of the 直播素材: what it says, how big, how it looks, and its own controls (a countdown's start,
 // a goal's count, a pretend gift, the lines of a schedule, the next song).
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { SkipBack, SkipForward, X } from 'lucide-react'
 import { simulate } from './danmaku'
 import { GiftArt } from './GiftArt'
@@ -14,11 +14,18 @@ import { clock, LOOKS, readLook, SLOTS_MOST, songFrom, SONGS_MOST, type Look, ty
 type Patch = (p: Partial<WidgetItem>) => void
 const Text = ({ label, value, set }: { label: string; value: string; set: (v: string) => void }) =>
   <label className="field"><span>{tr(label)}</span><input value={value} maxLength={60} onChange={(e) => set(e.target.value)} /></label>
+/** what is typed is taken too when the panel goes, as when something else on the stage is clicked: that is not a blur */
+function useLeaving(take: () => void) {
+  const last = useRef(take)
+  useEffect(() => { last.current = take })
+  useEffect(() => () => last.current(), [])
+}
 /** a number typed freely and taken when it makes sense */
 function Count({ label, value, min, max, set }: { label: string; value: number; min: number; max: number; set: (v: number) => void }) {
   const [draft, setDraft] = useState(String(value))
   useEffect(() => setDraft(String(value)), [value])
-  const take = () => { const n = Math.round(Number(draft)); if (draft.trim() && Number.isFinite(n) && n >= min && n <= max) set(n); else setDraft(String(value)) }
+  const take = () => { const n = Math.round(Number(draft)); if (draft.trim() && Number.isFinite(n) && n >= min && n <= max && n !== value) set(n); else setDraft(String(value)) }
+  useLeaving(take)
   return <label className="field"><span>{tr(label)}</span><input inputMode="numeric" value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={take} onKeyDown={(e) => { if (e.key === 'Enter') take() }} /></label>
 }
 
@@ -29,6 +36,7 @@ function Duration({ secs, set }: { secs: number; set: (secs: number) => void }) 
   useEffect(() => setDraft(written(secs)), [secs])
   const put = (n: number) => { if (n !== secs) set(n); setDraft(written(n)) }
   const take = () => { const [m, s] = draft.map((d) => Math.round(Number(d))), n = m * 60 + s; put(m >= 0 && s >= 0 && n >= 1 && n <= 86_400 ? n : secs) }
+  useLeaving(take)
   const box = (i: number, label: string) => <input inputMode="numeric" aria-label={label} value={draft[i]} onChange={(e) => setDraft(draft.map((d, k) => k === i ? e.target.value : d))} onKeyDown={(e) => { if (e.key === 'Enter') take() }} />
   return <div className="field"><span>{tr('时长')}</span>
     <div className="widget-duration" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) take() }}>{box(0, tr('几分'))}{tr('分')}{box(1, tr('几秒'))}{tr('秒')}</div>
