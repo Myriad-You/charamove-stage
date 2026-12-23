@@ -88,13 +88,13 @@
 .start-button.blocked { opacity: .78; }
 /* the buttons wrap under the line before the line gets too short to type in (a narrow window, hands-free on) */
 .console.next .say-bar { gap: 4px; flex-wrap: wrap; border-radius: 24px; }
-/* not much room (a small window): what the icons say by themselves goes without its words, so 暂停 and 结束 stay on the
-   first line; a phone has two lines, with the words */
+/* not much room (a small window): what the icons say by themselves goes without its words, so 暂停 and 结束 are on the
+   first line in most of them; a phone has two lines, with the words */
 .console.next.running { container-type: inline-size; }
 .topic-bar > span { flex: none; padding: 0 2px 0 10px; font-size: 12px; color: var(--fg-3); }
 .console.next .say-bar input { flex: 1 1 160px; min-width: 160px; }
 .console.next .say-bar .hold { flex: none; gap: 5px; }
-@container (min-width: 460px) and (max-width: 760px) { .console.next .say-bar .word { display: none; } .console.next .say-bar input { flex-basis: 100px; min-width: 100px; } }
+@media (min-width: 761px) { @container (max-width: 760px) { .console.next .say-bar .word { display: none; } .console.next .say-bar input { flex-basis: 100px; min-width: 100px; } } }
 .console.next .say-bar .hold.listening { color: var(--live); border-color: var(--live); }
 .status-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 8px; }
 .status-line .st-tag, .st-tag.solo-checks { display: inline-flex; gap: 5px; align-items: center; padding: 1px 9px; border-radius: 999px; font-size: 12px; line-height: 20px; color: var(--fg-2);
@@ -160,6 +160,7 @@
   .console.next { left: 8px; right: 8px; }
   .console.next .run-bar { flex-wrap: wrap; border-radius: 18px; }
   .console.next .run-bar .topic, .console.next .run-bar .first-line { flex-basis: 100%; }
+  .console.next .topic-bar { flex-wrap: nowrap; }
   .start-rows { flex: 1 1 auto; }
   .start-rows > span { padding: 0 6px; max-width: none; }
   .console.next .say-bar { flex-wrap: wrap; border-radius: 18px; }
