@@ -11,6 +11,8 @@ import type { WidgetItem } from './widgets'
 const samples = (): Samples => ({
   chat: [{ user: tr('小鱼'), text: tr('晚上好！') }, { user: tr('阿柚'), text: tr('今天唱什么歌呀') }, { user: tr('路过的猫'), text: tr('第一次来，好可爱') }],
   gift: { user: tr('小鱼'), gift: giftWords({ from: 'test', kind: 'cheer', count: 100 }), note: '' },
+  slots: [{ when: tr('周三 20:00'), what: tr('杂谈') }, { when: tr('周五 20:00'), what: tr('唱歌') }, { when: tr('周日 15:00'), what: tr('打游戏') }],
+  songs: [tr('第一首歌'), tr('第二首歌'), tr('第三首歌')],
 })
 
 /** room around it for what flies out of the thanks (a share of its size) */

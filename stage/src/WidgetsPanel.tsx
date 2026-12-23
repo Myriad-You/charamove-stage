@@ -10,7 +10,7 @@ import { KitMaker } from './KitMaker'
 import { PictureMaker } from './PictureMaker'
 import { newWidget, store, useScene } from './scene'
 import { ui } from './shell/ui'
-import { LOOKS, WIDGET_LABEL, WIDGETS, type Look, type Made, type WidgetItem, type WidgetType } from './widgets'
+import { LOOKS, SET, WIDGET_LABEL, WIDGETS, type Look, type Made, type WidgetItem, type WidgetType } from './widgets'
 import { makeLook } from './widgetLook'
 
 const isWidget = (i: { kind: string }): i is WidgetItem => i.kind === 'widget'
@@ -18,6 +18,12 @@ const swatch = (l: Look) => ({ background: l.shape === 'none' ? '#6f6a63' : l.bg
 /** the words made for each, over its own */
 const said = (w: WidgetItem, m?: Made): Partial<WidgetItem> => !m ? {} : w.type === 'alert' ? (m.thanks ? { words: m.thanks } : {}) : w.type === 'goal' ? (m.goal ? { title: m.goal } : {})
   : w.type === 'countdown' ? { ...(m.soon ? { title: m.soon } : {}), ...(m.done ? { done: m.done } : {}) } : {}
+
+/** a schedule or a song list another scene has already: this is that one, with its lines */
+function theSame(type: WidgetType): Partial<WidgetItem> {
+  const w = store.project().scenes.flatMap((s) => s.items).filter(isWidget).find((w) => w.type === type)
+  return w?.type === 'schedule' ? { key: w.key, title: w.title, slots: w.slots } : w?.type === 'songs' ? { key: w.key, title: w.title, songs: w.songs, at: w.at } : {}
+}
 
 export function WidgetsPanel({ left, onClose, onSettings }: { left: number; onClose: () => void; onSettings: () => void }) {
   const { scene } = useScene(), brain = useBrainConfig(), there = scene.items.filter(isWidget)
@@ -32,12 +38,12 @@ export function WidgetsPanel({ left, onClose, onSettings }: { left: number; onCl
     store.patchAll((i) => isWidget(i) ? { ...i, look: made.look, ...said(i, made) } as WidgetItem : i)
   }
   const add = (types: readonly WidgetType[]) => {
-    const now = store.get(), items = types.map((type) => { const w = newWidget(now, type, look); return { ...w, ...said(w, picked) } as WidgetItem })
+    const now = store.get(), items = types.map((type) => { const w = newWidget(now, type, look); return { ...w, ...said(w, picked), ...theSame(type) } as WidgetItem })
     if (items.length) store.add(...(items as [WidgetItem, ...WidgetItem[]]))
   }
   // the look the overlays on this scene have (a set from one line brings its own); with none, the one picked for new ones
   const look = there[0]?.look ?? picked.look
-  const missing = WIDGETS.filter((type) => !there.some((w) => w.type === type)), ready = brain.kind !== 'demo' && brainReady(brain)
+  const missing = SET.filter((type) => !there.some((w) => w.type === type)), ready = brain.kind !== 'demo' && brainReady(brain)
   const make = async () => {
     if (busy || !style.trim()) return
     const control = new AbortController(); run.current = control; setBusy(control); setError('')

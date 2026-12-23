@@ -346,7 +346,7 @@ function SubtitlePanel({ s, patch }: { s: SubtitleItem; patch: (p: Partial<Subti
 function TextPanel({ t, patch }: { t: TextItem; patch: (p: Partial<TextItem>) => void }) {
   return <Section title={tr("文字")}>
     <label className="field"><span>{tr("内容")}</span><textarea rows={2} value={t.text} onChange={(e) => patch({ text: e.target.value })} /></label>
-    <Slider label={tr("字号")} value={t.size} min={16} max={160} show={String(t.size)} set={(size) => patch({ size })} />
+    <Slider label={tr("字号")} value={t.size} min={16} max={160} show={String(Math.round(t.size))} set={(size) => patch({ size })} />
     <div className="field"><span>{tr("颜色")}</span>
       <div className="row">
         {['#1f1d1a', '#ffffff', ...COLORS].map((col) => <button key={col} className={`swatch${t.color === col ? ' on' : ''}`} style={{ background: col }} aria-label={col} onClick={() => patch({ color: col })} />)}

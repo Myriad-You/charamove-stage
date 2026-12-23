@@ -151,7 +151,7 @@ function useDrag(s: number, setGuides: (g: Guide[]) => void): Drag {
     if (e.button !== 0 || item.locked) return
     e.stopPropagation()
     store.select(item.id)
-    const x0 = e.clientX, y0 = e.clientY, o = item, sceneId = store.get().id
+    const x0 = e.clientX, y0 = e.clientY, o = item, sceneId = store.get().id, before = store.get().items
     const picture = item.kind === 'image' ? imageGeometry(item, store.get(), propSource) : null
     let started = false
     const move = (ev: PointerEvent) => {
@@ -166,7 +166,7 @@ function useDrag(s: number, setGuides: (g: Guide[]) => void): Drag {
         const ratio = 1 + (Math.abs(rx) >= Math.abs(ry) ? rx : ry), w = Math.max(40, picture.w * ratio), h = w * picture.h / picture.w
         const shift = turn(sx * (w - picture.w) / 2, sy * (h - picture.h) / 2, picture.rotation)
         const center = localPoint(picture, picture.x + picture.w / 2 + shift.x, picture.y + picture.h / 2 + shift.y), scale = Math.max(1e-6, picture.parent.scale)
-        store.patch(o.id, { w: w / scale, h: h / scale, x: center.x - w / scale / 2, y: center.y - h / scale / 2 }); return
+        store.resize(o.id, { w: w / scale, h: h / scale, x: center.x - w / scale / 2, y: center.y - h / scale / 2 }, before); return
         }
       }
       if (!handle) {

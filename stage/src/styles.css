@@ -168,7 +168,8 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent-soft); outli
 .layer:hover button.icon, .layer button.icon.keep { opacity: 1; }
 
 /* ---------------------------------------------------------------- the stage */
-.stage-box { position: absolute; inset: 0; }
+/* no letters picked by a drag: the next press on them would drag the letters, not the item */
+.stage-box { position: absolute; inset: 0; user-select: none; }
 .scroll-size { position: absolute; left: 0; top: 0; }
 .stage { position: absolute; transform-origin: 0 0; overflow: hidden; }
 /* over the picture, sized in stage pixels (paint.ts draws the same into recordings) */
@@ -1055,6 +1056,12 @@ button.account-cta:hover:not(:disabled) { background:#68549e;border-color:#68549
 .gift-art .gift-off { position: absolute; top: 3px; right: 3px; padding: 3px; background: var(--panel); }
 .gift-art small { color: var(--fg-2); font-size: 12px; line-height: 16px; }
 .widget-timer b { flex: 1; font-size: 22px; line-height: 30px; }
+.widget-lines { display: grid; gap: 4px; margin-top: 8px; }
+.widget-lines > div { display: flex; gap: 4px; align-items: center; }
+.widget-lines input { flex: 1; min-width: 0; padding: 5px 8px; }
+.widget-lines.slots input:first-child { flex: .7; }
+.widget-lines .num { flex: none; width: 30px; justify-content: center; padding: 5px 0; color: var(--fg-3); }
+.widget-lines .num.on { color: var(--accent); border-color: var(--accent); }
 .widget-colours { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 10px 0; font-size: 12px; text-align: center; }
 .widget-colours label { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--fg-2); }
 .widget-colours input { width: 36px; height: 28px; padding: 2px; }

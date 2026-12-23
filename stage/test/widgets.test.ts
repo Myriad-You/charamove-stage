@@ -2,13 +2,13 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { messages } from '../src/locales/messages'
 import { LANGUAGES } from '../src/i18n'
-import { clock, contrast, LOOKS, lookPrompt, placeOf, readLook, readMade, readWidget, tierOf, TIERS, WIDGET_LABEL, WIDGETS, type WidgetItem } from '../src/widgets'
+import { clock, contrast, LOOKS, lookPrompt, placeOf, readLook, readMade, readWidget, SLOTS_MOST, songFrom, SONGS_MOST, tierOf, timeOfDay, TIERS, WIDGET_LABEL, WIDGETS, type WidgetItem } from '../src/widgets'
 
 const kept = new Map<string, string>()
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => kept.set(key, value) } })
 Object.assign(globalThis, { location: { search: '', pathname: '/', hostname: 'localhost', origin: 'http://localhost' }, BroadcastChannel: undefined, window: globalThis, addEventListener: () => {}, document: { activeElement: null, documentElement: {} } })
-const feed = await import('../src/widgetFeed'), { frameInset, giftMotion, paintWidget, scallops, stillFor, wrap } = await import('../src/widgetPaint')
-const WORDS = { thanks: 'Thanks {name}', goal: 'Goal', soon: 'Soon', done: 'Go' }
+const feed = await import('../src/widgetFeed'), { dayOf, frameInset, giftMotion, paintWidget, scallops, stillFor, wrap } = await import('../src/widgetPaint')
+const WORDS = { thanks: 'Thanks {name}', goal: 'Goal', soon: 'Soon', done: 'Go', schedule: 'Week', songs: 'Songs' }
 
 test('looks: every one readable and named in four languages; a broken one is made whole and readable', () => {
   for (const { label, look } of LOOKS) {
@@ -27,6 +27,9 @@ test('a saved one is read whole, an emptied title stays empty, another kind is n
     assert.ok(LANGUAGES.every((l) => messages[WIDGET_LABEL[type]]?.[l.id]))
     const w = readWidget({ type }, WORDS, 'k')!; assert.equal(w.key, 'k'); assert.deepEqual(readWidget(w, WORDS, 'other'), w)
     for (const [W, H] of [[1920, 1080], [1080, 1920]]) { const p = placeOf(type, W, H); assert.ok(p.x >= 0 && p.y >= 0 && p.x + p.w <= W && p.y + p.h <= H) }
+    // all of them at once: none on another, but for the two lists on an upright stage; and none there under a phone app's buttons
+    const u = placeOf(type, 1080, 1920); assert.ok(u.x + u.w <= 900 || u.y + u.h <= 840 || u.y >= 1260, `${type} under the buttons`)
+    for (const [W, H] of [[1920, 1080], [1080, 1920]]) for (const other of WIDGETS) if (other !== type && !(H > W && [type, other].every((t) => t === 'schedule' || t === 'songs'))) { const [a, b] = [placeOf(type, W, H), placeOf(other, W, H)]; assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${type} on ${other}, ${W}x${H}`) }
   }
   assert.equal(readWidget({ type: 'script' }, WORDS, 'k'), null)
   const goal = readWidget({ type: 'goal', title: '', target: -5, of: 'x' }, WORDS, 'k'); assert.ok(goal?.type === 'goal' && goal.title === '' && goal.target === 1 && goal.of === 'cheer')
@@ -137,9 +140,42 @@ test('one made very small is drawn, with a plain edge where there is no room for
   let arcs = 0
   const least = (r: number) => { if (r < 0) throw new RangeError(`radius ${r}`) }
   const g = new Proxy({} as Record<string, unknown>, { get: (o, key) => key in o ? o[key as string] : key === 'measureText' ? (t: string) => ({ width: t.length * 9 }) : key === 'arc' ? (_x: number, _y: number, r: number) => { arcs++; least(r) } : key === 'roundRect' ? (_x: number, _y: number, _w: number, _h: number, r: number) => least(r) : () => {} }) as unknown as CanvasRenderingContext2D
-  const now = 1e6, look = LOOKS.find((l) => l.id === 'pastel')!.look, live = { chat: [{ id: 'a', user: 'someone', text: 'hello there', at: now - 5000 }], alert: { id: 'b', user: 'someone', gift: 'Bits', note: 'hi', tier: 1, at: now - 5000, until: now + 5000 }, goals: { k: 40 }, timers: {} }
+  const now = 1e6, look = LOOKS.find((l) => l.id === 'pastel')!.look, live = { chat: [{ id: 'a', user: 'someone', text: 'hello there', at: now - 5000 }], alert: { id: 'b', user: 'someone', gift: 'Bits', note: 'hi', tier: 1, at: now - 5000, until: now + 5000 }, goals: { k: 40 }, timers: {} }, slots = [{ when: 'Mon', what: 'hi' }, { when: '', what: '' }, { when: '', what: 'a long line of words' }], songs = ['one', '', 'two', 'three']
   const art = [null, { asset: 'a', url: 'blob:a' }, null]
-  const paint = (type: string, w: number, h: number, size: number) => { arcs = 0; paintWidget(g, { id: 'w', kind: 'widget', x: 0, y: 0, w, h, ...readWidget({ type, look, size, art }, WORDS, 'k')! } as WidgetItem, live, now, 'sans-serif', undefined, () => ({ width: 300, height: 200 }) as HTMLImageElement); return arcs }
+  const paint = (type: string, w: number, h: number, size: number) => { arcs = 0; paintWidget(g, { id: 'w', kind: 'widget', x: 0, y: 0, w, h, ...readWidget({ type, look, size, art, slots, songs }, WORDS, 'k')! } as WidgetItem, live, now, 'sans-serif', undefined, () => ({ width: 300, height: 200 }) as HTMLImageElement); return arcs }
   for (const type of WIDGETS) for (const size of [16, 30, 80]) for (const [w, h] of [[300, 17], [17, 300], [1, 1], [17, 17], [40, 28], [28, 40], [34, 34], [60, 60], [400, 30]]) assert.doesNotThrow(() => paint(type, w, h, size), `${type} ${w}x${h} ${size}`)
-  for (const type of ['goal', 'countdown', 'chat']) { assert.equal(paint(type, 300, 17, 30), 0, type); assert.ok(paint(type, 300, 90, 30) > 8, type) }
+  for (const type of ['goal', 'countdown', 'chat', 'clock', 'schedule', 'songs']) { assert.equal(paint(type, 300, 17, 30), 0, type); assert.ok(paint(type, 300, 90, 30) > 8, type) }
+})
+
+test('a schedule and a song list as saved: lines kept in their places, no more than there can be, anything else an empty line', () => {
+  const read = (v: object) => readWidget(v, WORDS, 'k')!
+  const week = read({ type: 'schedule', title: '', slots: [{ when: ' Wed 20:00 ', what: 'songs' }, null, { when: 3, what: 'x'.repeat(99) }, ...Array(40).fill({ when: 'a', what: 'b' })] })
+  assert.ok(week.type === 'schedule' && week.title === '' && week.slots.length === SLOTS_MOST); assert.deepEqual(week.slots.slice(0, 2), [{ when: 'Wed 20:00', what: 'songs' }, { when: '', what: '' }]); assert.equal(week.slots[2].what.length, 60)
+  const list = read({ type: 'songs', songs: ['a', 7, '', 'b', ...Array(99).fill('c')] }); assert.ok(list.type === 'songs' && list.title === 'Songs' && list.songs.length === SONGS_MOST); assert.deepEqual(list.songs.slice(0, 4), ['a', '', '', 'b'])
+  for (const bad of [undefined, 'a', {}]) { const a = read({ type: 'songs', songs: bad }), b = read({ type: 'schedule', slots: bad }); assert.ok(a.type === 'songs' && !a.songs.length && b.type === 'schedule' && !b.slots.length) }
+  const clock = read({ type: 'clock' }), bare = read({ type: 'clock', date: false }); assert.ok(clock.type === 'clock' && clock.date && bare.type === 'clock' && !bare.date)
+})
+
+test('the songs gone through past the empty lines, to all sung and back; where it is is kept with them', () => {
+  const songs = ['a', '', 'b', 'c', ' ']
+  assert.deepEqual([songFrom(songs, 0, 1), songFrom(songs, 2, 1), songFrom(songs, 3, 1), songFrom(songs, 5, -1), songFrom(songs, 2, -1), songFrom(songs, 0, -1), songFrom([], 0, 1)], [2, 3, 5, 3, 0, 0, 0])
+  assert.deepEqual([3, -2, 999, 'x', undefined].map((at) => { const w = readWidget({ type: 'songs', songs, at }, WORDS, 'k')!; return w.type === 'songs' && w.at }), [3, 0, SONGS_MOST, 0, 0])
+})
+
+test('what a schedule and a song list say: every line of a week; the songs round the one on now; samples only while editing', () => {
+  const g = (said: string[]) => new Proxy({} as Record<string, unknown>, { get: (o, key) => key in o ? o[key as string] : key === 'measureText' ? (t: string) => ({ width: t.length * 9 }) : key === 'fillText' ? (t: string) => said.push(t) : () => {}, set: (o, key, v) => { o[key as string] = v; return true } }) as unknown as CanvasRenderingContext2D
+  const say = (v: object, at = 0, samples?: Parameters<typeof paintWidget>[5]) => { const said: string[] = []; paintWidget(g(said), { id: 'w', kind: 'widget', x: 0, y: 0, w: 500, h: 300, ...readWidget({ ...v, at }, WORDS, 'k')! } as WidgetItem, feed.NOTHING, 0, 'x', samples); return said }
+  const songs = ['a1', 'a2', '', 'a3', 'a4', 'a5', 'a6', 'a7', 'a8'], samples = { chat: [], gift: { user: '', gift: '', note: '' }, slots: [{ when: 'Fri', what: 'demo' }], songs: ['demo'] }
+  const slots = Array.from({ length: 14 }, (_, i) => ({ when: `d${i}`, what: `w${i}` })), week = say({ type: 'schedule', slots })
+  assert.ok(week.includes('Week') && slots.every((s) => week.includes(s.when) && week.includes(s.what)))
+  const third = say({ type: 'songs', songs }, 3); assert.ok(third.includes('3 / 8') && third.includes('♪') && third.includes('a2') && third.includes('a3') && !third.includes('a1') && !third.includes('a8'), third.join())
+  assert.deepEqual(third.filter((t) => t === '3'), [], 'the one on has a note for its number')
+  const done = say({ type: 'songs', songs }, 9); assert.ok(done.includes('8 / 8') && done.includes('a8') && !done.includes('♪'))
+  for (const type of ['schedule', 'songs']) { assert.ok(!say({ type }).some((t) => t === 'demo')); assert.ok(say({ type }, 0, samples).includes('demo')); assert.ok(!say({ type, slots, songs }, 0, samples).includes('demo')) }
+})
+
+test('a clock: this computer\'s time and the day in the app\'s language, drawn again as the minute turns', () => {
+  const at = new Date(2026, 11, 23, 9, 5, 12, 300).getTime(), item = { id: 'i', x: 0, y: 0, w: 1, h: 1, kind: 'widget', ...readWidget({ type: 'clock' }, WORDS, 'i')! } as WidgetItem
+  assert.equal(timeOfDay(at), '09:05'); assert.equal(stillFor(item, feed.NOTHING, at), 47_700); assert.equal(stillFor(item, feed.NOTHING, at + 47_700), 60_000)
+  assert.equal(dayOf(at, 'zh-Hans'), '12月23日周三'); assert.match(dayOf(at, 'en'), /Wed.*Dec 23/); assert.match(dayOf(at, 'ja'), /12月23日.*水/)
 })
