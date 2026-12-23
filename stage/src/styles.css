@@ -129,18 +129,18 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent-soft); outli
 .dropdown .item span { font-size: 12px; line-height: 18px; color: var(--fg-3); white-space: normal; text-align: left; }
 
 /* ---------------------------------------------------------------- left: add */
-.rail { position: absolute; left: 12px; top: 64px; z-index: var(--z-panel); width: 196px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; padding: 6px;
+.rail { position: absolute; left: 12px; top: 64px; z-index: var(--z-panel); width: 196px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px;
   background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
-.rail { padding-right: 14px; }
-.rail .tool { flex-direction: column; gap: 2px; border: 0; min-width: 0; border-radius: 10px; padding: 9px 0; width: auto; font-size: 12px; line-height: 16px; color: var(--fg-2); background: none; }
-.rail .tool:hover:not(:disabled) { color: var(--fg); }
-.rail .tool.on { background: var(--accent-soft); color: var(--accent); }
-/* five names in one row fit in Chinese (two characters each); English and Japanese ones (Character, キャラクター) ran into
-   each other. There the tools stand three and two, each column at least as wide as its longest name, and what starts
-   under the rail starts lower by that second row: the cast, and the card beside it (--cast-top) */
-:lang(en) .rail, :lang(ja) .rail { grid-template-columns: repeat(3, minmax(max-content, 1fr)); row-gap: 0; }
-:root { --cast-top: 152px; }
-:root:lang(en), :root:lang(ja) { --cast-top: 208px; }
+/* the character, what a stage starts with, across the top; the other four two by two under it, each name under its icon,
+   where the long English and Japanese ones fit too. What starts under the rail (the cast, and the card beside it) starts
+   at --cast-top */
+.rail .tool { flex-direction: column; justify-content: center; gap: 3px; min-width: 0; height: 50px; border-color: transparent; border-radius: 10px; padding: 0 2px; width: auto; font-size: 12px; line-height: 16px; color: var(--fg-2); background: var(--hover); }
+.rail .tool svg { flex: none; width: 18px; height: 18px; }
+.rail .tool:first-child { grid-column: 1 / -1; flex-direction: row; gap: 9px; height: 52px; font-size: 15px; font-weight: 600; color: var(--fg); }
+.rail .tool:first-child svg { width: 22px; height: 22px; }
+.rail .tool:hover:not(:disabled) { border-color: var(--line); color: var(--fg); }
+.rail .tool.on, .rail .tool.on:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+:root { --cast-top: 258px; }
 
 /* ---------------------------------------------------------------- right: the panel */
 .panel { position: absolute; right: 12px; top: 64px; bottom: 132px; width: 288px; overflow: auto; z-index: var(--z-panel);
@@ -634,7 +634,7 @@ button.link.get { padding: 0; font-size: 12px; }
 .sidebar-toggle.collapsed { display:flex;width:100%;height:36px;gap:8px;padding:7px 9px;font-size:13px }
 .sidebar-toggle.collapsed>span { flex:1;text-align:left;min-width:0 }
 .sidebar-toggle.expanded { position:fixed;top:85px;width:26px;height:26px;padding:4px;border:1px solid var(--line);border-radius:50%;box-shadow:0 1px 4px #0001;z-index:11 }
-.sidebar-toggle.expanded.left { left:195px }
+.sidebar-toggle.expanded.left { left:201px }
 .sidebar-toggle.expanded.right { right:287px }
 select { appearance:none;min-width:0;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' stroke='%237a746b' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:14px 14px;line-height:20px;text-overflow:ellipsis }
 .talkbar select.as { padding:5px 31px 5px 12px;min-height:34px;max-width:120px;background-position:right 10px center }

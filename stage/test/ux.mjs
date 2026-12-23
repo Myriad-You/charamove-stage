@@ -215,8 +215,8 @@ try {
     assert.equal(await page.locator('.settings').evaluate((element) => element.scrollWidth > element.clientWidth), false)
     await page.screenshot({ path: join(artifacts, 'models-390-' + locale + '.png') })
   }
-  // the left rail's five tools: each name whole and clear of the next in every language (English and Japanese ones are
-  // too long for one row, and stand three and two), and the cast below starts under them
+  // the left rail's five tools, one across the top and four under it: each name whole and clear of the next in every language, and the cast
+  // below starts under them
   await page.setViewportSize({ width: 1440, height: 900 })
   for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja']) {
     await page.evaluate(async (locale) => (await import('/src/i18n.ts')).setLocale(locale), locale)
@@ -228,6 +228,8 @@ try {
     assert.equal(rail.lang, locale); assert.equal(rail.names.length, 5, 'five tools: ' + locale)
     assert.ok(rail.names.every((name) => name.right - name.left > 0 && name.left >= rail.rail.left && name.right <= rail.rail.right), 'tool names stay in the rail: ' + locale)
     assert.ok(rail.names.every((a, i) => rail.names.every((b, j) => i >= j || a.bottom <= b.top || b.bottom <= a.top || a.right <= b.left || b.right <= a.left)), 'tool names stand clear of each other: ' + locale)
+    const rows = Object.values(Object.groupBy(rail.names, (name) => Math.round(name.top))).map((row) => row.length)
+    assert.deepEqual(rows, [1, 2, 2], 'one across the top, four two by two under it: ' + locale)
     assert.ok(rail.cast.top >= rail.rail.bottom, 'the cast starts under the rail: ' + locale)
   }
   await page.evaluate(async () => (await import('/src/i18n.ts')).setLocale('zh-Hans'))
