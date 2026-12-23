@@ -17,6 +17,7 @@ export function ScenesMenu({ close, onStartPage }: { close: () => void; onStartP
         <button className="icon danger" disabled={scenes.length === 1} title={tr('删除镜头')} onClick={() => store.removeScene(shot.id)}><Trash size={14} /></button>
       </div>)}
     </div>
+    {scenes.some((shot) => shot.wipe) && <p className="hint">{tr('勾上「转场」，切到那个镜头时先拉一下幕布')}</p>}
     <footer><button onClick={() => { store.addScene(); close() }}><Copy size={14} />{tr('复制当前镜头')}</button><button onClick={() => { store.addScene(true); close() }}><Plus size={14} />{tr('空白镜头')}</button></footer>
   </div>
 }

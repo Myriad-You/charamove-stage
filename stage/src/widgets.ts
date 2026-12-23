@@ -123,7 +123,7 @@ export function placeOf(type: WidgetType, W: number, H: number) {
     chat: upright ? [.05, .46, .62, .24] : [.03, .42, .27, .52],
     alert: upright ? [.12, .2, .76, .13] : [.32, .04, .36, .22],
     goal: upright ? [.05, .115, .55, .05] : [.71, .05, .26, .1],
-    countdown: upright ? [.63, .115, .32, .06] : [.03, .05, .2, .15],
+    countdown: upright ? [.63, .115, .32, .06] : [.03, .085, .2, .15],
     clock: upright ? [.05, .34, .28, .065] : [.81, .16, .16, .13],
     schedule: upright ? [.34, .34, .49, .115] : [.71, .64, .26, .33],
     songs: upright ? [.34, .34, .49, .115] : [.71, .3, .26, .32],

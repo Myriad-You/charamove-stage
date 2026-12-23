@@ -20,11 +20,11 @@ try {
   const hold = () => { const wait = new Promise((done) => { release = done }); service.answer = () => wait }
 
   // upright: three upright backdrops, shown upright
-  await shape('9:16'); await page.locator('.rail .tool', { hasText: '素材' }).click()
-  await kit.getByRole('textbox').fill('粉色系的小卧室，晚上边打游戏边聊'); await button('生成定调画面').click(); await images(3); await idle()
+  await shape('9:16'); await page.locator('.rail .tool', { hasText: '素材' }).click(); await page.locator('.widgets-panel').getByRole('tab', { name: '生成整套画面', exact: true }).click()
+  await kit.getByRole('textbox').fill('粉色系的小卧室，晚上边打游戏边聊'); await button('先画 3 张样图').click(); await images(3); await idle()
   assert.deepEqual(sizes(0), ['864x1536', '864x1536', '864x1536']); assert.ok(drawn.every((d) => /tall 9:16[^]*top third/.test(d.prompt)))
   assert.ok(await kit.locator('.kit-sets button').evaluateAll((all) => all.every((b) => { const r = b.getBoundingClientRect(); return Math.abs(r.height / r.width - 16 / 9) < .06 })), 'the small pictures are upright')
-  await button('定调画面 2').click(); await page.screenshot({ path: join(artifacts, 'upright-panel.png') })
+  await button('样图 2').click(); await page.screenshot({ path: join(artifacts, 'upright-panel.png') })
 
   // the stage turned: they can't be used, and it says why; turned back, they can
   await shape('16:9'); await kit.getByText('这几张是竖的').waitFor(); assert.ok(await button('用这张做整套').isDisabled()); assert.ok(!await button('重新画三张').isDisabled())
@@ -70,7 +70,7 @@ try {
 
   // and the other way: wide ones kept from an upright stage
   service.answer = () => null; await shape('16:9'); let from = drawn.length; await button('重新画三张').click(); await images(3); await idle(); assert.deepEqual(sizes(from), ['1536x864', '1536x864', '1536x864'])
-  await button('定调画面 1').click(); hold(); from = drawn.length; await button('用这张做整套').click(); await kit.getByText('正在画其余的画面').waitFor(); await shape('9:16'); release(null)
+  await button('样图 1').click(); hold(); from = drawn.length; await button('用这张做整套').click(); await kit.getByText('正在画其余的画面').waitFor(); await shape('9:16'); release(null)
   await alert('舞台现在是竖屏').waitFor(); assert.deepEqual(await scenes(), ['Mine 1080 1920']); assert.deepEqual(sizes(from), ['1024x1024', '1024x1024', '1536x1024', '1536x1024', '1536x864', '1536x864'])
   await shape('16:9'); await button('放到这个项目').click(); await page.waitForFunction(() => window.__stage.store.project().scenes.length === 7); await idle(); assert.equal(drawn.length - from, 6); assert.ok((await scenes()).every((s) => s.endsWith('1920 1080'))); report.wide = 'kept too'
   assert.deepEqual(errors, []); console.log(JSON.stringify({ ok: true, ...report }))

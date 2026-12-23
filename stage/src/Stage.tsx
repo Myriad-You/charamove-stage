@@ -8,7 +8,7 @@ import { tr } from './i18n'
 //    all its handles
 // Under the stage: its size and the zoom. In show mode only the stage: the picture as it goes out.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, Copy, FlipHorizontal2, Lock, LockOpen, Minus, Plus, Trash, EyeOff } from 'lucide-react'
+import { BringToFront, Copy, FlipHorizontal2, Lock, LockOpen, Minus, Plus, SendToBack, Trash, EyeOff } from 'lucide-react'
 import { AssetImage, imageBackground, usePicture } from './assets'
 import { can, formatOf } from './bodies'
 import { Actor, actors, crowdedOut, onActors, refused } from './actors'
@@ -263,8 +263,8 @@ function Toolbar({ item, style }: { item: Item; style: CSSProperties }) {
         <button className={`icon${c.mirror ? ' on' : ''}`} title={tr("左右翻转")} onClick={() => store.patch(c.id, { mirror: !c.mirror })}><FlipHorizontal2 size={15} /></button>
         <span className="sep" />
       </>}
-      <button className="icon" title={tr("往前一层")} onClick={() => store.restack(item.id, 1)}><ArrowUp size={15} /></button>
-      <button className="icon" title={tr("往后一层")} onClick={() => store.restack(item.id, -1)}><ArrowDown size={15} /></button>
+      <button className="icon" title={tr("往前一层")} onClick={() => store.restack(item.id, 1)}><BringToFront size={15} /></button>
+      <button className="icon" title={tr("往后一层")} onClick={() => store.restack(item.id, -1)}><SendToBack size={15} /></button>
       <button disabled={!!c?.remote} className="icon" title={tr("复制（⌘D）")} onClick={() => store.duplicate(item.id)}><Copy size={15} /></button>
       <button className={`icon${item.locked ? ' on' : ''}`} title={item.locked ? tr("解锁") : tr("锁定（不能拖动）")} onClick={() => store.patch(item.id, { locked: !item.locked })}>
         {item.locked ? <Lock size={15} /> : <LockOpen size={15} />}

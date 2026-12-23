@@ -49,9 +49,9 @@ try {
   // the whole set in one go; again: nothing more to add
   await page.locator('.rail .tool', { hasText: '素材' }).click()
   const panel = page.locator('.widgets-panel')
-  await panel.getByRole('button', { name: '整套放到舞台上', exact: true }).click()
+  await panel.getByRole('button', { name: '常用的四样一起放上', exact: true }).click()
   assert.deepEqual((await widgets()).map((w) => w.type), ['chat', 'alert', 'goal', 'countdown'])
-  assert.ok(await panel.getByRole('button', { name: '整套都在舞台上了', exact: true }).isDisabled())
+  assert.equal(await panel.getByRole('button', { name: /常用的/ }).count(), 0, 'all four are there: nothing more to offer')
   await panel.getByText('OBS 里还看不到：输出窗口没开').waitFor()
   assert.ok(await ink('chat') > .02 && await ink('alert') > .02, 'an empty one shows a sample while editing')
 
@@ -69,7 +69,8 @@ try {
 
   // a sticker and a background drawn by the streamer's own service, straight on the stage, kept as any picture
   const maker = page.locator('.picture-maker')
-  await maker.getByRole('button', { name: '贴图（透明底）', exact: true }).click(); await maker.getByRole('textbox', { name: '想画什么', exact: true }).fill('一只打瞌睡的水母')
+  await panel.getByRole('tab', { name: '画一张图', exact: true }).click()
+  await maker.getByRole('button', { name: '贴纸（透明底）', exact: true }).click(); await maker.getByRole('textbox', { name: '想画什么', exact: true }).fill('一只打瞌睡的水母')
   await maker.getByRole('button', { name: '画一张', exact: true }).click(); await page.locator('img.image-item').waitFor()
   await maker.getByRole('button', { name: '背景', exact: true }).click(); await maker.getByRole('button', { name: '画一张', exact: true }).click()
   await page.waitForFunction(() => !!window.__stage.store.get().backgroundAsset)
@@ -83,6 +84,7 @@ try {
   })
   await page.waitForFunction(async () => [...(await import('/src/actors.ts')).actors.values()].some((a) => a.status === 'ready'), null, { timeout: testTimeout(60000) })
   if (!await maker.isVisible()) await page.locator('.rail .tool', { hasText: '素材' }).click()
+  await panel.getByRole('tab', { name: '画一张图', exact: true }).click()
   await maker.getByRole('textbox', { name: '想画什么', exact: true }).fill('海边'); await maker.getByRole('button', { name: '画一张', exact: true }).click(); await page.waitForFunction(() => !!window.__stage.store.get().backgroundAsset)
   const sent = drawn.at(-1); assert.ok(sent.to.endsWith('/images/edits')); assert.match(sent.prompt, /in the middle[^]*attached picture/)
   const [at, corner] = await page.evaluate(async (url) => { const i = new Image(); i.src = url; await i.decode(); const c = new OffscreenCanvas(i.width, i.height), g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = (x, y) => [...g.getImageData(x, y, 1, 1).data].join(); let drawn = 0; for (let y = 0; y < i.height; y += 8) if (d(i.width / 2, y) !== '128,128,128,255') drawn++; return [drawn, d(2, 2)] }, sent.images[0].image_url)
@@ -111,7 +113,7 @@ try {
 
   // the output window, then a room: a line, a cheer with words, a command left out, a blocked viewer taken off
   const popup = page.waitForEvent('popup').catch(() => null), opened = context.waitForEvent('page')
-  await panel.getByRole('button', { name: '打开输出窗口', exact: true }).click(); const output = await opened; void popup
+  await panel.getByRole('tab', { name: '加小件', exact: true }).click(); await panel.getByRole('button', { name: '打开输出窗口', exact: true }).click(); const output = await opened; void popup
   output.on('pageerror', (e) => errors.push('output: ' + e.message)); await output.waitForFunction(() => document.querySelectorAll('canvas.widget-item').length === 4)
   assert.equal(await ink('chat', output), 0, 'no sample goes out')
   await panel.getByRole('button', { name: '关闭', exact: true }).click()
@@ -165,6 +167,11 @@ try {
 
   await page.evaluate(async (id) => (await import('/src/scene.ts')).store.select(id), countdown.id)
   await page.locator('.widget-timer').getByRole('button', { name: '暂停', exact: true }).click(); assert.equal((await live()).timers[countdown.key].ends, null)
+  // how long: minutes and seconds taken together, so under a minute can be written; no time at all is not taken; one press for the usual
+  const long = () => page.evaluate((id) => window.__stage.store.get().items.find((i) => i.id === id).secs, countdown.id), mins = page.getByLabel('几分', { exact: true }), rest = page.getByLabel('几秒', { exact: true }), was = await long()
+  await mins.fill('0'); await rest.fill('30'); await rest.press('Enter'); assert.equal(await long(), 30); await rest.fill('0'); await rest.press('Enter'); assert.deepEqual([await long(), await mins.inputValue(), await rest.inputValue()], [30, '0', '30'])
+  await page.getByRole('button', { name: '10 分钟', exact: true }).click(); assert.deepEqual([await long(), await mins.inputValue(), await rest.inputValue()], [600, '10', '0']); await mins.fill('2'); await rest.fill('5'); await page.locator('.widget-timer').click(); assert.equal(await long(), 125)
+  await page.evaluate(([id, secs]) => window.__stage.store.patch(id, { secs }), [countdown.id, was])
 
   // a picture for each size of gift: picked in the panel, one taken away; what is big said there; each tried
   await page.evaluate(async (id) => { const { store } = await import('/src/scene.ts'); store.patch(id, { secs: 10, look: { ...store.get().items.find((i) => i.id === id).look, deco: 'none' } }); store.select(id) }, made[1].id)
@@ -262,7 +269,7 @@ try {
 
   // the time, the week and the songs: each put on by itself, not with the set; written in the panel; the songs gone
   // through; the output window has them, with no samples; back from a project file
-  const only = async (name) => { if (!await panel.isVisible()) await page.locator('.rail .tool', { hasText: '素材' }).click(); assert.ok(await panel.getByRole('button', { name: '整套都在舞台上了', exact: true }).isDisabled()); await panel.getByRole('button', { name: new RegExp(`^${name}`) }).click(); await panel.getByRole('button', { name: '关闭', exact: true }).click() }
+  const only = async (name) => { if (!await panel.isVisible()) await page.locator('.rail .tool', { hasText: '素材' }).click(); await panel.locator('.widget-kinds button').first().waitFor(); assert.equal(await panel.locator('.widget-kinds button.on', { hasText: /^(弹幕框|礼物提醒|目标条|倒计时)/ }).count(), 4); assert.equal(await panel.getByRole('button', { name: /常用的/ }).count(), 0); await panel.getByRole('button', { name: new RegExp(`^${name}`) }).click(); await panel.getByRole('button', { name: '关闭', exact: true }).click() }
   const type = async (label, text) => { const box = page.getByLabel(label, { exact: true }); await box.click(); await page.keyboard.insertText(text) }, one = async (type) => (await widgets()).find((w) => w.type === type)
   await only('时钟'); assert.equal((await one('clock')).look.bg, '#06263a', 'in the look of the others'); assert.ok(await ink('clock') > .1)
   await only('日程表'); const example = await ink('schedule'); await output.waitForFunction(() => document.querySelectorAll('canvas.widget-item').length === 6); await output.waitForTimeout(300); assert.ok(example > .1)
@@ -277,7 +284,7 @@ try {
   await page.evaluate(() => window.__stage.store.undo()); assert.deepEqual([(await one('songs')).songs.length, await place()], [4, 2], 'a step back: the song and its place'); await press('删掉第 1 行')
   await press('唱到第 3 行'); await press('下一首'); assert.equal(await place(), 3); assert.ok(await page.getByRole('button', { name: '下一首', exact: true }).isDisabled(), 'all sung'); await press('上一首'); assert.equal(await place(), 2); await press('下一首')
   await page.getByLabel('第 4 行：歌名', { exact: true }).pressSequentially('abc'); assert.deepEqual([(await one('songs')).songs.at(-1), await place(), await page.locator('.widget-lines .num.on').getAttribute('aria-label')], ['abc', 3, '唱到第 4 行'], 'one more after the last: it is on'); await press('删掉第 4 行')
-  await press('从头开始'); assert.equal(await place(), 0); await press('下一首')
+  await press('回到第 1 首'); assert.equal(await place(), 0); await press('下一首')
   await page.waitForTimeout(400); for (const kind of ['clock', 'schedule', 'songs']) { const [mine, theirs] = [await ink(kind), await ink(kind, output)]; assert.ok(theirs > .1 && Math.abs(mine - theirs) < .02, `${kind}: ${mine} ${theirs}`) }
   await page.screenshot({ path: join(artifacts, 'lists.png') }); await output.screenshot({ path: join(artifacts, 'lists-output.png') })
   // in a scene copied from this one it is the same list: written in one, it is in both

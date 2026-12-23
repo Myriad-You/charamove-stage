@@ -5,7 +5,7 @@ import { getLocale, tr } from './i18n'
 // what moves it, how it moves and looks; a subtitle's speaker and style; a text's words. With nothing selected, the
 // stage's: shape, background, and the talk rules (order, cutting in, language, length).
 import { useEffect, useRef, useState } from 'react'
-import { ArrowDown, ArrowUp, Captions, Copy, Crosshair, Eye, EyeOff, Image as ImageIcon, ImageDown, ImagePlus, LayoutGrid, Lock, LockOpen, Radio, Trash, Type, UserRound, Volume2 } from 'lucide-react'
+import { BringToFront, Captions, Copy, Crosshair, Eye, EyeOff, Image as ImageIcon, ImageDown, ImagePlus, LayoutGrid, Lock, LockOpen, Radio, SendToBack, Trash, Type, UserRound, Volume2 } from 'lucide-react'
 import { actors, onActors } from './actors'
 import { talk, useConversation } from './conversation'
 import {
@@ -53,11 +53,12 @@ export function Panel({ onFold, onAccount, onVoice }: { onFold: () => void; onAc
     <aside className="panel" onPointerDown={(e) => e.stopPropagation()}>
       {item ? <>
         <header className="panel-head">
-          <span className="panel-identity"><b>{item.kind === 'character' ? item.name : settingsLabel(item)}</b>{item.kind === 'character' && <small>{settingsLabel(item)}</small>}</span>
+          <span className="panel-identity"><b>{item.kind === 'text' || item.kind === 'subtitle' ? settingsLabel(item) : itemName(item, scene.items)}</b>{item.kind !== 'text' && item.kind !== 'subtitle' && <small>{settingsLabel(item)}</small>}</span>
           <span className="tools">
             <button disabled={item.kind === 'character' && !!item.remote} className="icon" title={tr("复制（⌘D）")} onClick={() => store.duplicate(item.id)}><Copy size={15} /></button>
-            <button className="icon" title={tr("往前一层")} onClick={() => store.restack(item.id, 1)}><ArrowUp size={15} /></button>
-            <button className="icon" title={tr("往后一层")} onClick={() => store.restack(item.id, -1)}><ArrowDown size={15} /></button>
+            <button className="icon" title={tr("往前一层")} onClick={() => store.restack(item.id, 1)}><BringToFront size={15} /></button>
+            <button className="icon" title={tr("往后一层")} onClick={() => store.restack(item.id, -1)}><SendToBack size={15} /></button>
+            {!(item.kind === 'character' && item.remote) && <button className={`icon${item.hidden ? ' on' : ''}`} title={item.hidden ? tr("显示") : tr("隐藏")} onClick={() => { store.patch(item.id, { hidden: !item.hidden }); if (!item.hidden) ui.say(tr('藏起来了，点「图层」里的眼睛就回来')) }}>{item.hidden ? <EyeOff size={15} /> : <Eye size={15} />}</button>}
             <button className="icon danger" title={item.kind === 'character' && item.remote ? tr("隐藏朋友角色") : tr("删除（Delete）")} onClick={() => store.remove(item.id)}>{item.kind === 'character' && item.remote ? <EyeOff size={15} /> : <Trash size={15} />}</button>
           </span>
         </header>
@@ -66,6 +67,7 @@ export function Panel({ onFold, onAccount, onVoice }: { onFold: () => void; onAc
         {item.kind === 'text' && <TextPanel t={item} patch={patch} />}
         {item.kind === 'image' && <PropPanel item={item} />}
         {item.kind === 'widget' && <WidgetPanel it={item} patch={patch} />}
+        <details className="advanced layers-fold"><summary>{tr("图层（{0}）", scene.items.length)}</summary><LayerRows /></details>
       </> : <SceneSettings />}
     </aside>
   </>
@@ -416,8 +418,8 @@ function SceneSettings() {
         {!features.shell && scene.background === 'transparent' && <p className="hint">{tr("网页版输出到 OBS 请改用绿幕背景")}</p>}
       </div>
       {(pictureError || background.error) && <p className="error" role="alert">{pictureError || background.error}</p>}
-      <button className="wide" disabled={!characters(scene).length} onClick={() => store.set({ items: arrange(scene) }, 'arrange')}><LayoutGrid size={14} />{tr("自动排好角色")}</button>
-      <button className="wide" onClick={() => void savePicture().catch((e: Error) => ui.say(e.message))}><ImageDown size={14} />{tr("存成图片")}</button>
+      <div className="row pair"><button disabled={!characters(scene).length} onClick={() => store.set({ items: arrange(scene) }, 'arrange')}><LayoutGrid size={14} />{tr("自动排好角色")}</button>
+        <button onClick={() => void savePicture().catch((e: Error) => ui.say(e.message))}><ImageDown size={14} />{tr("存成图片")}</button></div>
       <Switch label={tr("安全区参考线")} on={scene.guides} set={(guides) => store.set({ guides })} hint={tr("标题安全区（90%）和动作安全区（93%）")} />
       {scene.height > scene.width
         ? <Switch label={tr("抖音 / TikTok 界面遮罩")} on={scene.mask} set={(mask) => store.set({ mask })} hint={tr("顶栏、评论区和右侧按钮会盖住的地方")} />
@@ -435,9 +437,13 @@ const itemName = (i: Item, all: Item[]) =>
 
 /** everything on the stage, the front first: click to select; show / hide and lock on each row */
 function Layers() {
+  const { scene } = useScene()
+  return <Section title={tr("图层（{0}）", scene.items.length)}><LayerRows /></Section>
+}
+function LayerRows() {
   const { scene, selected } = useScene()
   const items = [...scene.items].reverse()
-  return <Section title={tr("图层（{0}）", items.length)}>
+  return <>
     {!items.length && <p className="muted">{tr("还没有东西")}</p>}
     <div className="layers">
       {items.map((i) => {
@@ -449,12 +455,12 @@ function Layers() {
             <button className={`icon${i.locked ? ' keep' : ''}`} title={i.locked ? tr("解锁") : tr("锁定")} onClick={(e) => { e.stopPropagation(); store.patch(i.id, { locked: !i.locked }) }}>
               {i.locked ? <Lock size={14} /> : <LockOpen size={14} />}
             </button>
-            <button className={`icon${i.hidden ? ' keep' : ''}`} title={i.hidden ? tr("显示") : tr("隐藏")} onClick={(e) => { e.stopPropagation(); store.patch(i.id, { hidden: !i.hidden }) }}>
+            <button className="icon keep" title={i.hidden ? tr("显示") : tr("隐藏")} onClick={(e) => { e.stopPropagation(); store.patch(i.id, { hidden: !i.hidden }) }}>
               {i.hidden ? <EyeOff size={14} /> : <Eye size={14} />}
             </button>
           </div>
         )
       })}
     </div>
-  </Section>
+  </>
 }
