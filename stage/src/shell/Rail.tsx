@@ -18,7 +18,7 @@ export function Rail({ folded, onFold }: { folded: boolean; onFold: () => void }
   const { pop } = useUi(), toggle = ui.toggle
   const picture = useRef<HTMLInputElement>(null), pictureScene = useRef<string | null>(null)
   const [pictureError, setPictureError] = useState('')
-  const addText = () => store.add({ id: uid(), kind: 'text', text: tr("双击改文字"), size: 72, color: '#1f1d1a', bg: 'transparent', x: 120, y: 80, w: 720, h: 130 })
+  const addText = () => store.add({ id: uid(), kind: 'text', text: tr("双击改文字"), size: 72, color: '#1f1d1a', bg: 'transparent', x: 120, y: 140, w: 720, h: 130 })
   const addPicture = async (f?: File) => {
     if (!f) return
     setPictureError('')
