@@ -107,7 +107,7 @@ export const wipeStickers = (pics: readonly Pic[]): Wipe['stickers'] => pics.sli
 export function assembleKit(project: Project, now: Scene, theme: Theme, pics: KitPictures, make: Make): Scene[] {
   const from = castScene(project, now), { names, background, uid } = make
   const W = from.width, H = from.height, look = kitLook(theme.palette), size = kitSize(W, H), { ink, paper, line } = theme.palette
-  const words = { thanks: theme.words.thanks, goal: '', soon: '', done: theme.words.done }
+  const words = { thanks: theme.words.thanks, goal: '', soon: '', done: theme.words.done, schedule: '', songs: '' }
   const widget = (value: Partial<WidgetSettings>, x: number, y: number, w: number, h: number): WidgetItem => {
     const id = uid()
     return { id, kind: 'widget', ...readWidget({ ...value, look, size }, words, id)!, x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) }

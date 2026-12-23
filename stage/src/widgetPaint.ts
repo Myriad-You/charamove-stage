@@ -2,7 +2,7 @@
 // output window (WidgetView.tsx) and a video (render.ts) draw the same picture for the same moment.
 import { getLocale } from './i18n'
 import { leftOf, running, type ChatLine, type Live, type Thanks } from './widgetFeed'
-import { clock, type GiftPic, type Look, type WidgetItem } from './widgets'
+import { clock, contrast, timeOfDay, type GiftPic, type Look, type Slot, type WidgetItem } from './widgets'
 
 type G = CanvasRenderingContext2D
 const IN = 260, OUT = 320  // ms: coming in, going out
@@ -273,7 +273,99 @@ function countdown({ g, it: whole, now, base }: Draw, live: Live) {
   g.font = fontOf(look, big, 800, base); put(g, look, text, it.w / 2, it.h * (title ? .63 : .52), look.accent, big)
 }
 
-export type Samples = { chat: { user: string; text: string }[]; gift: { user: string; gift: string; note: string } }
+// ---------------------------------------------------------------- the time, the schedule, the songs
+
+const days = new Map<string, Intl.DateTimeFormat>()
+/** the day, as it is said in the app's language: 12月23日周三, Wed, Dec 23 */
+export function dayOf(now: number, locale: string = getLocale()) {
+  let day = days.get(locale)
+  if (!day) days.set(locale, day = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', weekday: 'short' }))
+  return day.format(now)
+}
+function time({ g, it: whole, now, base }: Draw) {
+  if (whole.type !== 'clock') return
+  const it = inside(g, whole), { look } = it, room = it.w * .88, text = timeOfDay(now)
+  g.textAlign = 'center'; g.textBaseline = 'middle'
+  /** as big as its share of the height, and no wider than the room */
+  const fit = (text: string, size: number, weight: number) => { g.font = fontOf(look, size, weight, base); const s = Math.max(8, size * Math.min(1, room / g.measureText(text).width)); g.font = fontOf(look, s, weight, base); return s }
+  if (it.date) { const day = dayOf(now), small = fit(day, Math.min(it.h * .29, it.size), 600); put(g, look, day, it.w / 2, it.h * (it !== whole ? .17 : .22), look.ink, small) }
+  const wide = text.replace(/\d/g, '0'), big = fit(wide, it.h * (it.date ? it !== whole ? .62 : .54 : it !== whole ? .82 : .62), 800)
+  put(g, look, text, it.w / 2, it.h * (it.date ? it !== whole ? .67 : .64 : .52), look.accent, big)
+}
+
+/** a list's box and its title, a dotted line under it; where its lines go. count: at the right end of the title */
+function board(g: G, whole: WidgetItem & { title: string }, base: string, count = '') {
+  const it = inside(g, whole), { look } = it, pad = look.shape === 'none' ? 0 : it !== whole ? it.size * .35 : it.size * .8, room = Math.max(1, it.w - pad * 2)
+  const size = Math.min(it.size * 1.15, it.h * .2), title = it.title.trim(), head = title || count ? size * 1.75 : 0, y = pad * .7
+  g.textBaseline = 'middle'
+  if (head) {
+    g.font = fontOf(look, size * .82, 700, base); const wide = count ? g.measureText(count).width : 0
+    if (count) { g.textAlign = 'right'; put(g, look, count, pad + room, y + size * .7, look.ink, size * .82) }
+    g.font = fontOf(look, size, 800, base); g.textAlign = count ? 'left' : 'center'
+    put(g, look, short(g, title, room - (count ? wide + size * .6 : 0)), count ? pad : it.w / 2, y + size * .7, look.accent, size)
+    g.save(); g.lineCap = 'round'; g.lineWidth = Math.max(1.5, size * .09); g.strokeStyle = look.shape === 'none' ? rgba(look.ink, .7) : look.line; g.setLineDash([0, size * .32])
+    g.beginPath(); g.moveTo(pad, y + size * 1.5); g.lineTo(pad + room, y + size * 1.5); g.stroke(); g.restore()
+  }
+  g.textAlign = 'left'
+  return { it, x: pad, y: y + head, w: room, h: Math.max(1, it.h - y - head - pad * .7) }
+}
+/** a patch under some of the words: of the accent on a light background, of the words' own colour on a dark one, where the
+ *  accent would be muddy */
+const tint = (look: Look) => contrast('#ffffff', look.bg) > 4.5 ? rgba(look.ink, .15) : rgba(look.accent, .15)
+/** a line in its room: as it is, a little smaller, or cut; the size it came to, set as the font */
+function line(g: G, look: Look, base: string, text: string, size: number, weight: number, room: number) {
+  g.font = fontOf(look, size, weight, base)
+  const s = size * Math.max(.74, Math.min(1, room / Math.max(1, g.measureText(text).width)))
+  g.font = fontOf(look, s, weight, base)
+  return { text: g.measureText(text).width <= room + .5 ? text : short(g, text, room), size: s }
+}
+const patch = (g: G, x: number, y: number, w: number, h: number, colour: string) => { g.beginPath(); g.roundRect(x, y, w, h, Math.min(w, h) / 2); g.fillStyle = colour; g.fill() }
+
+/** every line of it, smaller where there are many: when, on a tint, and beside it what is on. faint: how strongly */
+function schedule({ g, it: whole, base }: Draw, slots: readonly Slot[], faint = 1) {
+  if (whole.type !== 'schedule') return
+  const { it, x, y, w, h } = board(g, whole, base), { look } = it, lines = slots.filter((s) => s.when.trim() || s.what.trim())
+  if (!lines.length) return
+  const bare = look.shape === 'none', row = Math.min(it.size * 1.9, h / lines.length), full = Math.min(it.size, row / 1.45), widest = (size: number, weight: number, of: (s: Slot) => string) => { g.font = fontOf(look, size, weight, base); return Math.max(...lines.map((s) => g.measureText(of(s)).width)) }
+  // one size for the whole of it, smaller for a long line, and what is still too long is cut, the time last
+  const pads = bare ? 0 : 1, size = full * Math.max(.74, Math.min(1, w / (widest(full, 700, (s) => s.when) + widest(full, 500, (s) => s.what) + full * (pads + .6))))
+  const cut = (text: string, room: number) => g.measureText(text).width <= room + .5 ? text : short(g, text, room)
+  const when = Math.min(w * .7 - size * pads, widest(size, 700, (s) => s.when)), chip = when > 0 ? when + size * pads : 0, from = chip && chip + size * .55
+  g.globalAlpha *= faint
+  lines.forEach((s, i) => {
+    const mid = y + row * (i + .5)
+    if (chip && s.when.trim()) {
+      if (!bare) patch(g, x, mid - size * .66, chip, size * 1.32, tint(look))
+      g.font = fontOf(look, size, 700, base); g.textAlign = 'center'; put(g, look, cut(s.when, when), x + chip / 2, mid, bare ? look.accent : look.ink, size); g.textAlign = 'left'
+    }
+    g.font = fontOf(look, size, 500, base); put(g, look, cut(s.what, Math.max(1, w - from)), x + from, mid, look.ink, size)
+  })
+}
+
+/** as many as the box has room for, the one on now among them with the one before it: that one on a tint, the ones sung
+ *  paler */
+function songs({ g, it: whole, base }: Draw, list: readonly string[], at: number, faint = 1) {
+  if (whole.type !== 'songs') return
+  const lines = list.flatMap((text, i) => text.trim() ? [{ text, i }] : []), on = lines.findIndex((l) => l.i >= at), now = on < 0 ? lines.length : on
+  const { it, x, y, w, h } = board(g, whole, base, lines.length && faint === 1 ? `${Math.min(now + 1, lines.length)} / ${lines.length}` : ''), { look } = it
+  // as many as fit close together, then as far apart as there is room
+  const n = Math.max(1, Math.min(Math.floor(h / (it.size * 1.4)), lines.length)), row = Math.min(it.size * 1.8, h / n), size = Math.min(it.size, row / 1.3), first = Math.max(0, Math.min(now - (n > 2 ? 1 : 0), lines.length - n))
+  const edge = look.shape === 'none' ? 0 : size * .5, mark = size * 1.7
+  g.globalAlpha *= faint
+  lines.slice(first, first + n).forEach(({ text }, i) => {
+    const k = first + i, here = k === now, mid = y + row * (i + .5)
+    g.save()
+    if (k < now) g.globalAlpha *= look.shape === 'none' ? .7 : .5
+    if (here && look.shape !== 'none') patch(g, x, mid - row * .46, w, row * .92, tint(look))
+    g.font = fontOf(look, size * (here ? 1 : .86), 700, base); g.textAlign = 'center'
+    put(g, look, here ? '♪' : String(k + 1), x + edge * .5 + mark / 2, mid, look.accent, size)
+    const name = line(g, look, base, text, size, here ? 700 : 500, Math.max(1, w - mark - edge)); g.textAlign = 'left'
+    put(g, look, name.text, x + edge * .5 + mark, mid, here && look.shape === 'none' ? look.accent : look.ink, name.size)
+    g.restore()
+  })
+}
+
+export type Samples = { chat: { user: string; text: string }[]; gift: { user: string; gift: string; note: string }; slots: Slot[]; songs: string[] }
 /** draws it with its own corner at 0, 0. samples: while editing, what an empty one shows, faintly, to be placed by.
  *  pictures: where a gift's picture is had from */
 export function paintWidget(g: G, it: WidgetItem, live: Live, now: number, base: string, samples?: Samples, pictures?: GiftPictures) {
@@ -286,6 +378,9 @@ export function paintWidget(g: G, it: WidgetItem, live: Live, now: number, base:
     if (live.alert || !samples) { if (live.alert) alert(d, live.alert, pictures) }
     else { g.globalAlpha *= .6; alert(d, { ...samples.gift, id: '', tier: 0, at: now - 5000, until: now + 5000 }, pictures) }
   } else if (it.type === 'goal') goal(d, live.goals[it.key] ?? 0)
+  else if (it.type === 'clock') time(d)
+  else if (it.type === 'schedule') { const none = !!samples && !it.slots.some((s) => s.when.trim() || s.what.trim()); schedule(d, none ? samples!.slots : it.slots, none ? .6 : 1) }
+  else if (it.type === 'songs') { const none = !!samples && !it.songs.some((s) => s.trim()); songs(d, none ? samples!.songs : it.songs, none ? 0 : it.at, none ? .6 : 1) }
   else countdown(d, live)
   g.restore()
 }
@@ -300,6 +395,7 @@ export function stillFor(it: WidgetItem, live: Live, now: number): number {
     if (!a || now >= a.until) return Infinity
     return now - a.at < (it.art?.[a.tier] ? SWAY : 1400) || a.until - now <= OUT ? 0 : a.until - now - OUT
   }
+  if (it.type === 'clock') return 60_000 - now % 60_000
   if (it.type !== 'chat') return Infinity
   let least = Infinity
   for (const line of live.chat.slice(-it.rows)) {

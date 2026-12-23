@@ -1,11 +1,12 @@
 // 直播素材: the parts of a live picture that show the room rather than the cast — viewers' chat, thanks for a gift, a
-// countdown, a goal. This file has what a stage keeps of one (its place is a Box as any item's, scene.ts) and how a set
+// countdown, a goal, the time, the week's streams, the songs tonight. This file has what a stage keeps of one (its place is a Box as any item's, scene.ts) and how a set
 // of them looks; what they show at a moment is widgetFeed.ts, how it is drawn widgetPaint.ts (the same in the editor,
 // the output window and a video), how a look is made from a few words widgetLook.ts. No page in here.
 
-export const WIDGETS = ['chat', 'alert', 'goal', 'countdown'] as const
+/** SET: what every stream has a use for, put on in one go; the others are added one by one */
+export const SET = ['chat', 'alert', 'goal', 'countdown'] as const, WIDGETS = [...SET, 'clock', 'schedule', 'songs'] as const
 export type WidgetType = (typeof WIDGETS)[number]
-export const WIDGET_LABEL: Record<WidgetType, string> = { chat: '弹幕框', alert: '礼物提醒', goal: '目标条', countdown: '倒计时' }
+export const WIDGET_LABEL: Record<WidgetType, string> = { chat: '弹幕框', alert: '礼物提醒', goal: '目标条', countdown: '倒计时', clock: '时钟', schedule: '日程表', songs: '歌单' }
 
 export const FONTS = ['sans', 'round', 'serif', 'hand'] as const, SHAPES = ['box', 'pill', 'none'] as const
 export const DECOS = ['none', 'stars', 'hearts', 'petals', 'bubbles', 'pixels'] as const, FRAMES = ['plain', 'scallop'] as const
@@ -34,7 +35,10 @@ export type GiftPic = { asset: string; url: string }
 export type Tier = 0 | 1 | 2
 export const TIERS: readonly { tier: Tier; label: string }[] = [{ tier: 0, label: '小礼物' }, { tier: 1, label: '大礼物' }, { tier: 2, label: '上舰 / 订阅' }]
 export const tierOf = (g: { kind: 'cheer' | 'sub' | 'gift'; count: number }, big: number): Tier => g.kind !== 'cheer' ? 2 : g.count >= big ? 1 : 0
-/** key: what it shows goes by this, kept when a scene is copied, so a goal or a countdown is the same one in every scene */
+/** a line of the schedule: when, and what is on */
+export type Slot = { when: string; what: string }
+export const SLOTS_MOST = 14, SONGS_MOST = 60
+/** key: what it shows goes by this, kept when a scene is copied, so a goal, a countdown or a song list is the same one in every scene */
 export type WidgetSettings = { key: string; look: Look; size: number } & (
   /** rows: lines at most; stay: seconds a line stays, 0 until pushed out */
   | { type: 'chat'; rows: number; stay: number }
@@ -42,7 +46,13 @@ export type WidgetSettings = { key: string; look: Look; size: number } & (
    *  Tier, null where there is none (no art at all: words only); big: the 电池 or Bits given at once that make a big gift */
   | { type: 'alert'; words: string; secs: number; volume: number; big: number; art?: (GiftPic | null)[] }
   | { type: 'goal'; title: string; of: GoalOf; target: number }
-  | { type: 'countdown'; title: string; secs: number; done: string })
+  | { type: 'countdown'; title: string; secs: number; done: string }
+  /** date: the day over the time */
+  | { type: 'clock'; date: boolean }
+  /** an empty line among the others is kept and not drawn; at: the song on now, by its line, songs.length when all are
+   *  sung: kept with the songs, so a step back brings both back */
+  | { type: 'schedule'; title: string; slots: Slot[] }
+  | { type: 'songs'; title: string; songs: string[]; at: number })
 export type WidgetItem = { id: string; x: number; y: number; w: number; h: number; hidden?: boolean; locked?: boolean; group?: string; kind: 'widget' } & WidgetSettings
 
 const HEX = /^#[0-9a-f]{6}$/i
@@ -95,13 +105,18 @@ export function readWidget(value: unknown, words_: WidgetWords, key: string): Wi
   if (type === 'chat') return { ...all, type, rows: Math.round(number(v.rows, 1, 20, 8)), stay: Math.round(number(v.stay, 0, 600, 0)) }
   if (type === 'alert') return { ...all, type, words: title('words', words_.thanks), secs: number(v.secs, 2, 20, 6), volume: number(v.volume, 0, 1, .6), big: Math.round(number(v.big, 2, 1e6, 1000)), art: readArt(v.art) }
   if (type === 'goal') return { ...all, type, title: title('title', words_.goal), of: v.of === 'sub' ? 'sub' : 'cheer', target: Math.round(number(v.target, 1, 1e8, 1000)) }
+  if (type === 'clock') return { ...all, type, date: v.date !== false }
+  const list = (value: unknown, most: number) => (Array.isArray(value) ? value : []).slice(0, most)
+  if (type === 'schedule') return { ...all, type, title: title('title', words_.schedule), slots: list(v.slots, SLOTS_MOST).map((s) => ({ when: words(object(s).when, 30, ''), what: words(object(s).what, 60, '') })) }
+  if (type === 'songs') return { ...all, type, title: title('title', words_.songs), songs: list(v.songs, SONGS_MOST).map((s) => words(s, 60, '')), at: Math.round(number(v.at, 0, SONGS_MOST, 0)) }
   return { ...all, type, title: title('title', words_.soon), secs: Math.round(number(v.secs, 1, 86_400, 300)), done: title('done', words_.done) }
 }
 /** the words a new one starts with, in the streamer's language (scene.ts) */
-export type WidgetWords = { thanks: string; goal: string; soon: string; done: string }
+export type WidgetWords = { thanks: string; goal: string; soon: string; done: string; schedule: string; songs: string }
 
 /** where each goes on a stage this size: chat low on the left, thanks over the cast's heads, the goal and the countdown
- *  in the top corners. On an upright stage, clear of where a phone's app puts its own chat and buttons */
+ *  in the top corners, the rest down the right side. On an upright stage, clear of where a phone's app puts its own chat and buttons:
+ *  the schedule and the songs, seldom wanted together, share the one place left */
 export function placeOf(type: WidgetType, W: number, H: number) {
   const upright = H > W
   const [x, y, w, h] = ({
@@ -109,6 +124,9 @@ export function placeOf(type: WidgetType, W: number, H: number) {
     alert: upright ? [.12, .2, .76, .13] : [.32, .04, .36, .22],
     goal: upright ? [.05, .115, .55, .05] : [.71, .05, .26, .1],
     countdown: upright ? [.63, .115, .32, .06] : [.03, .05, .2, .15],
+    clock: upright ? [.05, .34, .28, .065] : [.81, .16, .16, .13],
+    schedule: upright ? [.34, .34, .49, .115] : [.71, .64, .26, .33],
+    songs: upright ? [.34, .34, .49, .115] : [.71, .3, .26, .32],
   } as const)[type]
   return { x: Math.round(x * W), y: Math.round(y * H), w: Math.round(w * W), h: Math.round(h * H), size: Math.max(16, Math.round(Math.min(W, H) * .028)) }
 }
@@ -116,6 +134,14 @@ export function placeOf(type: WidgetType, W: number, H: number) {
 export function clock(seconds: number) {
   const s = Math.max(0, Math.ceil(seconds)), two = (n: number) => String(n).padStart(2, '0')
   return s >= 3600 ? `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}` : `${Math.floor(s / 60)}:${two(s % 60)}`
+}
+/** the time of day on this computer, 24 hours: 09:05 */
+export const timeOfDay = (now: number) => { const d = new Date(now), two = (n: number) => String(n).padStart(2, '0'); return `${two(d.getHours())}:${two(d.getMinutes())}` }
+/** the song after the one at `at` (by 1) or before it (by -1), past the empty lines; songs.length when all are sung */
+export function songFrom(songs: readonly string[], at: number, by: 1 | -1) {
+  let to = Math.min(at, songs.length) + by
+  while (to >= 0 && to < songs.length && !songs[to].trim()) to += by
+  return to < 0 ? at : Math.min(songs.length, to)
 }
 
 // ---------------------------------------------------------------- a look made by a model (widgetLook.ts asks it)

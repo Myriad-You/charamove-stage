@@ -63,7 +63,8 @@ export type ModelRef = { type: 'url'; url: string } | { type: 'files'; key: stri
 export type Voice = { source: 'auto' | 'livliv' | 'api' | 'system'; livliv: string; api: string; name: string; pitch: number; rate: number }
 
 /** hidden: off the stage; devices and conversation keep running. locked: can't be moved or resized */
-/** group: a picture moved takes what is in its group with it (a bar, the words on it); the words by themselves go alone */
+/** group: a picture moved or resized takes what is in its group with it (a bar, the words on it); the words by themselves
+ *  go alone */
 type Box = { id: string; x: number; y: number; w: number; h: number; hidden?: boolean; locked?: boolean; group?: string }
 export type CharacterItem = Box & {
   kind: 'character'; name: string; model: ModelRef; persona: string; voice: Voice
@@ -454,9 +455,24 @@ export const store = {
   place(id: string, to: { x: number; y: number }) {
     const it = scene.items.find((i) => i.id === id)
     if (!it) return
-    if (!it.group || it.kind !== 'image') { store.patch(id, to); return }
+    if (!it.group || it.kind !== 'image' || it.attachment) { store.patch(id, to); return }
     remember(`patch:${id}:x,y`)
     scene = { ...scene, items: scene.items.map((i) => i.id === id ? { ...i, ...to } : i.group === it.group && !i.locked ? { ...i, x: i.x + to.x - it.x, y: i.y + to.y - it.y } : i) }; emit()
+  },
+  /** a picture made bigger or smaller, `from` as the stage was before (a drag goes on from there): what is in its group
+   *  and isn't locked keeps its place on it, words and all, in the same undo step.
+   *  One worn by a character has its place from the character's, not the stage's: it goes alone */
+  resize(id: string, to: { x: number; y: number; w: number; h: number }, from: readonly Item[]) {
+    const it = from.find((i) => i.id === id), old = new Map(from.map((i) => [i.id, i]))
+    if (!it?.group || it.kind !== 'image' || it.attachment) { store.patch(id, to); return }
+    remember(`patch:${id}:${Object.keys(to).join()}`)
+    const k = to.w / it.w, px = (n: number) => Math.round(n * 100) / 100
+    scene = { ...scene, items: scene.items.map((i) => {
+      if (i.id === id) return { ...i, ...to }
+      const was = old.get(i.id)
+      if (!was || was.group !== it.group || was.locked) return i
+      return { ...i, x: px(to.x + (was.x - it.x) * k), y: px(to.y + (was.y - it.y) * k), w: px(was.w * k), h: px(was.h * k), ...('size' in was ? { size: Math.max(1, Math.round(was.size * k * 10) / 10) } : {}) } as Item
+    }) }; emit()
   },
   setRemote(item: CharacterItem) { scene = { ...scene, items: [...scene.items.filter((old) => old.id !== item.id), item] }; emit() },
   dropRemote(peer: string) {
@@ -501,12 +517,12 @@ export const store = {
     items.splice(j, 0, it)
     scene = { ...scene, items }; emit()
   },
-  /** one change over everything in every scene, undone in one step */
-  patchAll(change: (i: Item) => Item) {
+  /** one change over everything in every scene, undone in one step; those of the same `step`, close together, in one too */
+  patchAll(change: (i: Item) => Item, step = 'patch-all') {
     const next = (s: Scene): Scene => { const items = s.items.map(change); return items.some((i, n) => i !== s.items[n]) ? { ...s, items } : s }
     const now = project().scenes, changed = now.map(next)
     if (changed.every((s, n) => s === now[n])) return
-    remember('patch-all'); scenes = changed; scene = scenes.find((s) => s.id === scene.id)!; emit()
+    remember(step); scenes = changed; scene = scenes.find((s) => s.id === scene.id)!; emit()
   },
   select(id: string | null) { selected = id; emit() },
   setMode(m: Mode) { mode = m; if (m === 'show') selected = null; emit() },
@@ -628,7 +644,7 @@ export function bubbleFor(c: CharacterItem): SubtitleItem {
 }
 
 /** the words a new one of the 直播素材 starts with */
-function widgetWords(): WidgetWords { return { thanks: tr('谢谢 {name}！'), goal: tr('今日目标'), soon: tr('马上开播'), done: tr('开始啦！') } }
+function widgetWords(): WidgetWords { return { thanks: tr('谢谢 {name}！'), goal: tr('今日目标'), soon: tr('马上开播'), done: tr('开始啦！'), schedule: tr('直播日程'), songs: tr('今晚歌单') } }
 /** one of the 直播素材 (widgets.ts), where its kind goes */
 export function newWidget(s: Scene, type: WidgetType, look: Look): WidgetItem {
   const id = uid(), { size, ...box } = placeOf(type, s.width, s.height)

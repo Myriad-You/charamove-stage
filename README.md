@@ -79,7 +79,7 @@ Not sure yet? **Watch a demo first**: free, with nothing to set up.
   [blivechat](https://github.com/xfgryujk/blivechat)), OBS output (the desktop app can set OBS up and switch its
   scenes), face tracking with your camera, a gamepad, games and the Neuro SDK, and a friend on stage with you. **AI goes live** rides out network blips and busy services.
 - **On-stream overlays.** Chat, gift alerts (with a picture each for small gifts, big ones and
-  memberships), a goal bar and a countdown, drawn on the stage, so OBS and your recordings
+  memberships), a goal bar, a countdown, a clock, a schedule and a song list, drawn on the stage, so OBS and your recordings
   show them too. Seven looks, or describe one and your own model makes it; it can draw a background or a sticker as well.
   Or say in one line what your stream is, and get a whole set: pick one of three backdrops, and six scenes are made
   to match — chat, a game, starting soon, a break, the end and a cover. Everything in them is a piece of its own — the

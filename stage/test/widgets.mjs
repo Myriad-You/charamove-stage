@@ -259,6 +259,33 @@ try {
     return { before, after, back: back.project.scenes.map((s) => s.items.filter((i) => i.kind === 'widget').length) }
   })
   assert.deepEqual(copied.after, copied.before); report.project = copied.back; assert.deepEqual(copied.back, [4, 4])
+
+  // the time, the week and the songs: each put on by itself, not with the set; written in the panel; the songs gone
+  // through; the output window has them, with no samples; back from a project file
+  const only = async (name) => { if (!await panel.isVisible()) await page.locator('.rail .tool', { hasText: '素材' }).click(); assert.ok(await panel.getByRole('button', { name: '整套都在舞台上了', exact: true }).isDisabled()); await panel.getByRole('button', { name: new RegExp(`^${name}`) }).click(); await panel.getByRole('button', { name: '关闭', exact: true }).click() }
+  const type = async (label, text) => { const box = page.getByLabel(label, { exact: true }); await box.click(); await page.keyboard.insertText(text) }, one = async (type) => (await widgets()).find((w) => w.type === type)
+  await only('时钟'); assert.equal((await one('clock')).look.bg, '#06263a', 'in the look of the others'); assert.ok(await ink('clock') > .1)
+  await only('日程表'); const example = await ink('schedule'); await output.waitForFunction(() => document.querySelectorAll('canvas.widget-item').length === 6); await output.waitForTimeout(300); assert.ok(example > .1)
+  await type('第 1 行：什么时候', '周三 20:00'); await type('第 1 行：播什么', '杂谈'); await type('第 2 行：什么时候', '周五'); await type('第 3 行：播什么', '画画')
+  assert.deepEqual((await one('schedule')).slots, [{ when: '周三 20:00', what: '杂谈' }, { when: '周五', what: '' }, { when: '', what: '画画' }])
+  await page.getByRole('button', { name: '删掉第 2 行', exact: true }).click(); assert.deepEqual((await one('schedule')).slots.map((s) => s.what), ['杂谈', '画画'])
+  await only('歌单'); const place = (target = page) => target.evaluate(async () => (await import('/src/scene.ts')).store.get().items.find((i) => i.type === 'songs').at)
+  await type('第 1 行：歌名', '夜航星'); await page.getByLabel('第 2 行：歌名', { exact: true }).evaluate((box) => { const data = new DataTransfer(); data.setData('text/plain', '小雨伞\n\n  电话亭 \r\n晚安曲'); box.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })) })
+  assert.deepEqual((await one('songs')).songs, ['夜航星', '小雨伞', '电话亭', '晚安曲'])
+  const press = (name) => page.getByRole('button', { name, exact: true }).click(); assert.ok(await page.getByRole('button', { name: '上一首', exact: true }).isDisabled())
+  await press('下一首'); await press('下一首'); assert.equal(await place(), 2); await output.waitForTimeout(300); assert.equal(await place(output), 2); await press('删掉第 1 行'); assert.equal(await place(), 1, 'the same song is on'); assert.equal(await page.locator('.widget-lines .num.on').getAttribute('aria-label'), '唱到第 2 行')
+  await page.evaluate(() => window.__stage.store.undo()); assert.deepEqual([(await one('songs')).songs.length, await place()], [4, 2], 'a step back: the song and its place'); await press('删掉第 1 行')
+  await press('唱到第 3 行'); await press('下一首'); assert.equal(await place(), 3); assert.ok(await page.getByRole('button', { name: '下一首', exact: true }).isDisabled(), 'all sung'); await press('上一首'); assert.equal(await place(), 2); await press('下一首')
+  await page.getByLabel('第 4 行：歌名', { exact: true }).pressSequentially('abc'); assert.deepEqual([(await one('songs')).songs.at(-1), await place(), await page.locator('.widget-lines .num.on').getAttribute('aria-label')], ['abc', 3, '唱到第 4 行'], 'one more after the last: it is on'); await press('删掉第 4 行')
+  await press('从头开始'); assert.equal(await place(), 0); await press('下一首')
+  await page.waitForTimeout(400); for (const kind of ['clock', 'schedule', 'songs']) { const [mine, theirs] = [await ink(kind), await ink(kind, output)]; assert.ok(theirs > .1 && Math.abs(mine - theirs) < .02, `${kind}: ${mine} ${theirs}`) }
+  await page.screenshot({ path: join(artifacts, 'lists.png') }); await output.screenshot({ path: join(artifacts, 'lists-output.png') })
+  // in a scene copied from this one it is the same list: written in one, it is in both
+  const both = await page.evaluate(() => { const { store } = window.__stage, was = store.get().id; store.addScene(); store.select(store.get().items.find((i) => i.type === 'songs').id); return was })
+  await type('第 4 行：歌名', '安可曲'); const lists = (await page.evaluate(() => window.__stage.store.project().scenes.flatMap((s) => s.items.filter((i) => i.type === 'songs').map((i) => i.songs.at(-1))))); assert.deepEqual(lists, ['安可曲', '安可曲']); assert.equal(await place(), 1)
+  await page.evaluate((id) => { const { store } = window.__stage, copy = store.get().id; store.switchScene(id); store.removeScene(copy) }, both)
+  const again = await page.evaluate(async () => { const { projectFile, openProject } = await import('/src/project.ts'), { project } = await openProject(new File([await projectFile(window.__stage.store.project())], 'x.livstage')), w = project.scenes.flatMap((s) => s.items).filter((i) => i.kind === 'widget'); return [w.find((i) => i.type === 'clock').date, w.find((i) => i.type === 'schedule').slots.length, w.find((i) => i.type === 'songs').songs] })
+  assert.deepEqual(again, [true, 2, ['小雨伞', '电话亭', '晚安曲', '安可曲']]); report.lists = 'a clock, a schedule, songs'
   assert.deepEqual(errors, []); console.log(JSON.stringify({ ok: true, ...report }))
 } catch (error) {
   await page?.screenshot({ path: join(artifacts, 'failed.png') }).catch(() => {}); console.error(JSON.stringify(report), errors); throw error

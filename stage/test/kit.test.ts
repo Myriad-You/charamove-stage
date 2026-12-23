@@ -388,7 +388,7 @@ test('things put in later go behind all there is, the empty room in the place of
   assert.deepEqual(look(), ['room', 'u1', 'wait', start.items.length + 1], 'another background stays'); store.undo(); assert.deepEqual(look(), before)
 })
 
-test('the bar moved takes the day\'s line with it, the line alone goes alone; a copy is by itself, and one undo is enough', async () => {
+test('the bar moved or resized takes the day\'s line with it, the line alone goes alone; a copy is by itself, and one undo is enough', async () => {
   const { store } = await import('../src/scene'), at = (id: string) => { const i = store.get().items.find((i) => i.id === id)!; return [i.x, i.y] }
   for (const [W, H] of [[1920, 1080], [1080, 1920]]) {
     const from: Scene = { ...scene, width: W, height: H }, [, game, , , , cover] = assembleKit({ active: 's1', scenes: [from] }, from, base, { ...pics, things: six, sill: five }, make)
@@ -398,6 +398,17 @@ test('the bar moved takes the day\'s line with it, the line alone goes alone; a 
       store.replace(s); const [bar, line] = ['image', 'text'].map((k) => both.find((i) => i.kind === k)!), was = [at(bar.id), at(line.id)]
       store.place(bar.id, { x: bar.x + 30, y: bar.y - 20 }); assert.deepEqual([at(bar.id), at(line.id)], was.map(([x, y]) => [x + 30, y - 20]))
       store.undo(); assert.deepEqual([at(bar.id), at(line.id)], was)
+      // made bigger, half as big again: the line where it was on the bar, its letters too; from the start each time, so nothing adds up
+      const box = (id: string) => { const i = store.get().items.find((i) => i.id === id)!; return [i.x, i.y, i.w, i.h, 'size' in i ? i.size : 0] }, start = store.get().items, small = [box(bar.id), box(line.id)]
+      store.begin(); for (const k of [.3, 1.1, 1.5]) store.resize(bar.id, { x: bar.x - 10, y: bar.y + 6, w: bar.w * k, h: bar.h * k }, start); store.end()
+      const size = 'size' in line ? line.size : 0, near = (a: number[], b: number[]) => assert.ok(a.every((v, i) => Math.abs(v - b[i]) <= .51), `${a} / ${b}`)
+      near(box(line.id), [bar.x - 10 + (line.x - bar.x) * 1.5, bar.y + 6 + (line.y - bar.y) * 1.5, line.w * 1.5, line.h * 1.5, size * 1.5]); near(box(bar.id), [bar.x - 10, bar.y + 6, bar.w * 1.5, bar.h * 1.5, 0])
+      store.undo(); assert.deepEqual([box(bar.id), box(line.id)], small, 'one step back')
+      store.patch(line.id, { locked: true }); store.resize(bar.id, { x: bar.x, y: bar.y, w: bar.w * 2, h: bar.h * 2 }, store.get().items); assert.deepEqual(box(line.id), small[1], 'a locked one stays'); store.undo(); store.undo()
+      // very small and big again, in two goes: the letters as they were
+      const by = (k: number) => { const now = store.get().items, b = now.find((i) => i.id === bar.id)!; store.resize(bar.id, { x: b.x, y: b.y, w: b.w * k, h: b.h * k }, now) }; by(.2); by(5); assert.ok(Math.abs(box(line.id)[4] - size) <= size * .02 + .3, `${box(line.id)[4]} / ${size}`); store.undo(); if (box(line.id)[4] !== size) store.undo()
+      // worn by a character, its place is from the character's: it goes alone
+      store.patch(bar.id, { attachment: { of: 'c', slot: 'head' } } as never); store.resize(bar.id, { x: 0, y: 0, w: bar.w / 2, h: bar.h / 2 }, store.get().items); store.place(bar.id, { x: 5, y: 5 }); assert.deepEqual(box(line.id), small[1]); store.replace(s)
       store.place(line.id, { x: line.x + 5, y: line.y }); assert.deepEqual([at(bar.id), at(line.id)], [was[0], [was[1][0] + 5, was[1][1]]])
       store.duplicate(bar.id); assert.equal(store.get().items.filter((i) => i.group).length, 2)
     }
