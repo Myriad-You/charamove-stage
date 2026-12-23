@@ -104,6 +104,7 @@ try {
   const plain = await strip(); await page.evaluate((id) => window.__stage.store.select(id), plain.id)
   const corner = await page.locator('.handle.ne').boundingBox(), [cx, cy] = [corner.x + corner.width / 2, corner.y + corner.height / 2]
   await page.mouse.move(cx, cy); await page.mouse.down(); await page.mouse.move(cx + 60, cy, { steps: 6 }); await page.mouse.move(cx - 160, cy, { steps: 8 }); await page.mouse.up()
+  assert.equal(await page.evaluate(() => String(getSelection())), '', 'no letters picked by the drag')
   const less = await strip(); assert.ok(less.bar[2] < plain.bar[2] * .9 && less.line[4] < plain.line[4], JSON.stringify([plain, less])); assert.ok(less.share.every((v, i) => Math.abs(v - plain.share[i]) < .004), JSON.stringify([plain.share, less.share])); await page.screenshot({ path: join(artifacts, '7-bar-smaller.png') })
   await page.evaluate(() => window.__stage.store.undo()); const undone = await strip(); assert.deepEqual([undone.bar, undone.line], [plain.bar, plain.line])
   await page.evaluate((id) => window.__stage.store.switchScene(id), ids[0]); await page.waitForTimeout(400)

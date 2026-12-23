@@ -168,7 +168,8 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent-soft); outli
 .layer:hover button.icon, .layer button.icon.keep { opacity: 1; }
 
 /* ---------------------------------------------------------------- the stage */
-.stage-box { position: absolute; inset: 0; }
+/* no letters picked by a drag: the next press on them would drag the letters, not the item */
+.stage-box { position: absolute; inset: 0; user-select: none; }
 .scroll-size { position: absolute; left: 0; top: 0; }
 .stage { position: absolute; transform-origin: 0 0; overflow: hidden; }
 /* over the picture, sized in stage pixels (paint.ts draws the same into recordings) */

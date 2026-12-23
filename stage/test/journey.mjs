@@ -104,9 +104,10 @@ try{
   await page.evaluate(({id,driver})=>window.__stage.store.patch(id,{driver}),{id,driver})
   if(driver==='pointer')await page.mouse.move(1000,500)
   if(driver==='replay')await page.waitForFunction(id=>window.__stage.actors.get(id).inputPhase==='on',id)
-  await page.waitForTimeout(400)
-  const value=await page.evaluate(id=>{const a=window.__stage.actors.get(id),s=a.trackingSample;return {driver:a.item.driver,input:s?.input.angleX,output:s?.output.angleX,drawn:a.lastPose.params.angleX}},id)
-  assert.ok(Math.abs(value.output-value.input*.4)<1e-6);assert.equal(value.output,value.drawn);report.modes.push(value)
+  // read once it has been drawn again: a slow runner may draw no frame at all in 0.4 s
+  const drawnIn400=await page.evaluate(async id=>{const {onFrame}=await import('/src/actors.ts');let n=0,soon=0;const off=onFrame(a=>{if(a.item.id===id)n++}),t=performance.now();while(performance.now()-t<400||(n<2&&performance.now()-t<20000)){await new Promise(r=>setTimeout(r,20));if(performance.now()-t<420)soon=n}off();return soon},id)
+  const value=await page.evaluate(([id,drawnIn400])=>{const a=window.__stage.actors.get(id),s=a.trackingSample;return {driver:a.item.driver,drawnIn400,input:s?.input.angleX,output:s?.output.angleX,drawn:a.lastPose.params.angleX}},[id,drawnIn400])
+  assert.ok(Math.abs(value.output-value.input*.4)<1e-6,JSON.stringify(value));assert.equal(value.output,value.drawn);report.modes.push(value)
  }
  await page.evaluate(id=>{window.__stage.store.patch(id,{driver:'auto'})},id)
  // a model of one's own after the demo: 用你的模型重来一遍 → 连接 (百炼) → 保存 → the checklist
