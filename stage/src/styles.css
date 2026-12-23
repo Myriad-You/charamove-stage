@@ -130,17 +130,14 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent-soft); outli
 
 /* ---------------------------------------------------------------- left: add */
 .rail { position: absolute; left: 12px; top: 64px; z-index: var(--z-panel); width: 196px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
-/* the character, what a stage starts with, across the top; the other four two by two under it, each name under its icon,
-   where the long English and Japanese ones fit too. What starts under the rail (the cast, and the card beside it) starts
-   at --cast-top */
+  background: var(--panel) padding-box; border: 1px solid transparent; border-radius: 14px; }
+/* two by two, all the same, each name under its icon, where the long English and Japanese ones fit too. What starts under the rail
+   (the cast, and the card beside it) starts at --cast-top */
 .rail .tool { flex-direction: column; justify-content: center; gap: 3px; min-width: 0; height: 50px; border-color: transparent; border-radius: 10px; padding: 0 2px; width: auto; font-size: 12px; line-height: 16px; color: var(--fg-2); background: var(--hover); }
 .rail .tool svg { flex: none; width: 18px; height: 18px; }
-.rail .tool:first-child { grid-column: 1 / -1; flex-direction: row; gap: 9px; height: 52px; font-size: 15px; font-weight: 600; color: var(--fg); }
-.rail .tool:first-child svg { width: 22px; height: 22px; }
 .rail .tool:hover:not(:disabled) { border-color: var(--line); color: var(--fg); }
 .rail .tool.on, .rail .tool.on:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-:root { --cast-top: 258px; }
+:root { --cast-top: 256px; }
 
 /* ---------------------------------------------------------------- right: the panel */
 .panel { position: absolute; right: 12px; top: 64px; bottom: 132px; width: 288px; overflow: auto; z-index: var(--z-panel);
