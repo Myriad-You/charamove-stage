@@ -5265,4 +5265,6 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "已静音": {"zh-Hans": "已静音", "zh-Hant": "已靜音", "en": "Muted", "ja": "ミュート中"},
   "音量是 0": {"zh-Hans": "音量是 0", "zh-Hant": "音量是 0", "en": "Volume is 0", "ja": "音量が 0 です"},
   "调音台里静音了": {"zh-Hans": "调音台里静音了", "zh-Hant": "調音台裡靜音了", "en": "Muted in the mixer", "ja": "ミキサーでミュート中"},
+  "比如：周末去哪儿玩": {"zh-Hans": "比如：周末去哪儿玩", "zh-Hant": "例如：週末去哪裡玩", "en": "E.g. weekend plans", "ja": "例：週末の予定"},
+  "好友": {"zh-Hans": "好友", "zh-Hant": "好友", "en": "Friend", "ja": "フレンド"},
 }

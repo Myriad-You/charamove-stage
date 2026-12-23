@@ -2,6 +2,7 @@ import { tr } from './i18n'
 import { AudienceActions } from './AudienceActions'
 import { AudienceThrows } from './AudienceThrows'
 import { useState } from 'react'
+import { MessageSquare } from 'lucide-react'
 import { BilibiliAccount } from './BilibiliAccount'
 import { BlivechatSetup } from './BlivechatSetup'
 import type { ChatSource } from './chat/source'
@@ -42,7 +43,7 @@ export function AudiencePanel({ heading = true }: { heading?: boolean }) {
     })}</ul>}
     <AudienceActions />
     <AudienceThrows />
-    <details className="test-chat" open={testOpen} onToggle={(e) => setTestOpen(e.currentTarget.open)}><summary>{tr("试发一条弹幕")}</summary><div className="row spaced">
+    <details className="test-chat" open={testOpen} onToggle={(e) => setTestOpen(e.currentTarget.open)}><summary><MessageSquare size={14} />{tr("试发一条弹幕")}</summary><div className="row spaced">
       <input value={test} placeholder={tr("模拟一条弹幕")} aria-label={tr("模拟一条弹幕")} onChange={(e) => setTest(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) send() }} />
       <button disabled={!test.trim()} onClick={send}>{tr("发送")}</button>
     </div></details>

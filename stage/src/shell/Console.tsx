@@ -74,7 +74,7 @@ export function Console({ goal, partner, optionsOpen, onOptions, onChecklist, on
   const closed = inRealtime && (realtime.phase === 'connecting' || conv.paused)
   return <div className="console next running" ref={measure} onPointerDown={(e) => e.stopPropagation()}>
     {/* the topic stays at hand: the next line is made with it (a call takes it when it starts) */}
-    {!inRealtime && <div className="talkbar run-bar topic-bar"><input className="topic" value={scene.topic} placeholder={tr('话题，比如：周末去哪儿玩')} aria-label={tr('话题')} onChange={(e) => store.set({ topic: e.target.value })} /></div>}
+    {!inRealtime && <label className="talkbar run-bar topic-bar"><span>{tr('话题')}</span><input className="topic" value={scene.topic} placeholder={tr('比如：周末去哪儿玩')} aria-label={tr('话题')} onChange={(e) => store.set({ topic: e.target.value })} /></label>}
     <div className={`talkbar say-bar${conv.waiting ? ' waiting' : ''}`}>
       {(yours.length > 0 || conv.mode === 'conversation') && <select className="as" value={as} aria-label={tr('以谁的身份说')} disabled={!!conv.waiting} onChange={(e) => talk.setAs(e.target.value)}>
         {yours.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}<option value="narrator">{tr('旁白')}</option>
@@ -85,11 +85,11 @@ export function Console({ goal, partner, optionsOpen, onOptions, onChecklist, on
       {!ptt.automatic && <button className={`hold mic ${ptt.phase}`} aria-label={tr('按住说话')} disabled={!hear || inRealtime || ptt.phase === 'recognizing'} style={{ ['--level' as string]: ptt.level }}
         title={tr(ptt.phase === 'recognizing' ? '正在识别，Esc 取消' : hear ? '也可以按住 ` 键' : '需要语音识别')}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); void pttPress() }} onPointerUp={() => void pttRelease()} onPointerCancel={pttCancel} onContextMenu={(e) => e.preventDefault()}>
-        {ptt.phase === 'recognizing' ? <LoaderCircle size={15} className="spin" /> : <Mic size={15} />}{tr('按住说话')}</button>}
+        {ptt.phase === 'recognizing' ? <LoaderCircle size={15} className="spin" /> : <Mic size={15} />}<span className="word">{tr('按住说话')}</span></button>}
       {(ptt.automatic || (hear && !inRealtime && conv.mode !== 'conversation')) && <button className={`handsfree${ptt.automatic ? ' on' : ''}`} aria-label={tr('免按键语音')} aria-pressed={ptt.automatic}
         title={tr('建议戴耳机')} onClick={() => void setHandsFree(!ptt.automatic)}>{tr(ptt.automatic ? '关闭免按键' : '免按键')}</button>}
       {conv.waiting && <button onClick={talk.skip}><SkipForward size={14} />{tr('这次不说')}</button>}
-      {!conv.waiting && !inRealtime && <button onClick={talk.next}><SkipForward size={14} />{tr('跳过这句')}</button>}
+      {!conv.waiting && !inRealtime && <button title={tr('跳过这句')} aria-label={tr('跳过这句')} onClick={talk.next}><SkipForward size={14} /><span className="word">{tr('跳过这句')}</span></button>}
       {conv.paused ? <button onClick={talk.resume} disabled={inRealtime && realtime.phase === 'connecting'}><Play size={14} />{tr('继续')}</button> : <button onClick={talk.pause} disabled={inRealtime && realtime.phase === 'connecting'}><Pause size={14} />{tr('暂停')}</button>}
       <button className="danger" onClick={() => { pttCancel(); talk.stop() }}><Square size={13} />{tr('结束')}</button>
       <button className="icon" title={tr('对话记录')} aria-label={tr('对话记录')} onClick={onLog}><MessagesSquare size={16} />{conv.lines.length > 0 && <em>{conv.lines.length}</em>}</button>

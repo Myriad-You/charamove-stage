@@ -31,6 +31,8 @@ test('a saved one is read whole, an emptied title stays empty, another kind is n
     const u = placeOf(type, 1080, 1920); assert.ok(u.x + u.w <= 900 || u.y + u.h <= 840 || u.y >= 1260, `${type} under the buttons`)
     for (const [W, H] of [[1920, 1080], [1080, 1920]]) for (const other of WIDGETS) if (other !== type && !(H > W && [type, other].every((t) => t === 'schedule' || t === 'songs'))) { const [a, b] = [placeOf(type, W, H), placeOf(other, W, H)]; assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `${type} on ${other}, ${W}x${H}`) }
   }
+  // the caption strip (scene.ts captionBar) starts 82% down: the chat is read above it
+  const chat = placeOf('chat', 1920, 1080); assert.ok(chat.y + chat.h <= 1080 * .82)
   assert.equal(readWidget({ type: 'script' }, WORDS, 'k'), null)
   const goal = readWidget({ type: 'goal', title: '', target: -5, of: 'x' }, WORDS, 'k'); assert.ok(goal?.type === 'goal' && goal.title === '' && goal.target === 1 && goal.of === 'cheer')
 })

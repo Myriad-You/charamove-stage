@@ -5,7 +5,10 @@ export type RemoteSound = { id: string; stream: MediaStream; volume: number }
 const sounds = new Map<string, RemoteSound & { audio: HTMLAudioElement; blocked: boolean; ownVolume: number }>(), listeners = new Set<() => void>()
 export const remoteSounds = () => [...sounds.values()]
 export const onRemoteSounds = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
-const emit = () => listeners.forEach((listener) => listener())
+let shown: RemoteSound[] = []
+const emit = () => { shown = remoteSounds(); listeners.forEach((listener) => listener()) }
+/** the friends' sounds, for what shows them: a new list each time one comes, goes or changes its volume */
+export const useRemoteSounds = () => useSyncExternalStore(onRemoteSounds, () => shown)
 export const useAudioBlocked = () => useSyncExternalStore(onRemoteSounds, () => [...sounds.values()].some((sound) => sound.blocked))
 async function play(sound: RemoteSound & { audio: HTMLAudioElement; blocked: boolean; ownVolume: number }) {
   try { await sound.audio.play(); sound.blocked = false }

@@ -114,13 +114,13 @@ export function readWidget(value: unknown, words_: WidgetWords, key: string): Wi
 /** the words a new one starts with, in the streamer's language (scene.ts) */
 export type WidgetWords = { thanks: string; goal: string; soon: string; done: string; schedule: string; songs: string }
 
-/** where each goes on a stage this size: chat low on the left, thanks over the cast's heads, the goal and the countdown
+/** where each goes on a stage this size: chat on the left, above the caption strip (scene.ts captionBar), thanks over the cast's heads, the goal and the countdown
  *  in the top corners, the rest down the right side. On an upright stage, clear of where a phone's app puts its own chat and buttons:
  *  the schedule and the songs, seldom wanted together, share the one place left */
 export function placeOf(type: WidgetType, W: number, H: number) {
   const upright = H > W
   const [x, y, w, h] = ({
-    chat: upright ? [.05, .46, .62, .24] : [.03, .42, .27, .52],
+    chat: upright ? [.05, .46, .62, .24] : [.03, .27, .27, .53],
     alert: upright ? [.12, .2, .76, .13] : [.32, .04, .36, .22],
     goal: upright ? [.05, .115, .55, .05] : [.71, .05, .26, .1],
     countdown: upright ? [.63, .115, .32, .06] : [.03, .085, .2, .15],

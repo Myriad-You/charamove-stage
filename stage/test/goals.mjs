@@ -75,6 +75,18 @@ try {
     await click(footer(page))
     await page.waitForFunction(() => { const c = window.__stage.conversation(); return c.running && c.mode === 'live' })
     assert.equal(await page.evaluate(() => window.__stage.conversation().scope), 'public', 'a 直播间 is public')
+    // on air in the desktop app's smallest window: what you press is on one line, 结束 with it; the topic says it is one
+    await page.setViewportSize({ width: 1100, height: 700 })
+    assert.ok(await page.locator('.console .say-bar').evaluate((bar) => { const at = [...bar.children].map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2 }); return Math.max(...at) - Math.min(...at) < 4 }), 'one line')
+    assert.equal(await page.locator('.console .topic-bar').innerText(), '话题')
+    await page.getByRole('button', { name: '跳过这句', exact: true }).waitFor()
+    await page.setViewportSize({ width: 390, height: 800 })
+    assert.ok(await page.locator('.console .topic-bar').evaluate((bar) => bar.getBoundingClientRect().height < 56), 'the topic and its name on one line on a phone too')
+    assert.equal(await page.locator('.console .say-bar .word').first().isVisible(), true)
+    await page.setViewportSize({ width: 1100, height: 700 })
+    // recording now: they are talking already, so nothing asks whether to start them
+    await page.locator('.topbar .rec').first().click(); await page.locator('.popover.record').getByText('录进麦克风', { exact: true }).waitFor()
+    assert.equal(await page.locator('.popover.record').getByText('同时开始对话').count(), 0)
     counts.live = clicks(); await page.evaluate(() => window.__stage.talk.stop()); await context.close()
   }
   // 和角色聊天: the goal, then your first line typed in the console and sent: the chat starts with it and answers it

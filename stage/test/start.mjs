@@ -211,6 +211,19 @@ try {
   // your microphone in the video: not a silent one, whatever the characters do (it was switched on above)
   await recordCard.getByRole('button', { name: '录无声视频', exact: true }).waitFor({ state: 'detached' }); await micLabel.click()
   await recordCard.getByRole('button', { name: '录无声视频', exact: true }).or(recordCard.getByRole('button', { name: '设置模型', exact: true })).waitFor(); await micLabel.click()
+  // a friend in 好友联播 is recorded as they are heard here: with one talking the video isn't a silent one
+  const friend = (volume) => page.evaluate(async (volume) => {
+    const { attachSound, volumeFor } = await import('/src/collab/streams.ts')
+    if (!window.friendAudio) { window.friendAudio = new AudioContext(); attachSound('friend', window.friendAudio.createMediaStreamDestination().stream) }
+    volumeFor('friend', volume)
+  }, volume)
+  const talk = recordCard.locator('label.switch', { hasText: '同时开始对话' }), record = (name) => recordCard.getByRole('button', { name, exact: true }).waitFor(), friendRow = recordCard.locator('.record-voices li', { hasText: '好友' })
+  await micLabel.click(); await talk.click(); await record('录无声视频')
+  await friend(1); await record('开始录制'); assert.match(await friendRow.innerText(), /声音会录进视频/)
+  await friend(0); await record('录无声视频'); assert.match(await friendRow.innerText(), /已静音/)
+  await friend(1); await page.evaluate(async () => (await import('/src/mixer.ts')).setBus('friends', { muted: true })); await record('录无声视频'); assert.match(await friendRow.innerText(), /调音台里静音了/)
+  await page.evaluate(async () => { (await import('/src/mixer.ts')).setBus('friends', { muted: false }); (await import('/src/collab/streams.ts')).removeSound('friend'); await window.friendAudio.close() })
+  await friendRow.waitFor({ state: 'detached' }); await talk.click(); await micLabel.click()
   await recordCard.locator('.record-voices .off button').first().click()
   await settings.waitFor(); await recordCard.waitFor({ state: 'hidden' })
   await settings.locator('button[data-close]').click()
