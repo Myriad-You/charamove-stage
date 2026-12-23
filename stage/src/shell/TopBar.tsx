@@ -56,7 +56,7 @@ export function TopBar({ onTemplate, onGoal }: { onTemplate: (id: TemplateId) =>
     <header className="topbar" onPointerDown={(e) => e.stopPropagation()}>
       <div className="left">
         <button className="brand-home" title={tr("开始页")} aria-label={tr("开始页")} onClick={onStartPage}><img className="mark" src={`${import.meta.env.BASE_URL}${PRODUCT.mark}`} alt={PRODUCT.name} /></button>
-        <div className="menu-anchor scene-switcher"><input className="name" value={scene.name} aria-label={tr("舞台名字")} onChange={(e) => store.set({ name: e.target.value })} /><button className={pop === "scenes" ? "icon on" : "icon"} title={tr("切换镜头")} aria-expanded={pop === "scenes"} onClick={() => toggle("scenes")}><ChevronDown size={15} /></button>{pop === "scenes" && <ScenesMenu close={() => toggle(null)} onStartPage={() => { toggle(null); onStartPage() }} />}</div>
+        <div className="menu-anchor scene-switcher"><span className="scene-tag" aria-hidden="true" onClick={() => toggle('scenes')}>{tr('镜头')}</span><input className="name" value={scene.name} aria-label={tr("舞台名字")} onChange={(e) => store.set({ name: e.target.value })} /><button className={pop === "scenes" ? "icon on" : "icon"} title={tr("切换镜头")} aria-expanded={pop === "scenes"} onClick={() => toggle("scenes")}><ChevronDown size={15} /></button>{pop === "scenes" && <ScenesMenu close={() => toggle(null)} onStartPage={() => { toggle(null); onStartPage() }} />}</div>
       </div>
       <div className="seg mode">
         <button className="on" title={tr("编辑")} aria-label={tr("编辑")}><Pencil size={13} /><span className="mode-label">{tr("编辑")}</span></button>

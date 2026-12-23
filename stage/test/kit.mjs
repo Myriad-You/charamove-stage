@@ -20,7 +20,7 @@ try {
   // the 粉彩 look: every overlay scalloped, the chat in one framed box
   await page.locator('.rail .tool', { hasText: '素材' }).click()
   const panel = page.locator('.widgets-panel')
-  await panel.getByRole('button', { name: '整套放到舞台上', exact: true }).click(); await panel.getByRole('button', { name: /粉彩/ }).click()
+  await panel.getByRole('button', { name: '常用的四样一起放上', exact: true }).click(); await panel.getByRole('button', { name: /粉彩/ }).click()
   assert.ok(await page.evaluate(() => window.__stage.store.get().items.filter((i) => i.kind === 'widget').every((w) => w.look.frame === 'scallop' && w.look.panel === '#fcecf7')))
   const popup = context.waitForEvent('page'); await panel.getByRole('button', { name: '打开输出窗口', exact: true }).click(); output = await popup
   output.on('pageerror', (e) => errors.push('output: ' + e.message)); await output.setViewportSize({ width: 1920, height: 1080 }); await output.waitForFunction(() => document.querySelectorAll('canvas.widget-item').length === 4)
@@ -33,12 +33,13 @@ try {
   await feed(); await output.waitForTimeout(1600); await output.screenshot({ path: join(artifacts, '0-scalloped-overlays.png') })
 
   // one line; three backdrops, each shown as it comes; the second picked
+  await panel.getByRole('tab', { name: '生成整套画面', exact: true }).click()
   await panel.getByRole('textbox', { name: '一句话说说这场直播', exact: true }).fill('粉色系的小卧室，有羊羊抱枕，晚上聊天')
-  await panel.getByText('大约画 9 张图，用你的 OpenAI 密钥按服务商价格收费').waitFor()
-  await panel.getByRole('button', { name: '生成定调画面', exact: true }).click()
+  await panel.getByText('先画 3 张，挑好后再画约 6 张；用你的 OpenAI 密钥，按服务商价格收费').waitFor()
+  await panel.getByRole('button', { name: '先画 3 张样图', exact: true }).click()
   await page.waitForFunction(() => document.querySelectorAll('.kit-sets img').length === 3)
   assert.equal(drawn.length, 3); assert.ok(drawn.every((d) => d.to.endsWith('/generations') && !d.images && d.size === '1536x864' && /left third[^]*No writing\.$/.test(d.prompt)))
-  await panel.getByRole('button', { name: '定调画面 2', exact: true }).click()
+  await panel.getByRole('button', { name: '样图 2', exact: true }).click()
   await page.waitForFunction(() => [...document.querySelectorAll('.kit-sets button')].map((b) => getComputedStyle(b).borderTopColor === 'rgb(59, 123, 240)').join() === 'false,true,false')
   await page.screenshot({ path: join(artifacts, '5-panel.png') })
   const before = await page.evaluate(() => window.__stage.store.project().scenes.map((s) => s.id))

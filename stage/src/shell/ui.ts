@@ -7,8 +7,12 @@ export type Pop = null | 'add' | 'widgets' | 'settings' | 'templates' | 'help' |
 export type SettingsTab = 'general' | 'ai' | 'hotkeys' | 'account'
 export type ModelTab = 'chat' | 'speech' | 'realtime'
 
+export type Materials = 'one' | 'set' | 'picture'
+
 export type UiState = {
   pop: Pop
+  /** the page the 直播素材 card is on, or was left on */
+  materials: Materials
   /** the settings card opened from a panel or card: saving or closing it goes back there. AI 直播, 联播, the mixer and
    *  录制 wait behind it as they were (kept, hidden); 实时语音 and the model card open afresh */
   back: Pop
@@ -32,7 +36,7 @@ export type UiState = {
   blankScene: string | null
 }
 
-let state: UiState = { pop: null, back: null, detourBack: null, settingsTab: 'general', settingsModel: 'chat', forStart: false, voiceSetup: undefined, log: false, logView: 'history', castOpen: false, note: '', blankScene: null }
+let state: UiState = { pop: null, materials: 'one', back: null, detourBack: null, settingsTab: 'general', settingsModel: 'chat', forStart: false, voiceSetup: undefined, log: false, logView: 'history', castOpen: false, note: '', blankScene: null }
 const listeners = new Set<() => void>()
 
 /** one change, told once. A card other than settings takes the settings' way back and voice with it; a card other than
@@ -55,6 +59,11 @@ export const ui = {
   setPop(pop: Pop) { set({ pop }) },
   /** opens a card, or closes it when it is open; settings opens on 通用 */
   toggle(pop: Pop) { set((now) => ({ ...(pop === 'settings' ? { forStart: false, settingsTab: 'general' as const } : {}), pop: now.pop === pop ? null : pop })) },
+  /** is this page of the 直播素材 card in sight? */
+  showing: (page: Materials) => state.pop === 'widgets' && state.materials === page,
+  /** what a page of that card has to say while it is not in sight: at the bottom of the window, long enough to be read;
+   *  a closed card opens on that page next */
+  sayFor(page: Materials, note: string) { if (ui.showing(page)) return; if (state.pop !== 'widgets') set({ materials: page }); ui.say(note, 7000) },
   /** a card counts as open while settings opened from it is in front */
   kept: (pop: Pop) => state.pop === pop || (state.pop === 'settings' && state.back === pop),
   /** Settings → 连接 at one of its sections; from a card it goes back there, for a start it goes on with the start */

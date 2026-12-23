@@ -91,9 +91,8 @@ const isUpright = () => { const { width, height } = store.get(); return height >
 /** why one drawn the other way isn't in yet */
 export const turned = (upright: boolean) => upright ? tr('舞台现在不是竖屏，整套还没放：换回 9:16 再放，画好的图还留着') : tr('舞台现在是竖屏，整套还没放：换回 16:9 再放，画好的图还留着')
 const message = (e: unknown) => e instanceof Error ? e.message : String(e)
-const closed = () => ui.get().pop !== 'widgets'
-/** what went wrong, in the card; said at the bottom of the window when the card is closed */
-const tell = (error: string) => { set({ error }); if (closed()) ui.say(error) }
+/** what went wrong, in the card; said at the bottom of the window when its page is not in sight */
+const tell = (error: string) => { set({ error }); ui.sayFor('set', error) }
 
 /** one thing at a time: `work` runs, and may be cancelled (`here` false from then on) */
 async function go(step: Kit['step'], total: number, work: (signal: AbortSignal, here: () => boolean) => Promise<void>) {
@@ -133,6 +132,7 @@ export const startKit = (brain: BrainConfig, words: string, model: string) => go
   }))
   const none = sets.find((s) => s && !isDrawn(s))
   if (here() && !sets.some(isDrawn)) throw new Error(none && 'error' in none ? none.error : tr('模型没有返回图片，换个说法再试一次'))
+  if (here()) ui.sayFor('set', tr('样图画好了，到「直播素材」的「生成整套画面」里挑一张'))
 })
 
 /** a backdrop that didn't come, drawn again by itself */
@@ -141,7 +141,8 @@ export const redrawKit = (brain: BrainConfig, model: string, i: number) => go('s
   if (!theme || isDrawn(kit.sets[i])) return
   put(null)
   const made = await backdrop(at, theme, model, kit.upright, signal)
-  if (here()) put(shotOf(made))
+  if (!here()) return
+  put(shotOf(made)); ui.sayFor('set', made instanceof File ? tr('样图画好了，到「直播素材」的「生成整套画面」里挑一张') : tr(made.error))
 })
 
 const dataUrl = (file: Blob) => new Promise<string>((done, fail) => { const r = new FileReader(); r.onload = () => done(String(r.result)); r.onerror = () => fail(r.error); r.readAsDataURL(file) })
@@ -213,7 +214,7 @@ async function put(job: Job, here: () => boolean, anywhere: boolean) {
   if (other || isUpright() !== job.upright) {
     set({ held: [...kit.held.filter((j) => j.rest !== rest), job] })
     // that the stage stands the other way is said in the card for as long as it does (KitMaker.tsx)
-    if (other) tell(tr('项目换了，画好的图还留着')); else if (closed()) ui.say(turned(job.upright))
+    if (other) tell(tr('项目换了，画好的图还留着')); else ui.sayFor('set', turned(job.upright))
     return
   }
   // while someone may be watching, the stage stays on the scene it is on
@@ -222,7 +223,7 @@ async function put(job: Job, here: () => boolean, anywhere: boolean) {
   const lacks = extras((k) => !has(rest, k)), what = extrasNamed(lacks), lost = any(lacks) && job.lost && tr('{0}没画出来，其余的都放好了：{1}', what, job.lost), ids = made.map((s) => s.id)
   set({ held: kit.held.filter((j) => j.rest !== rest), lost: lost ? { ...lacks, scene: chat.id, game: game.id, quiet: ids.slice(2, 5), cover: ids.at(-1)!, all: ids, theme, file, upright: job.upright, whole: pics.set.key } : null, error: lost || '' })
   ui.say(lost ? (stay ? tr('{0}没画出来，其余的放好了，没有切过去，「闲聊」在「镜头」里；可以在「直播素材」里只补这些', what) : tr('{0}没画出来，其余的放好了，现在在「闲聊」；可以在「直播素材」里只补这些', what))
-    : stay ? tr('整套做好了：加了 6 个镜头，没有切过去；聊天用的叫「闲聊」，在「镜头」里') : tr('整套做好了：加了 6 个镜头，现在在「闲聊」'))
+    : stay ? tr('整套做好了：加了 6 个镜头，没有切过去；聊天用的叫「闲聊」，在「镜头」里') : tr('整套做好了：加了 6 个镜头，现在在「闲聊」；原来的画面还在，点左上角镜头名字旁的箭头切回去'), 7000)
 }
 
 /** only what the set was put on the stage without, into its scenes, those still there, in one step: the room's things

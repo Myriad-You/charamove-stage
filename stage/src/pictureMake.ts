@@ -18,8 +18,8 @@ let state: Making = { busy: false, error: '', held: null }, run: AbortController
 const listeners = new Set<() => void>()
 const set = (patch: Partial<Making>) => { state = { ...state, ...patch }; listeners.forEach((f) => f()) }
 export const useMaking = () => useSyncExternalStore((f) => { listeners.add(f); return () => { listeners.delete(f) } }, () => state)
-/** in the card; said at the bottom of the window when the card is closed */
-const tell = (error: string) => { set({ error }); if (ui.get().pop !== 'widgets') ui.say(error) }
+/** in the card; said at the bottom of the window when its page is not in sight */
+const tell = (error: string) => { set({ error }); ui.sayFor('picture', error) }
 
 export function cancelPicture() { run?.abort(); run = null; set({ busy: false }) }
 
