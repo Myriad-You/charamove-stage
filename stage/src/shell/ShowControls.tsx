@@ -27,7 +27,7 @@ export function ShowControls({ goal, partner, onStart }: { goal: Goal; partner: 
       {label && !conv.running && <button className="primary" onClick={brain.kind === 'demo' ? () => talk.start() : onStart}><Play size={14} />{tr(label)}</button>}
       {conv.running && !conv.paused && <button onClick={talk.pause}><Pause size={14} />{tr("暂停")}</button>}
       {conv.running && conv.paused && <button onClick={talk.resume}><Play size={14} />{tr("继续")}</button>}
-      <button className="icon" title={tr("停止")} disabled={!conv.running} onClick={() => { pttCancel(); talk.stop() }}><Square size={14} /></button>
+      {conv.running && <button className="danger" onClick={() => { pttCancel(); talk.stop() }}><Square size={13} />{tr("结束")}</button>}
       {r.phase === 'recording' && <><span className="sep" /><button className="rec live" title={tr("停止录制，做成视频")} onClick={() => void rec.stop()}><i className="rec-dot" /><Clock from={r.started} />{tr("停止录制")}</button></>}
       <span className="sep" />
       <button onClick={() => store.setMode('edit')}>{tr("回到编辑")}<kbd>Esc</kbd></button>

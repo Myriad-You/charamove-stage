@@ -584,7 +584,8 @@ button.link.get { padding: 0; font-size: 12px; }
 .solo-mode .cast { bottom:84px }
 /* 直播间 drops from the top bar at the right, over the side panel, not over the characters (the desktop's does the same) */
 .live-settings { width:420px;right:14px;top:62px;bottom:auto;max-height:calc(100vh - 208px);overflow:auto }
-.live-settings .section { padding:16px 18px }
+.live-settings .section { padding:14px 0 }
+.live-settings header + .section { padding-top:4px }
 .popover.desktop-live-settings { top: 62px; right: 14px; bottom: auto; width: min(430px, calc(100vw - 28px)); max-height: calc(100dvh - 164px); }
 .desktop-live-settings .hint, .desktop-live-settings .field > span { overflow-wrap: anywhere; text-wrap: balance; }
 .airi-game-status .row input { min-width: 0; flex: 1; }
@@ -615,8 +616,8 @@ button.link.get { padding: 0; font-size: 12px; }
 
 .panels-folded .console { right:96px }
 .live-footer { position:sticky;bottom:-16px;background:var(--panel);padding:12px 0 0;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;z-index:1 }
-.test-chat,.output-help { margin:12px 0;font-size:12px;color:var(--fg-3) }
-.test-chat>summary,.output-help>summary { cursor:pointer }
+.output-help { margin:12px 0;font-size:12px;color:var(--fg-3) }
+.output-help>summary { cursor:pointer }
 .live-dot.waiting { background:#d7a657 }
 
 
@@ -869,10 +870,10 @@ button.account-cta:hover:not(:disabled) { background:#68549e;border-color:#68549
 
 .system-output { display: block; font-size: 10px; color: var(--fg-3); line-height: 12px; }
 
-.audience-actions, .audience-throws { margin: 14px 0; border-top: 1px solid var(--line); padding-top: 12px; font-size: 12px; }
-.audience-actions > summary, .audience-throws > summary { cursor: pointer; display: flex; align-items: center; gap: 7px; font-weight: 600; color: var(--fg-2); list-style: none; }
-.audience-actions > summary::after, .audience-throws > summary::after { content: '⌄'; margin-left: auto; color: var(--fg-3); }
-.audience-actions[open] > summary::after, .audience-throws[open] > summary::after { transform: rotate(180deg); }
+.audience-actions, .audience-throws, .test-chat { margin: 14px 0; border-top: 1px solid var(--line); padding-top: 12px; font-size: 12px; }
+.audience-actions > summary, .audience-throws > summary, .test-chat > summary { cursor: pointer; display: flex; align-items: center; gap: 7px; font-weight: 600; color: var(--fg-2); list-style: none; }
+.audience-actions > summary::after, .audience-throws > summary::after, .test-chat > summary::after { content: ''; flex: none; width: 7px; height: 7px; margin: -4px 4px 0 auto; border: solid var(--fg-3); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+.audience-actions[open] > summary::after, .audience-throws[open] > summary::after, .test-chat[open] > summary::after { margin-top: 4px; transform: rotate(225deg); }
 .audience-actions .num { font-weight: 400; color: var(--fg-3); }
 .audience-rule { margin-top: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--hover); }
 .audience-rule-head, .audience-rule-bottom { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
