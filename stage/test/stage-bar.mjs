@@ -49,13 +49,19 @@ try {
   await page.waitForFunction(() => document.querySelectorAll('.sb-cast .pic img').length === 3)
   const stage = await box('.stage'), rest = await box('.sb-card')
   assert.ok(rest.top > stage.top && rest.bottom < stage.top + 80, 'over the stage\'s upper edge')
-  assert.equal(await page.evaluate(() => [...document.querySelectorAll('.sb-name')].every((name) => name.offsetWidth === 0)), true)
+  assert.equal(await page.evaluate(() => [...document.querySelectorAll('.sb-name')].every((name) => name.offsetHeight === 0)), true)
+  // at rest a tool is about as wide as its icon, all of them alike: their names' room is not kept
+  const widths = () => page.evaluate(() => [...document.querySelectorAll('.stage-bar .tool')].map((tool) => tool.offsetWidth)); report.tools = await widths()
+  assert.equal(report.tools.length, 5); assert.ok(report.tools.every((w) => w === report.tools[0] && w <= 44), 'tools at rest ' + report.tools)
   report.held = {}
   for (const [sel, n] of [['.actor-select', 0], ['.actor-select', 2], ['[data-tool=add]', 0], ['[data-tool=picture]', 0]]) {
     const at = await icon(sel, n)
     await page.evaluate(([sel, n]) => { window.seen = []; const e = document.querySelectorAll(sel)[n].querySelector('.face, svg'); const look = () => { const r = e.getBoundingClientRect(); window.seen.push(r.x + r.width / 2); window.looking = requestAnimationFrame(look) }; look() }, [sel, n])
     await page.mouse.move(at.x, at.y); await spread(true)
-    assert.deepEqual(await box('.stage'), stage, 'the stage keeps its size'); assert.ok((await box('.sb-card')).width > rest.width + 150, 'with the names')
+    assert.deepEqual(await box('.stage'), stage, 'the stage keeps its size'); const wide = await box('.sb-card')
+    // the names come under the faces and the icons: it grows little, and so about its middle
+    assert.ok(wide.height > rest.height && wide.width < rest.width + 40 && Math.abs(wide.left + wide.right - rest.left - rest.right) <= 40, 'with the names: ' + JSON.stringify([rest, wide]))
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.sb-cast .sb-name')].map((name) => name.offsetHeight > 10 && name.textContent)), ['小雨', 'Alexandrina', '阿光'])
     await away(); const off = await page.evaluate((x) => { cancelAnimationFrame(window.looking); return Math.max(...window.seen.map((one) => Math.abs(one - x))) }, at.x)
     assert.ok(off <= 1.5, `${sel} ${n} moved ${off}`); report.held[sel + n] = off
   }
@@ -137,9 +143,12 @@ try {
   // whatever the width and the language, it stays in the window, clear of the panel, and every tool has its name
   for (const locale of ['zh-Hans', 'en', 'ja']) for (const width of [761, 850, 999, 1000, 1100, 1280]) {
     await page.evaluate(async (locale) => (await import('/src/i18n.ts')).setLocale(locale), locale); await page.setViewportSize({ width, height: 760 }); await page.mouse.move(300, 740); await spread(false)
-    const at = await icon('[data-tool=add]'); await page.mouse.move(at.x, at.y); await spread(true)
-    const fit = await page.evaluate(() => { const bar = document.querySelector('.sb-card').getBoundingClientRect(); return { left: Math.round(bar.left), clear: Math.round(document.querySelector('.panel').getBoundingClientRect().left - bar.right), names: [...document.querySelectorAll('.stage-bar .tool > span:last-child')].filter((name) => name.offsetHeight > 10 && name.scrollWidth <= name.offsetWidth).length } })
-    assert.ok(fit.left >= 0 && fit.clear >= 0 && fit.names === 5, locale + width + JSON.stringify(fit)); assert.ok(Math.abs((await icon('[data-tool=add]')).x - at.x) <= 1.5, 'still under the pointer: ' + locale + width)
+    for (const cell of ['.sb-cell', '[data-tool=add]', '[data-tool=picture]']) {
+      const at = await icon(cell); await page.mouse.move(at.x, at.y); await spread(true)
+      const fit = await page.evaluate(() => { const bar = document.querySelector('.sb-card').getBoundingClientRect(); return { left: Math.round(bar.left), clear: Math.round(document.querySelector('.panel').getBoundingClientRect().left - bar.right), names: [...document.querySelectorAll('.stage-bar .tool > span:last-child')].filter((name) => name.offsetHeight > 10 && name.scrollWidth <= name.offsetWidth && name.offsetWidth <= name.parentElement.offsetWidth).length } })
+      assert.ok(fit.left >= 0 && fit.clear >= 0 && fit.names === 5, locale + width + JSON.stringify(fit)); assert.ok(Math.abs((await icon(cell)).x - at.x) <= 1.5, `${cell} still under the pointer: ${locale} ${width}`)
+      await page.mouse.move(300, 740); await spread(false)
+    }
   }
   await page.evaluate(async () => (await import('/src/i18n.ts')).setLocale('zh-Hans')); await page.setViewportSize({ width: 1440, height: 900 })
 

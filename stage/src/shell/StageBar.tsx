@@ -16,13 +16,11 @@ import './stage-bar.css'
 
 /** how long the pointer rests on the bar before it spreads, and stays off it before it closes */
 const OPEN_AFTER = 90, CLOSE_AFTER = 320
-/** what spreading adds to a named cell besides the name: the gap before it and the wider padding (stage-bar.css) */
-const NAMED = 13
 /** the most characters that stand in the bar; with more, one place is 更多's, where the others are */
 const MOST = 4
-/** what stands in it takes this much, and more where it is tight: the tools and 角色 with their names (the longest language's),
- *  a face's cell with the gap after it, and the 开播 steps' button */
-const WIDE = { tools: 356, cell: 48, guide: 124 }, TIGHT = { tools: 276, cell: 44, guide: 62 }
+/** what stands in it takes this much, and less where it is tight: the tools and 角色, and a face's cell with the gap after it,
+ *  with room on either side for what their names add (the longest language's), and the 开播 steps' button */
+const WIDE = { tools: 352, cell: 55, guide: 122 }, TIGHT = { tools: 295, cell: 40, guide: 60 }
 
 type Popup = { of: 'character'; id: string } | { of: 'more' } | null
 const middle = (e: Element) => { const box = e.getBoundingClientRect(); return box.x + box.width / 2 }
@@ -38,14 +36,13 @@ export function StageBar({ top, guide, onCard }: {
   const [guideOpen, setGuideOpen] = useState(true), [steps, setSteps] = useState(0)
   const [aside, setAside] = useState(false)
   const timer = useRef(0), over = useRef(false), keyed = useRef(false), touch = useRef(false)
-  // a narrower bar: fewer faces, and no names where they don't fit (a face says its own when the pointer rests on it)
+  // a narrower bar: fewer faces
   const [area, setArea] = useState(1000), tight = area < 660, locale = getLocale()
   const cast = scene.items.filter((i): i is CharacterItem => i.kind === 'character')
   const size = tight ? TIGHT : WIDE, places = Math.min(MOST, Math.floor((area - size.tools - (guide ? size.guide : 0)) / size.cell))
   const shown = cast.length > places ? cast.slice(0, Math.max(0, places - 1)) : cast, rest = cast.slice(shown.length)
   // a character gone from the bar takes its menu along
   const popup = asked && (asked.of === 'more' ? rest.length > 0 : shown.some((c) => c.id === asked.id)) ? asked : null
-  const [named, setNamed] = useState(true)
   const opened = pop === 'add' || pop === 'widgets' || pop === 'collab' ? pop : null
   const open = near || !!popup || !!opened
 
@@ -70,31 +67,26 @@ export function StageBar({ top, guide, onCard }: {
     setNear(true)
   }
 
+  // the names are measured again in their own font
+  const [fonts, setFonts] = useState(false)
+  useEffect(() => { void document.fonts.ready.then(() => setFonts(true)) }, [])
   useLayoutEffect(() => {
     const el = root.current!, measure = () => setArea(el.clientWidth)
     measure()
     const seen = new ResizeObserver(measure); seen.observe(el)
     return () => seen.disconnect()
   }, [])
-  // how wide it is at rest: measured only when what stands in it changes, as measuring ends a move that is going on
-  const rest0 = useRef(0), words = cast.map((c) => c.name + doing(c, conv)).join()
-  useLayoutEffect(() => { rest0.current = settled(false, (bar) => bar.offsetWidth) }, [tight, !!guide, shown.length, rest.length, locale])
-  // each name's width, for the transition; and whether there is room for them, keeping every cell in its place
+  // the room each tool's name takes, for the transition
   useLayoutEffect(() => {
-    const widths = [...root.current!.querySelectorAll<HTMLElement>('.sb-name')].map((name) => {
-      const w = Math.ceil((name.firstElementChild as HTMLElement).offsetWidth); name.style.setProperty('--w', w + 'px')
-      return w + NAMED
-    })
-    // it may have to spread to one side alone, so half of the room beside it at rest is what there is
-    setNamed(rest0.current + widths.reduce((sum, w) => sum + w, 0) <= (area + rest0.current) / 2)
-  }, [area, tight, !!guide, shown.length, rest.length, locale, words])
+    for (const name of root.current!.querySelectorAll<HTMLElement>('.tool > span:last-child')) name.parentElement!.style.setProperty('--w', name.offsetWidth + 'px')
+  }, [tight, locale, fonts])
   useEffect(() => setShift(0), [area])
   // a card opened from the bar, or from anywhere else, stands under its button
   useLayoutEffect(() => {
     if (!opened) return
     const at = settled(true, (bar) => { const button = bar.querySelector(`[data-tool=${opened === 'collab' ? 'add' : opened}]`); return button && middle(button) })
     if (at) onCard(Math.round(at))
-  }, [opened, shift, area, named, cast.length])
+  }, [opened, shift, area, cast.length])
 
   // a press elsewhere closes what the bar opened, and so does Esc; while something is dragged on the stage it steps aside
   useEffect(() => {
@@ -143,7 +135,7 @@ export function StageBar({ top, guide, onCard }: {
   const toggle = (next: NonNullable<Popup>) => { if (opened) ui.setPop(null); setPopup((now) => now && now.of === next.of && (now.of === 'more' || (next.of === 'character' && now.id === next.id)) ? null : next) }
   const live = (c: CharacterItem) => conv.speaking?.who === c.id ? 's-speaking' : conv.waiting === c.id ? 's-yours' : conv.thinking === c.id ? 's-thinking' : ''
 
-  return <div ref={root} className={`stage-bar${named ? ' named' : ''}${open ? ' open' : ''}${tight ? ' tight' : ''}${aside ? ' aside' : ''}`} style={{ top, '--shift': shift + 'px' } as CSSProperties}
+  return <div ref={root} className={`stage-bar${open ? ' open' : ''}${tight ? ' tight' : ''}${aside ? ' aside' : ''}`} style={{ top, '--shift': shift + 'px' } as CSSProperties}
     onPointerDown={(e) => { e.stopPropagation(); keyed.current = false; touch.current = e.pointerType === 'touch' }}
     onFocus={(e) => { if (card.current?.contains(e.target) && e.target.matches(':focus-visible')) { keyed.current = !over.current; spread(e.target) } }}
     onBlur={(e) => { if (e.currentTarget.contains(e.relatedTarget)) return; if (e.relatedTarget) setPopup(null); if (!over.current) setNear(false) }}
@@ -153,15 +145,15 @@ export function StageBar({ top, guide, onCard }: {
       <div className="sb-cast" role="group" aria-label={tr("角色列表")}>
         {!cast.length && <p className="hint">{tr("还没有角色")}</p>}
         {shown.map((c) => <div className="sb-at" key={c.id}>
-          <button className={`sb-cell actor-select${selected === c.id ? ' selected' : ''}${c.hidden ? ' away' : ''}`} aria-expanded={popup?.of === 'character' && popup.id === c.id} title={!named ? `${c.name} · ${doing(c, conv)}` : undefined} aria-label={`${c.name} · ${doing(c, conv)}${c.muted ? ' · ' + tr("静音") : ''}`}
+          <button className={`sb-cell actor-select${selected === c.id ? ' selected' : ''}${c.hidden ? ' away' : ''}`} aria-expanded={popup?.of === 'character' && popup.id === c.id} title={`${c.name} · ${doing(c, conv)}`} aria-label={`${c.name} · ${doing(c, conv)}${c.muted ? ' · ' + tr("静音") : ''}`}
             onClick={() => { store.select(c.id); toggle({ of: 'character', id: c.id }) }} onContextMenu={(e) => { e.preventDefault(); if (opened) ui.setPop(null); setPopup({ of: 'character', id: c.id }) }}>
-            <Face c={c} live={live(c)} /><Name title={c.name} note={doing(c, conv)} tone={live(c)} />
+            <Face c={c} live={live(c)} /><span className="sb-name">{c.name}</span>
           </button>
           {popup?.of === 'character' && popup.id === c.id && <CharacterMenu c={c} state={doing(c, conv)} onDone={shut} />}
         </div>)}
         {rest.length > 0 && <div className="sb-at">
           <button className="sb-cell sb-more" aria-expanded={popup?.of === 'more'} aria-label={`${tr('更多')} +${rest.length}`} onClick={() => toggle({ of: 'more' })}>
-            <span className={`face ${rest.map(live).find(Boolean) ?? ''}`}><em>+{rest.length}</em></span><Name title={tr('更多')} />
+            <span className={`face ${rest.map(live).find(Boolean) ?? ''}`}><em>+{rest.length}</em></span><span className="sb-name">{tr('更多')}</span>
           </button>
           {popup?.of === 'more' && <div className="sb-popup card" id="stage-cast-list">{rest.map((c) => <ActorRow key={c.id} c={c} conv={conv} selected={selected === c.id} />)}</div>}
         </div>}
@@ -174,10 +166,6 @@ export function StageBar({ top, guide, onCard }: {
     {/* kept while closed: it counts the steps as they are done */}
     {guide && <div className="sb-steps card cast-guide" hidden={!guideOpen || !!popup || !!opened}>{guide(setSteps)}</div>}
   </div>
-}
-
-function Name({ title, note, tone = '' }: { title: string; note?: string; tone?: string }) {
-  return <span className="sb-name"><span><b>{title}</b>{note !== undefined && <small className={tone}>{note}</small>}</span></span>
 }
 
 function Face({ c, live }: { c: CharacterItem; live: string }) {
