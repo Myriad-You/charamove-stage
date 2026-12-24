@@ -218,9 +218,9 @@ try {
   // a wider window never says less
   { const folds = []; for (let width = 780; width <= 1240; width += 20) { await page.setViewportSize({ width, height: 700 }); folds.push([width, await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(document.querySelector('.topbar').dataset.fold.split(' ').filter(Boolean).length)))))]) }
     assert.ok(folds.every(([, n], i) => !i || n <= folds[i - 1][1]) && folds[0][1] > 0 && folds.at(-1)[1] === 0, JSON.stringify(folds)) }
-  // 録画 gives up 動画ができました last of all, in the narrowest window with a system's buttons in the bar, and what gave way for it is back once the video is put away
+  // 録画 gives up 動画ができました last of all, in a window just wide enough for the mark beside a system's buttons, and what gave way for it is back once the video is put away
   const fold = (want) => page.waitForFunction((want) => { const now = document.querySelector('.topbar').dataset.fold.split(' '); return now.includes('news') === want && now.includes('mark') === want }, want)
-  await page.setViewportSize({ width: 765, height: 700 }); await page.evaluate(() => { document.querySelector('.topbar').style.paddingRight = '145px'; void window.__stage.rec.start({ mic: false, talk: false }) }); await page.locator('.topbar .rec.live').waitFor(); await page.waitForTimeout(1500)
+  await page.setViewportSize({ width: 801, height: 700 }); await page.evaluate(() => { document.querySelector('.topbar').style.paddingRight = '145px'; void window.__stage.rec.start({ mic: false, talk: false }) }); await page.locator('.topbar .rec.live').waitFor(); await page.waitForTimeout(1500)
   await page.evaluate(() => { void window.__stage.rec.stop() }); await page.waitForFunction(() => document.querySelector('.topbar .rec.news:not(:has(.num))')); await fold(true)
   await page.evaluate(() => window.__stage.rec.reset()); await fold(false); assert.equal(await page.evaluate(() => document.querySelector('.topbar .mark').getBoundingClientRect().height), 26)
   assert.deepEqual(errors, []); report.errors = errors; await writeFile(join(artifacts, 'results.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify(report, null, 2))
