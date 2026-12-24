@@ -178,7 +178,7 @@
 .app.next .cast .cast-scroll { padding-bottom: 46px; }
 
 /* ---------------------------------------------------------------- the editor on a phone or a narrow window */
-.app.narrow .rail, .app.narrow .sidebar-toggle, .app.narrow .panel { display: none; }
+.app.narrow .panel { display: none; }
 .app.narrow.selected .panel { display: block; position: absolute; left: 8px; right: 8px; top: 60px; bottom: calc(var(--console-h, 130px) + 22px); width: auto; z-index: var(--z-pop); }
 .app.narrow .topbar { gap: 4px; padding-inline: 8px; }
 .app.narrow .topbar .mark { width: 74px; }
@@ -190,7 +190,7 @@
 .narrow-menu .dropdown .item b { font-weight: 400; display: flex; align-items: center; gap: 6px; }
 /* 更多 in a wide window */
 .more-menu .dropdown { width: 208px; }
-.more-menu .more-button { padding: 0; width: 32px; height: 32px; }
+.more-menu .more-button, .panel-toggle { padding: 0; width: 32px; height: 32px; }
 .topbar .more-menu .item { flex-direction: row; align-items: center; gap: 10px; }
 .app.narrow .cast { display: none; }
 .app.narrow.cast-open .cast { display: flex; left: 8px; right: 8px; top: 60px; bottom: calc(var(--console-h, 130px) + 22px); width: auto; z-index: var(--z-pop); }

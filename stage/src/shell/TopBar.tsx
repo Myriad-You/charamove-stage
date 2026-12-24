@@ -1,9 +1,10 @@
-// The top bar: the stage's name and its menu, edit / show, undo, templates, 直播间, 录制, 输出到 OBS, and one menu for what
-// is needed less: the mixer, the project, settings and the keys; on a phone, that menu has what doesn't fit.
+// The top bar: the stage's name and its menu, edit / show, undo, templates, 直播间, 录制, 输出到 OBS, one menu for what
+// is needed less (the mixer, the project, settings and the keys; on a phone, what doesn't fit), and at the end, over the
+// panel on the right, what folds that away and brings it back.
 import { PRODUCT } from '../core/product'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDown, Menu as MenuIcon, CircleHelp, Ellipsis, FolderOpen, LayoutTemplate, LoaderCircle, MessagesSquare, Volume2, MonitorPlay, Pencil, Play, Redo2, Save, Settings, Undo2 } from 'lucide-react'
+import { ChevronDown, Menu as MenuIcon, CircleHelp, Ellipsis, FolderOpen, LayoutTemplate, LoaderCircle, MessagesSquare, Volume2, MonitorPlay, PanelRightClose, PanelRightOpen, Pencil, Play, Redo2, Save, Settings, Undo2 } from 'lucide-react'
 import { playDemo } from '../brain'
 import { talk } from '../conversation'
 import { store, useScene } from '../scene'
@@ -12,6 +13,7 @@ import { OTHER_TEMPLATES, TEMPLATES, type TemplateId } from '../templates'
 import { GOALS } from './goals'
 import type { Goal } from '../scene'
 import { downloadProject, openProject, projectFile } from '../project'
+import { settingsLabel } from '../Inspector'
 import { ScenesMenu } from '../ScenesMenu'
 import { Menu } from './Menu'
 import { tr, useLocale } from '../i18n'
@@ -23,10 +25,11 @@ import { FriendState } from './OntoStage'
 import { RecordButton } from './RecordCard'
 import { throwsName } from '../throws'
 
-export function TopBar({ onTemplate, onGoal }: { onTemplate: (id: TemplateId) => void; onGoal: (goal: Goal) => void }) {
+export function TopBar({ onTemplate, onGoal, folded, onFold }: { onTemplate: (id: TemplateId) => void; onGoal: (goal: Goal) => void; folded: boolean; onFold: () => void }) {
   const { pop, castOpen } = useUi(), toggle = ui.toggle, say = ui.say
   const onStartPage = () => ui.setPop('start'), onCast = () => ui.set((now) => ({ castOpen: !now.castOpen }))
-  const { scene, canUndo, canRedo } = useScene()
+  const { scene, selected, canUndo, canRedo } = useScene()
+  const panel = tr(folded ? '展开{0}' : '收起{0}', settingsLabel(scene.items.find((i) => i.id === selected)))
   const narrow = useNarrow(), bar = useRef<HTMLElement>(null)
   useFold(bar, !narrow, useLocale())
   const openRoom = () => toggle('live')
@@ -107,6 +110,7 @@ export function TopBar({ onTemplate, onGoal }: { onTemplate: (id: TemplateId) =>
             <button className="item" onClick={() => toggle('help')}><CircleHelp size={16} />{tr('快捷键')}<kbd>?</kbd></button>
           </Menu>}
         </div>}
+        {!narrow && <button className="panel-toggle" title={panel} aria-label={panel} aria-expanded={!folded} onClick={onFold}>{folded ? <PanelRightOpen size={16} /> : <PanelRightClose size={16} />}</button>}
       </div>
       {io && createPortal(<div className="project-progress" role="dialog" aria-modal="true" onKeyDown={(event) => { event.stopPropagation(); if (event.key === 'Escape') { event.preventDefault(); task.current?.abort() } if (event.key === 'Tab') { event.preventDefault(); event.currentTarget.querySelector('button')?.focus() } }} aria-label={tr(io === 'open' ? '正在打开项目…' : '正在保存项目…')}>
         <div className="card"><LoaderCircle className="spin" size={22} /><b>{tr(io === 'open' ? '正在打开项目…' : '正在保存项目…')}</b>{io === 'save' && <progress value={progress} max={1} />}<button autoFocus onClick={() => task.current?.abort()}>{tr('取消')}</button></div>

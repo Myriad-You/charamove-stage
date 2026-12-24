@@ -8,7 +8,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 
 import { LoaderCircle } from 'lucide-react'
 import { playDemo } from './brain'
 import { conversation, talk, useConversation } from './conversation'
-import { Panel, PanelTab } from './Inspector'
+import { Panel } from './Inspector'
 import { characters, hadSaved, participants, store, useScene, type Goal } from './scene'
 import { controlSettings } from './workflow'
 import { Stage, type Insets, type MenuAt, type Zoom } from './Stage'
@@ -78,7 +78,7 @@ export default function App() {
   const { mode, scene } = useScene()
   const hasAI = participants(scene).some((c) => c.lines === 'ai')
   const { pop, settingsTab, settingsModel, forStart, voiceSetup, back, detourBack, log, logView, castOpen, note, blankScene, beside } = useUi()
-  // the right panel folded to a tab (⌘\), remembered
+  // the right panel folded away (⌘\), remembered
   const [bare, setBareNow] = useState(() => { try { return localStorage.getItem(FOLDED) === '1' } catch { return false } })
   const setBare = (b: boolean | ((b: boolean) => boolean)) => setBareNow((x) => {
     const v = typeof b === 'function' ? b(x) : b
@@ -265,7 +265,7 @@ export default function App() {
   })
   // the stage's room: the same whatever is open (only ⌘\ changes it)
   // a phone: the stage above the intro card (or compact chat bar while chatting) at the bottom
-  const around: Insets = narrow && !show ? { top: 56, right: 8, bottom: 150, left: 8 } : show ? (phone ? { top: 12, right: 8, bottom: conv.running && conv.mode === 'chat' ? 140 : 360, left: 8 } : { top: 0, right: 0, bottom: 0, left: 0 }) : { top: 56, right: bare ? 80 : 312, bottom: hasAI ? 124 : 76, left: 0 }
+  const around: Insets = narrow && !show ? { top: 56, right: 8, bottom: 150, left: 8 } : show ? (phone ? { top: 12, right: 8, bottom: conv.running && conv.mode === 'chat' ? 140 : 360, left: 8 } : { top: 0, right: 0, bottom: 0, left: 0 }) : { top: 56, right: bare ? 0 : 312, bottom: hasAI ? 124 : 76, left: 0 }
   const { insets, ...bar } = barPlace(useWindowSize(), around, scene, !narrow && !show)
   // the middle of the button a card of the bar's opened from: the card stands under it
   const [cardAt, setCardAt] = useState(0)
@@ -302,13 +302,13 @@ export default function App() {
       onPointerDown={() => setMenu(null)} onDragEnter={onDragEnter} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       <Stage insets={insets} bar={bar.foot} onMenu={setMenu} zoom={zoom} setZoom={setZoom} empty={narrow || blankScene === scene.id ? null : <StartPage onGoal={(g, p) => void pickGoal(g, p)} onTemplate={template} onAdd={() => ui.setPop('add')} />} />
       {show ? (phone ? <PhoneIntro onDemo={() => beginDemo()} /> : <ShowControls goal={goal} partner={partner} onStart={startNow} />) : <>
-        <TopBar onTemplate={template} onGoal={(g) => void pickGoal(g, false, true)} />
+        <TopBar onTemplate={template} onGoal={(g) => void pickGoal(g, false, true)} folded={bare} onFold={() => setBare((b) => !b)} />
         <CrowdNotice insets={insets} />
         <DemoLoading insets={insets} />
         <UpdateNote insets={insets} />
         {!narrow && <StageBar top={bar.top} guide={guide} onCard={setCardAt} />}
         {((pop === 'start' && (scene.items.length > 0 || blankScene === scene.id)) || (narrow && !scene.items.length && !pop && blankScene !== scene.id)) && <div className="start-overlay"><StartPage onGoal={(g, p) => void pickGoal(g, p)} onTemplate={template} onAdd={() => ui.setPop('add')} onClose={() => ui.setPop(null)} /></div>}
-        {bare ? <PanelTab onOpen={() => setBare(false)} /> : <Panel onFold={() => setBare(true)} onAccount={ui.openAccount} onVoice={(id) => ui.openModels('speech', false, null, id)} />}
+        {!bare && <Panel onAccount={ui.openAccount} onVoice={(id) => ui.openModels('speech', false, null, id)} />}
         {narrow && <Cast onFriend={onFriend} friendOn={pop === 'collab'} guide={guide?.()} />}
         {(goal === 'perform' && !partner) || !ai.length ? <SoloStatus>{pop !== 'checklist' && scene.items.some((i) => i.kind === 'character') && <button className="st-tag solo-checks" onClick={() => ui.setPop('checklist')}>{tr('准备清单')}</button>}</SoloStatus>
           : <Console goal={goal} partner={partner} optionsOpen={pop === 'start-options'} onOptions={() => ui.toggle('start-options')} onChecklist={() => ui.toggle('checklist')} onStart={startNow}
@@ -322,7 +322,7 @@ export default function App() {
         {features.collab && (kept('collab') || ((beside || friendsReady) && pop === 'add')) && <Kept on={pop === 'collab'}><Suspense fallback={null}><CollabPanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('speech', false, 'collab')} /></Suspense></Kept>}
         {kept('live') && <Kept on={pop === 'live'}><Suspense fallback={null}><LivePanel goal={goal} partner={partner} onClose={() => ui.setPop(detourBack)} /></Suspense></Kept>}
         {pop === 'realtime' && <Suspense fallback={null}><RealtimePanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('realtime', false, 'realtime')} /></Suspense>}
-        {log && <Suspense fallback={null}><Transcript view={logView} setView={(view) => ui.set({ logView: view })} onClose={() => ui.set({ log: false })} right={bare ? 80 : 324} /></Suspense>}
+        {log && <Suspense fallback={null}><Transcript view={logView} setView={(view) => ui.set({ logView: view })} onClose={() => ui.set({ log: false })} right={bare ? 12 : 324} /></Suspense>}
         {(pop === 'add' || (beside && pop === 'collab')) && <Kept on={pop === 'add'}><AddCharacter onClose={() => { if (ui.get().pop === 'add') ui.setPop(null) }} onSignIn={() => ui.set({ settingsTab: 'account', pop: 'settings' })} /></Kept>}
         {pop === 'widgets' && <Suspense fallback={null}><WidgetsPanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('chat')} /></Suspense>}
         {pop === 'settings' && <><div className="scrim" onPointerDown={ui.closeSettings} /><Suspense fallback={<SettingsLoading />}><SettingsCard key={voiceSetup ?? 'settings'} forVoice={voiceSetup} initialTab={settingsTab} initialModel={settingsModel} forStart={forStart} returns={back !== null} onContinue={continueAfterModel} onResetLayout={resetLayout} onAdd={() => ui.set({ forStart: false, pop: 'add' })} onClose={ui.closeSettings} /></Suspense></>}

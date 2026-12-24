@@ -30,7 +30,6 @@ import { Section, Seg, Slider, Switch } from './controls'
 import { WidgetPanel } from './WidgetSettings'
 import { WIDGET_LABEL } from './widgets'
 import { AvatarView } from './AvatarView'
-import { SidebarToggle } from './SidebarToggle'
 import { CONTROLS, controlOf, controlSettings } from './workflow'
 import { keysOf, MOVE_KEYS } from './characterKeys'
 import { modeOf } from './control'
@@ -43,14 +42,14 @@ import { CARD_LIMITS } from './characterCard'
 import { SITE } from './host'
 import { can } from './bodies/formats'
 
-const settingsLabel = (item?: Item) => tr(item ? ({ character: '角色设置', subtitle: '字幕设置', text: '文字设置', image: '图片设置', widget: '直播素材设置' })[item.kind] : '舞台设置')
+/** what the panel is of: the stage, or what is selected */
+export const settingsLabel = (item?: Item) => tr(item ? ({ character: '角色设置', subtitle: '字幕设置', text: '文字设置', image: '图片设置', widget: '直播素材设置' })[item.kind] : '舞台设置')
 
-export function Panel({ onFold, onAccount, onVoice }: { onFold: () => void; onAccount: () => void; onVoice: (character: string) => void }) {
+export function Panel({ onAccount, onVoice }: { onAccount: () => void; onVoice: (character: string) => void }) {
   const { scene, selected } = useScene()
   const item = scene.items.find((i) => i.id === selected)
   const patch = (p: Partial<Item>) => { if (item) store.patch(item.id, p) }
   return <>
-    <SidebarToggle folded={false} label={settingsLabel(item)} onToggle={onFold} />
     <aside className="panel" onPointerDown={(e) => e.stopPropagation()}>
       {item ? <>
         <header className="panel-head">
@@ -380,14 +379,6 @@ export const BACKGROUNDS: { c: string; t: string }[] = [
   { c: 'linear-gradient(180deg, #e7f1ff 0%, #fbfdff 70%)', t: '晴空' }, { c: 'radial-gradient(circle at 50% 25%, #3a3157 0%, #15131c 70%)', t: '夜晚' },
   { c: '#1b1b20', t: '深色' }, { c: '#00b140', t: '绿幕' }, { c: 'transparent', t: '透明（给 OBS）' },
 ]
-
-/** the panel folded: a small tab at the right edge, saying what the panel holds */
-export function PanelTab({ onOpen }: { onOpen: () => void }) {
-  const { scene, selected } = useScene(), item = scene.items.find((i) => i.id === selected)
-  return <nav className="rail right" onPointerDown={(e) => e.stopPropagation()} aria-label={settingsLabel(item)}>
-    <SidebarToggle folded label={settingsLabel(item)} onToggle={onOpen} />
-  </nav>
-}
 
 function SceneSettings() {
   const { scene } = useScene()

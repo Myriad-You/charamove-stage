@@ -70,6 +70,9 @@ try {
     await page.keyboard.press('Escape'); await page.locator(menu).waitFor({ state: 'detached' })
     assert.ok(await page.evaluate((button) => document.activeElement === document.querySelector('.topbar ' + button), button), 'back at ' + button)
   }
+  // the panel folds away and comes back by the top bar's last button, which says whose settings they are
+  const fold = page.locator('.topbar .right > button').last(); assert.equal(await fold.getAttribute('title'), '收起舞台设置')
+  await fold.click(); await page.locator('.panel').waitFor({ state: 'detached' }); await select('c0'); await page.locator('.topbar [title="展开角色设置"]').click(); await page.locator('.panel').waitFor(); await select(null)
   // 对话记录 is whole at any width
   await set({ log: true, logView: 'history' })
   for (const width of [900, 700, 610, 390]) { await page.setViewportSize({ width, height: 800 }); await page.waitForTimeout(200); assert.ok(await page.locator('.transcript').evaluate((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth }), '对话记录 ' + width) }
