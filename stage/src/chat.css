@@ -25,7 +25,7 @@
 @media (max-width: 900px) {
   .run-bar { flex-wrap: wrap; }
 }
-@media (max-width: 600px) {
+@media (max-width: 760px) {
   .transcript { left: 12px; right: 12px !important; width: auto; max-width: calc(100vw - 24px); }
 }
 @media (hover: none) { .transcript .line .acts { opacity: 1; } }

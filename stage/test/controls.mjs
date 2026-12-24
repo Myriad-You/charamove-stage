@@ -47,7 +47,7 @@ try {
     ['设置 · 通用', '.popover.settings', { pop: 'settings', settingsTab: 'general' }], ['设置 · 连接', '.popover.settings', { pop: 'settings', settingsTab: 'ai', settingsModel: 'realtime' }], ['设置 · 帐号', '.popover.settings', { pop: 'settings', settingsTab: 'account' }],
     ['对话记录', '.transcript', { pop: null, log: true, logView: 'history' }], ['记忆', '.transcript', { pop: null, log: true, logView: 'memory' }],
   ]) {
-    await set({ pop: null, log: false }); await set(state); await page.locator(card).first().waitFor(); await page.waitForTimeout(150)
+    await set({ pop: null, log: false }); await set(state); await page.locator(card).first().waitFor(); if (name === '对话记录') await page.locator('.transcript .acts .link').waitFor(); await page.waitForTimeout(150)
     assert.deepEqual(await odd(card), [true, []], name)
   }
   await set({ pop: null, log: false })
@@ -70,11 +70,16 @@ try {
     await page.keyboard.press('Escape'); await page.locator(menu).waitFor({ state: 'detached' })
     assert.ok(await page.evaluate((button) => document.activeElement === document.querySelector('.topbar ' + button), button), 'back at ' + button)
   }
+  // 对话记录 is whole at any width
+  await set({ log: true, logView: 'history' })
+  for (const width of [900, 700, 610, 390]) { await page.setViewportSize({ width, height: 800 }); await page.waitForTimeout(200); assert.ok(await page.locator('.transcript').evaluate((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth }), '对话记录 ' + width) }
+  await set({ log: false })
   // on the smallest phones nothing of the top bar lies on what is beside it
-  for (const width of [390, 360, 320]) {
+  for (const [width, recording] of [[390], [360], [320], [320, true], [360, true], [400, true]]) {
+    if (recording && !await page.locator('.topbar .rec.live').count()) { await page.evaluate(() => void window.__stage.rec.start({ mic: false, talk: false })); await page.locator('.topbar .rec.live').waitFor() }
     await page.setViewportSize({ width, height: 800 }); await page.locator('.app.narrow').waitFor(); await page.waitForTimeout(300)
     const spans = await page.evaluate(() => [...document.querySelectorAll('.topbar :is(button, input)')].filter((e) => e.offsetWidth).map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right] }).sort((a, b) => a[0] - b[0]))
-    assert.ok(spans.every(([left, right], i) => right <= width && (!i || left >= spans[i - 1][1] - .5)), width + ' ' + JSON.stringify(spans))
+    assert.ok(spans.every(([left, right], i) => right <= width && (!i || left >= spans[i - 1][1] - .5)), width + (recording ? ' recording ' : ' ') + JSON.stringify(spans))
   }
   assert.deepEqual(errors, []); console.log('controls ok')
 } catch (error) { console.error(error, errors); process.exitCode = 1 } finally { await browser?.close(); server?.kill() }

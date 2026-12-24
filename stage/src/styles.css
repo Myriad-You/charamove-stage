@@ -436,7 +436,7 @@ button.rec.live .rec-dot { background: #fff; animation: blink 1.2s ease-in-out i
 .hint button.link { display: inline; padding: 0; font-size: inherit; height: auto; vertical-align: baseline; }
 .popover .field { margin: 12px 0 0; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 6px; }
-.pick { flex-direction: column; justify-content: flex-start; gap: 4px; border-radius: var(--r-m); padding: 8px 2px; white-space: normal; text-wrap: balance; border-color: transparent; }
+.pick { flex-direction: column; justify-content: flex-start; gap: 4px; border-radius: var(--r-m); padding: 8px 2px; white-space: normal; overflow-wrap: anywhere; text-wrap: balance; border-color: transparent; }
 .pick:hover { border-color: var(--line); }
 .pick img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: var(--hover); }
 .ctx { position: fixed; width: 200px; padding: 6px; z-index: var(--z-menu); }

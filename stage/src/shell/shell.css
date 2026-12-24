@@ -199,6 +199,9 @@
 .app.narrow .topbar .scene-switcher > button { flex: none; }
 /* 录制 keeps its dot and its title; the word gives its room to the stage name */
 .app.narrow .topbar .rec:not(.live) { font-size: 0; gap: 0; padding: 0; width: 32px; height: 32px; }
+.app.narrow .topbar .rec.live { font-size: 0; padding-inline: 8px; }
+.app.narrow .topbar .rec.live .num { font-size: 13px; }
+@media (max-width: 359px) { .app.narrow .topbar .rec.live { padding-inline: 6px; } .app.narrow .topbar .rec.live .rec-dot { display: none; } }
 .app.narrow .topbar .output-button { padding-inline: 10px; }
 @media (max-width: 399px) { .app.narrow .topbar .output-button { font-size: 0; gap: 0; padding: 0; width: 32px; height: 32px; } }
 /* where the bar is too long for its names, buttons go by their icons (fold.ts); each title says the name. 录制 keeps its words while they tell how it goes, as long as there is room */

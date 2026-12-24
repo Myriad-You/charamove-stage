@@ -28,7 +28,7 @@ export function useShortcuts(keys: Keys) {
         const x = [...document.querySelectorAll<HTMLButtonElement>('.popover button[data-close], .card.transcript button[data-close]')].find((button) => button.getClientRects().length > 0)
         if (x) { x.click(); return }
       }
-      if (t.closest('input, textarea, select, [contenteditable="true"]') || (e.key === ' ' && t.closest('button, summary'))) {
+      if (t.closest('input, textarea, select, [contenteditable="true"]') || (e.code === 'Space' && t.closest('button, summary'))) {
         // a switch in a menu isn't typing
         if (e.key === 'Escape' && t.closest('.shots-menu')) k0.current.escape()
         return
