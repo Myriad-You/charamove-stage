@@ -87,13 +87,10 @@ try{
  assert.equal(requests.length,0,'all localized demos use bundled speech only')
  await page.evaluate(async()=>(await import('/src/i18n.ts')).setLocale('zh-Hans'))
  await page.evaluate(()=>{window.journeyCanvases=[...document.querySelectorAll('canvas.character')]})
- await page.locator('.sidebar-toggle.left.expanded').click();await page.locator('.sidebar-toggle.right.expanded').click()
- const left=await page.locator('.sidebar-toggle.left.collapsed').boundingBox(),right=await page.locator('.sidebar-toggle.right.collapsed').boundingBox()
- assert.equal(left.width,right.width);assert.equal(left.height,right.height);assert.equal(left.y,right.y)
- assert.equal(await page.locator('.sidebar-toggle.left.collapsed svg.lucide-chevron-right').count(),1);assert.equal(await page.locator('.sidebar-toggle.right.collapsed svg.lucide-chevron-left').count(),1)
+ await page.locator('.sidebar-toggle.expanded').click();assert.equal(await page.locator('.sidebar-toggle.collapsed svg.lucide-chevron-left').count(),1)
  assert.equal(await page.locator('canvas.character:visible').count(),3)
- await page.screenshot({path:join(artifacts,'matching-sidebars.png')})
- await page.locator('.sidebar-toggle.left.collapsed').click();await page.locator('.sidebar-toggle.right.collapsed').click();assert.equal(await page.evaluate(()=>window.journeyCanvases.every((c,i)=>c===document.querySelectorAll('canvas.character')[i])),true)
+ await page.screenshot({path:join(artifacts,'panel-folded.png')})
+ await page.locator('.sidebar-toggle.collapsed').click();assert.equal(await page.evaluate(()=>window.journeyCanvases.every((c,i)=>c===document.querySelectorAll('canvas.character')[i])),true)
  // the persona is out of the way: the card opens on 谁来演, the persona on its own page
  assert.equal(await page.locator('.panel .card-pages [aria-selected="true"]').innerText(),'谁来演');assert.equal(await page.locator('.panel').getByText('人设与风格',{exact:true}).count(),0)
  const motion=page.locator('.tracking-adjustments');await motion.locator(':scope > summary').click();await motion.locator('.tracking-mapping > summary').click()
@@ -153,7 +150,7 @@ try{
  await page.locator('.popover.settings .settings-head button[data-close]').click();report.settings='Bailian model automatically enables native TTS with separate character voices; demo preserves API config; changing provider clears its key; its voice comes from the stream, the stored file never read'
  for(const locale of ['zh-Hans','zh-Hant','en','ja']){
   await page.locator('.topbar button:has(svg.lucide-settings)').click();await page.locator('.language-select').selectOption(locale);await page.locator('.settings-head button[data-close]').click();await page.setViewportSize({width:1100,height:760})
-  await page.locator('.actor-select').first().click();await page.screenshot({path:join(artifacts,'workspace-'+locale+'.png')});assert.equal(await page.locator('.panel').evaluate(e=>e.scrollWidth>e.clientWidth),false);assert.equal(await page.locator('.cast').evaluate(e=>e.scrollWidth>e.clientWidth),false)
+  await page.locator('.actor-select').first().click();await page.screenshot({path:join(artifacts,'workspace-'+locale+'.png')});assert.equal(await page.locator('.panel').evaluate(e=>e.scrollWidth>e.clientWidth),false);assert.equal(await page.evaluate(()=>{const bar=document.querySelector('.sb-card').getBoundingClientRect(),room=document.querySelector('.stage-bar').getBoundingClientRect();return bar.left>=room.left-1&&bar.right<=room.right+1}),true)
   await page.locator('.topbar button:has(svg.lucide-settings)').click();await page.locator('.account-tab').click();assert.equal(await page.locator('.account-benefit').count(),3);assert.equal(await page.locator('.account-panel').evaluate(e=>e.scrollWidth>e.clientWidth),false);await page.screenshot({path:join(artifacts,'account-'+locale+'.png')});await page.locator('.settings-head button[data-close]').click()
  }
  assert.deepEqual(errors,[]);report.errors=errors;await writeFile(join(artifacts,'results.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2))

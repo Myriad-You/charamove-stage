@@ -174,7 +174,7 @@ try {
     const characters = () => page.evaluate(() => window.__stage.store.get().items.filter((i) => i.kind === 'character').length)
     const kept = () => page.evaluate(async () => (await (await import('/src/vault.ts')).kept()).length)
     const [placed, keptBefore] = [await characters(), await kept()]
-    if (!(await page.locator('.popover.add').isVisible())) await page.locator('.rail button.tool', { hasText: '角色' }).click()
+    if (!(await page.locator('.popover.add').isVisible())) await page.locator('[data-tool=add]').click()
     const input = page.locator('.popover.add input[type=file][accept=".livliv,.zip,.vrm"]')
     for (const [name, text] of [['notes.livliv', '这不是 LivLiv 模型包：请选 LivLiv 导出的 .livliv、zip 或文件夹'], ['avatar.vrm', '这不是 VRM 文件']]) {
       await input.setInputFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.from('this is not a model') })
@@ -192,7 +192,7 @@ try {
     const kept = () => page.evaluate(async () => (await (await import('/src/vault.ts')).kept()).length)
     const [placed, keptBefore] = [await characters(), await kept()]
     await page.evaluate(() => { const put = window.__put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (...args) { const request = put.apply(this, args); this.transaction.abort(); return request } })
-    if (!(await page.locator('.popover.add').isVisible())) await page.locator('.rail button.tool', { hasText: '角色' }).click()
+    if (!(await page.locator('.popover.add').isVisible())) await page.locator('[data-tool=add]').click()
     await page.locator('.popover.add input[type=file][accept=".livliv,.zip,.vrm"]').setInputFiles({ name: 'unkept.vrm', mimeType: 'application/octet-stream', buffer: Buffer.from(vrm) })
     await page.locator('.toast', { hasText: '已放到舞台上，但没能存进这台电脑（空间不够或是无痕窗口），重新加载后会不见' }).waitFor()
     await page.evaluate(() => { IDBObjectStore.prototype.put = window.__put })
@@ -203,7 +203,7 @@ try {
   }
   // a picture slot of PNG 立绘 takes PNG, WebP or GIF: a JPEG dropped on one is refused there and then, in words
   {
-    if (!(await page.locator('.popover.add').isVisible())) await page.locator('.rail button.tool', { hasText: '角色' }).click()
+    if (!(await page.locator('.popover.add').isVisible())) await page.locator('[data-tool=add]').click()
     await page.locator('.popover.add button', { hasText: 'PNG 立绘' }).click()
     const jpeg = await page.evaluateHandle(() => { const d = new DataTransfer(); d.items.add(new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16])], 'face.jpg', { type: 'image/jpeg' })); return d })
     await page.locator('.popover.add .png-form .slot').first().dispatchEvent('drop', { dataTransfer: jpeg })

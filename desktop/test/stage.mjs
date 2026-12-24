@@ -136,7 +136,7 @@ try {
   await page.locator('.output-settings button[aria-label="关闭"]').click()
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setBounds({ width: 1100, height: 700 }))
   await page.waitForTimeout(300); await page.screenshot({ path: join(artifacts, 'minimum-1100.png') })
-  report.clipped = await page.locator('.topbar button,.talkbar button,.panel,.cast').evaluateAll((elements) => elements.filter((el) => { const r = el.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth || r.bottom > innerHeight }).map((el) => el.textContent.trim()))
+  report.clipped = await page.locator('.topbar button,.talkbar button,.panel,.sb-card').evaluateAll((elements) => elements.filter((el) => { const r = el.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth || r.bottom > innerHeight }).map((el) => el.textContent.trim()))
   assert.deepEqual(report.clipped, []); assert.deepEqual(errors, [])
   await writeFile(join(artifacts, 'results.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify(report, null, 2))
 } catch (error) {

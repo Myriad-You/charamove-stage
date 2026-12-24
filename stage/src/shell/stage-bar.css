@@ -1,0 +1,82 @@
+/* The bar over the stage (StageBar.tsx): faces and icons at rest, with names under the pointer. Everything that makes it
+   wider runs on the same clock as where it stands, on the page's own layout, so the cell under the pointer holds still. */
+.stage-bar { --move: 220ms cubic-bezier(.3, 0, .2, 1); position: absolute; left: 12px; right: 324px; z-index: calc(var(--z-panel) + 2); display: flex; justify-content: center; pointer-events: none; transition: opacity .12s; }
+/* beside the folded panel's tab, still over the middle of the stage */
+.panels-folded .stage-bar { left: 124px; right: 204px; }
+.stage-bar.aside { opacity: 0; }
+.stage-bar.aside * { pointer-events: none !important; }
+.stage-bar .face :is(i, em, b) { font-style: normal; }
+.sb-card { position: relative; left: 0; display: flex; align-items: center; gap: 8px; flex: none; height: 54px; padding: 0 8px; border-radius: 27px; background: var(--panel); pointer-events: auto; transition: height var(--move), border-radius var(--move), left var(--move); }
+.stage-bar.open .sb-card { left: var(--shift); height: 60px; border-radius: 16px; }
+.sb-cast, .stage-bar .rail { position: relative; display: flex; align-items: center; gap: 4px; }
+.sb-cast > .hint { margin: 0 4px 0 8px; white-space: nowrap; font-size: 13px; }
+.sb-line { flex: none; width: 1px; height: 28px; background: var(--line); }
+.sb-at { position: relative; }
+
+.stage-bar .sb-cell { position: static; flex: none; justify-content: flex-start; gap: 0; height: 44px; min-height: 0; padding: 0 4px; border: 0; border-radius: 22px; background: none; color: var(--fg); transition: padding var(--move), border-radius var(--move), height var(--move); }
+.stage-bar .sb-cell:hover { background: var(--hover); }
+.stage-bar .sb-cell.selected { background: var(--accent-soft); }
+.stage-bar.open .sb-cell { height: 48px; border-radius: 12px; }
+.sb-name { width: 0; overflow: hidden; opacity: 0; line-height: 16px; transition: width var(--move), margin var(--move), opacity .12s; }
+.sb-name > span { display: flex; flex-direction: column; width: max-content; text-align: left; }
+.sb-name b { max-width: 116px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
+/* the state's words keep room for the longer ones, so the bar doesn't sway as the talk goes round */
+.sb-name small { min-width: 50px; max-width: 116px; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--fg-2); white-space: nowrap; }
+.sb-name small.s-speaking { color: var(--ok); }
+.sb-name small.s-yours { color: #a35f00; }
+.sb-more .sb-name b { font-weight: 500; color: var(--fg-2); }
+/* the names, where there is room for them (StageBar.tsx) */
+.stage-bar.open.named .sb-cell { padding: 0 8px 0 5px; }
+.stage-bar.open.named .sb-name { width: var(--w); margin-left: 8px; opacity: 1; transition: width var(--move), margin var(--move), opacity .16s 70ms; }
+
+.stage-bar .face { position: relative; flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; }
+.stage-bar .face > em, .stage-bar .face .pic { display: grid; place-items: center; width: 36px; height: 36px; overflow: hidden; border-radius: 50%; }
+.stage-bar .face > em { font-size: 13px; font-weight: 600; line-height: 1; color: #fff; }
+.stage-bar .face .pic { background: #e9e5f2; }
+.stage-bar .face img { display: block; width: 36px; height: 36px; object-fit: cover; }
+.stage-bar .face .close img { transform: scale(1.95); transform-origin: 50% 14%; }
+.sb-more .face > em { background: var(--hover); color: var(--fg-2); }
+.stage-bar .face.s-speaking > :first-child { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ok); }
+.stage-bar .face.s-yours > :first-child { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--wait); }
+.sb-cell.away .face > :first-child { opacity: .4; filter: grayscale(1); }
+.stage-bar .mark { position: absolute; right: -3px; bottom: -3px; display: flex; align-items: center; justify-content: center; gap: 1.5px; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px; background: #6d675d; color: #fff; box-shadow: 0 0 0 2px #fff; }
+.stage-bar .mark.s-speaking { background: var(--ok); }
+.stage-bar .mark b { width: 2.5px; height: 2.5px; border-radius: 50%; background: #fff; }
+.stage-bar .mark.s-speaking b { width: 2px; height: 7px; border-radius: 1px; }
+.stage-bar .mark.s-speaking b:nth-child(2) { height: 10px; }
+.stage-bar .mark.s-speaking b:nth-child(3) { height: 5px; }
+
+.stage-bar .tool { position: relative; flex: none; flex-direction: column; justify-content: center; gap: 0; min-width: 58px; height: 44px; min-height: 0; padding: 0 3px; border: 0; border-radius: 12px; background: var(--panel); font-size: 12px; line-height: 15px; color: var(--fg-2); transition: height var(--move); }
+.stage-bar .tool svg { flex: none; width: 18px; height: 18px; }
+/* 好友联播 on, or how many ask to come on: at the icon's corner */
+.stage-bar .friend-state { position: absolute; top: 3px; left: calc(50% + 5px); margin: 0; pointer-events: none; }
+.stage-bar .friend-state:has(.room-count) .live-dot { display: none; }
+.stage-bar .tool:hover { background: var(--hover); color: var(--fg); }
+.stage-bar .tool.on { background: var(--accent-soft); color: var(--accent); }
+.stage-bar .tool > span:last-child { height: 0; overflow: hidden; opacity: 0; white-space: nowrap; transition: height var(--move), opacity .12s; }
+.stage-bar.open .tool { height: 48px; }
+.stage-bar.open .tool > span:last-child { height: 17px; padding-top: 2px; opacity: 1; transition: height var(--move), opacity .16s 70ms; }
+/* the window is not much wider than a phone's: closer together, so the tools keep their names */
+.stage-bar.tight :is(.rail, .sb-cast) { gap: 0; }
+.stage-bar.tight .tool { min-width: 42px; padding: 0 1px; font-size: 11px; }
+.stage-bar.tight .sb-guide { gap: 5px; padding: 0 8px 0 6px; }
+.stage-bar.tight .sb-guide b { display: none; }
+.stage-bar.still, .stage-bar.still * { transition: none !important; }
+
+.sb-popup { position: absolute; top: calc(100% + 14px); left: 0; z-index: 1; min-width: 196px; max-height: 50vh; padding: 6px; overflow-y: auto; }
+.sb-popup header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; padding: 6px 9px 7px; font-size: 13px; }
+.sb-popup header b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sb-popup header small { flex: none; font-size: 12px; color: var(--fg-3); }
+.sb-popup .item { width: 100%; justify-content: flex-start; gap: 9px; padding: 8px 9px; border: 0; border-radius: 9px; background: none; font-size: 13px; white-space: nowrap; }
+.sb-popup .item:hover { background: var(--hover); }
+.sb-popup .actor-row { width: 230px; margin: 0; }
+
+.sb-guide { flex: none; gap: 7px; height: 32px; padding: 0 12px 0 8px; border: 0; border-radius: 999px; background: var(--hover); font-size: 12px; white-space: nowrap; }
+.sb-guide b { font-weight: inherit; }
+.sb-guide i { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle, var(--panel) 44%, transparent 47%), conic-gradient(var(--ok) calc(var(--done) * 100%), #d8d3c9 0); }
+/* at the stage's side, not over the middle, where the face is that the steps are about (a small window has no room beside it) */
+.sb-steps { position: absolute; top: calc(100% + 10px); left: 32px; width: 264px; max-height: calc(100vh - 260px); padding: 4px; overflow-y: auto; pointer-events: auto; }
+.panels-folded .sb-steps { left: -80px; }
+.sb-steps[hidden] { display: none; }
+
+@media (prefers-reduced-motion: reduce) { .stage-bar { --move: 1ms; } }

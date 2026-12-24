@@ -29,14 +29,23 @@ import { WIDGET_LABEL } from './widgets'
 
 export type Insets = { top: number; right: number; bottom: number; left: number }
 export type Zoom = 'fit' | number
+/** the room round the stage while it is edited, and under it for its caption */
+const PAD = 32, FOOT = 28
+/** how the whole stage fits the window while it is edited: its scale, and where its top is */
+export function fitted(room: { w: number; h: number }, insets: Insets, scene: { width: number; height: number }) {
+  const w = room.w - insets.left - insets.right - PAD * 2, h = room.h - insets.top - insets.bottom - PAD * 2 - FOOT
+  const scale = Math.max(0.05, Math.min(w / scene.width, h / scene.height))
+  return { scale, top: insets.top + PAD + Math.max(0, (h - scene.height * scale) / 2) }
+}
 export type MenuAt = { id: string; x: number; y: number }
 type Guide = { axis: 'x' | 'y'; at: number }
 type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
 export const ZOOMS = [0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2]
 
-/** mark: the LivLiv mark in the corner (the output window on livliv.ai/stage on the free plan, outputFeed.ts) */
-export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false }: {
-  insets: Insets; empty: ReactNode; onMenu: (m: MenuAt) => void; zoom: Zoom; setZoom: (z: Zoom) => void; mark?: boolean
+/** mark: the LivLiv mark in the corner (the output window on livliv.ai/stage on the free plan, outputFeed.ts).
+ *  `bar`: where the bar over the stage ends, for the selection's toolbar to stay clear of it */
+export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false, bar = 0 }: {
+  insets: Insets; bar?: number; empty: ReactNode; onMenu: (m: MenuAt) => void; zoom: Zoom; setZoom: (z: Zoom) => void; mark?: boolean
 }) {
   const { scene, selected, mode } = useScene()
   const box = useRef<HTMLDivElement>(null)
@@ -51,7 +60,7 @@ export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false }: {
     return () => ro.disconnect()
   }, [])
   const edit = mode === 'edit'
-  const pad = edit ? 32 : 0, foot = edit ? 28 : 0  // room under the stage for its caption
+  const pad = edit ? PAD : 0, foot = edit ? FOOT : 0
   const availW = room.W - insets.left - insets.right - pad * 2, availH = room.H - insets.top - insets.bottom - pad * 2 - foot
   const fit = Math.max(0.05, Math.min(availW / scene.width, availH / scene.height))
   const s = !edit || zoom === 'fit' ? fit : zoom
@@ -84,7 +93,7 @@ export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false }: {
           {scene.crop && scene.width > scene.height && <span className="crop" style={{ width: h * 9 / 16 }}><em>{tr("9:16 裁切")}</em></span>}
           {scene.items.map((c) => c.kind === 'character' && !c.hidden && c.x + c.w / 2 > 0 && c.x + c.w / 2 < scene.width && c.y < scene.height && <Tag key={c.id} c={c} s={s} stageH={scene.height} near={c.id === hover || c.id === selected} />)}
           {guides.map((g, i) => <span key={i} className={`snap ${g.axis}`} style={g.axis === 'x' ? { left: g.at * s } : { top: g.at * s }} />)}
-          {sel && <Selection item={sel} s={s} drag={drag} />}
+          {sel && <Selection item={sel} s={s} drag={drag} bar={bar - top} />}
         </div>
       )}
       {edit && (
@@ -227,7 +236,9 @@ function Placed({ item, edit, scale, drag, onMenu, onHover }: { item: Item; edit
 
 const subtitleOf = (i: SubtitleItem, items: Item[]) => i.of === 'all' ? tr("所有人") : (items.find((c) => c.id === i.of) as CharacterItem | undefined)?.name ?? ''
 
-function Selection({ item, s, drag }: { item: Item; s: number; drag: Drag }) {
+/** the bar over the stage: about half as wide as this at rest */
+const BAR_HALF = 270
+function Selection({ item, s, drag, bar }: { item: Item; s: number; drag: Drag; bar: number }) {
   const { scene } = useScene()
   const picture = useImageGeometry(item)
   if (picture?.hidden) return null
@@ -240,7 +251,9 @@ function Selection({ item, s, drag }: { item: Item; s: number; drag: Drag }) {
   // the toolbar above, or under the item when there is no room above it
   const above = bounds.y * s > 52, half = item.kind === 'character' ? 160 : 100
   const toolbarX = Math.max(Math.min(half, scene.width * s / 2), Math.min(scene.width * s - half, x + w / 2))
-  const toolbarY = above ? Math.min(scene.height * s, bounds.y * s) - 10 : Math.max(0, (bounds.y + bounds.h) * s) + 34
+  const over = Math.min(scene.height * s, bounds.y * s) - 10, clear = bar + 44
+  // where the bar over the stage would cover it, just under the bar
+  const toolbarY = !above ? Math.max(0, (bounds.y + bounds.h) * s) + 34 : over < clear && Math.abs(toolbarX - scene.width * s / 2) < BAR_HALF + half ? clear : over
   return <>
     <span className="sel-frame" style={{ left: x, top: y, width: w, height: h, transform: r.rotation ? "rotate(" + r.rotation + "rad)" : undefined }} />
     {label && <span className="sel-label" style={{ left: bounds.x * s, top: (bounds.y + bounds.h) * s + 6 }}>{tr(label)}</span>}
@@ -276,7 +289,7 @@ function Toolbar({ item, style }: { item: Item; style: CSSProperties }) {
 }
 
 /** a character's name and who gives its lines, at its feet (inside the stage, however low it stands): under the
- *  mouth or selected, and while it thinks or waits for you (the cast below the stage says it all the time) */
+ *  mouth or selected, and while it thinks or waits for you (the bar over the stage says it all the time) */
 function Tag({ c, s, stageH, near }: { c: CharacterItem; s: number; stageH: number; near: boolean }) {
   const conv = useConversation()
   const [, redraw] = useState(0)

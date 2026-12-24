@@ -8,10 +8,7 @@ export type PrefGroup = 'layout' | 'locale' | 'quality' | 'inputs' | 'mixer'
   | 'connections' | 'account' | 'scenes' | 'characters' | 'audience' | 'collab' | 'window' | 'dev'
 
 export const PREFS = {
-  'livliv-stage:panel-folded': { group: 'layout', about: 'the side panels hidden (bare stage)' },
-  'livliv-stage:left-folded': { group: 'layout', about: 'the left panel folded' },
-  'livliv-stage:tools-folded': { group: 'layout', about: 'the tools folded (older builds)' },
-  'livliv-stage:cast-folded': { group: 'layout', about: 'the cast folded (older builds)' },
+  'livliv-stage:panel-folded': { group: 'layout', about: 'the panel on the right folded' },
   'livliv-stage:locale': { group: 'locale', about: 'the interface language' },
   'livliv-stage:quality': { group: 'quality', about: 'the rendering quality' },
   'livliv-stage:inputs': { group: 'inputs', about: 'the camera and microphone chosen' },

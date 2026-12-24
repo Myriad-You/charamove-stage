@@ -97,9 +97,8 @@ try {
   if (packaged) {
     assert.equal(await page.evaluate(() => typeof window.__stage), 'undefined')
     await page.evaluate(() => { window.packagedCanvas = document.querySelector('canvas.character') })
-    await page.getByRole('button', { name: '收起舞台内容', exact: true }).click()
-    assert.equal(await page.locator('.cast').count(), 0)
-    assert.equal(await page.locator('.rail .tool').count(), 0)
+    assert.equal(await page.locator('.stage-bar .actor-select').count(), 3)
+    assert.equal(await page.locator('.stage-bar .tool').count(), 5)
     assert.equal(await page.locator('canvas.character:visible').count(), 3)
     await page.keyboard.press('Meta+Backslash'); assert.equal(await page.locator('.panel').count(), 0)
     assert.equal(await page.locator('canvas.character:visible').count(), 3)
@@ -108,7 +107,6 @@ try {
     assert.equal(await page.locator('canvas.character:visible').count(), 3)
     await page.keyboard.press('Escape'); await page.locator('.app.edit').waitFor()
     assert.equal(await page.evaluate(() => window.packagedCanvas === document.querySelector('canvas.character')), true)
-    await page.getByRole('button', { name: '展开舞台内容', exact: true }).click(); await page.locator('.cast').waitFor()
     for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja']) {
       await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.language-select').selectOption(locale); await page.locator('.settings-head button[data-close]').click()
       await page.setViewportSize({ width: 1100, height: 760 }); await page.locator('.scene-switcher > button').click(); await page.locator('.shot-start').click(); await page.locator('.start-page .welcome-demo').waitFor()
@@ -117,7 +115,7 @@ try {
     }
     await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.language-select').selectOption('zh-Hans'); await page.locator('.settings-head button[data-close]').click()
     await page.setViewportSize({ width: 1440, height: 900 }); await page.screenshot({ path: join(artifacts, 'packaged-workspace.png') })
-    report.packagedUI = 'actual packaged app and isolated profile; unified left fold, right fold, preview retain all three canvases; one-click demo and four locale layouts'
+    report.packagedUI = 'actual packaged app and isolated profile; the bar over the stage, the panel folded, preview retain all three canvases; one-click demo and four locale layouts'
   }
   assert.deepEqual(errors, []); report.errors = errors; await writeFile(join(artifacts, 'results.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify(report, null, 2))
 } catch (error) { await page?.screenshot({ path: join(artifacts, 'failure.png') }).catch(() => {}); console.error(error); console.error(artifacts); process.exitCode = 1 }

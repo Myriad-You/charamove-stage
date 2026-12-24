@@ -215,22 +215,19 @@ try {
     assert.equal(await page.locator('.settings').evaluate((element) => element.scrollWidth > element.clientWidth), false)
     await page.screenshot({ path: join(artifacts, 'models-390-' + locale + '.png') })
   }
-  // the left rail's five tools stand two by two: each name whole and clear of the next in every language, and the cast
-  // below starts under them
+  // the bar over the stage, spread: its five tools in a row, each name whole and clear of the next in every language
   await page.setViewportSize({ width: 1440, height: 900 })
   for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja']) {
     await page.evaluate(async (locale) => (await import('/src/i18n.ts')).setLocale(locale), locale)
-    await page.locator('.rail .tool').first().waitFor()
-    const rail = await page.evaluate(() => {
+    await page.evaluate(() => document.querySelector('.stage-bar').classList.add('still', 'open'))
+    const bar = await page.evaluate(() => {
       const box = (element) => { const { left, right, top, bottom } = element.getBoundingClientRect(); return { left, right, top, bottom } }
-      return { lang: document.documentElement.lang, rail: box(document.querySelector('.rail')), cast: box(document.querySelector('.cast')), names: [...document.querySelectorAll('.rail .tool span')].map(box) }
+      return { lang: document.documentElement.lang, card: box(document.querySelector('.sb-card')), names: [...document.querySelectorAll('.stage-bar .tool > span:last-child')].map((name) => { const range = document.createRange(); range.selectNodeContents(name); return box(range) }) }
     })
-    assert.equal(rail.lang, locale); assert.equal(rail.names.length, 5, 'five tools: ' + locale)
-    assert.ok(rail.names.every((name) => name.right - name.left > 0 && name.left >= rail.rail.left && name.right <= rail.rail.right), 'tool names stay in the rail: ' + locale)
-    assert.ok(rail.names.every((a, i) => rail.names.every((b, j) => i >= j || a.bottom <= b.top || b.bottom <= a.top || a.right <= b.left || b.right <= a.left)), 'tool names stand clear of each other: ' + locale)
-    const rows = Object.values(Object.groupBy(rail.names, (name) => Math.round(name.top))).map((row) => row.length)
-    assert.deepEqual(rows, [2, 2, 1], 'two by two: ' + locale)
-    assert.ok(rail.cast.top >= rail.rail.bottom, 'the cast starts under the rail: ' + locale)
+    assert.equal(bar.lang, locale); assert.equal(bar.names.length, 5, 'five tools: ' + locale)
+    assert.ok(bar.names.every((name) => name.right - name.left > 0 && name.left >= bar.card.left && name.right <= bar.card.right && name.bottom <= bar.card.bottom), 'tool names stay in the bar: ' + locale)
+    assert.ok(bar.names.every((name, i) => !i || (name.left >= bar.names[i - 1].right && Math.abs(name.top - bar.names[0].top) < 1)), 'in a row, clear of each other: ' + locale)
+    await page.evaluate(() => document.querySelector('.stage-bar').classList.remove('still', 'open'))
   }
   await page.evaluate(async () => (await import('/src/i18n.ts')).setLocale('zh-Hans'))
   // closed: back in the realtime panel too
@@ -258,7 +255,7 @@ try {
   // a new text starts clear of the AI label; its colours stand six in a row, and so does the stage's background
   // (square: where the label reaches lowest)
   const shape = await page.evaluate(() => { const { store } = window.__stage, { width, height } = store.get(); store.set({ width: 1080, height: 1080 }); return { was: { width, height }, chosen: store.selected() } })
-  await page.locator('.rail .tool').nth(2).click(); await page.locator('.swatches').first().waitFor()
+  await page.locator('[data-tool=text]').click(); await page.locator('.swatches').first().waitFor()
   const added = await page.evaluate(() => { const { store } = window.__stage, scene = store.get(), label = document.querySelector('.ai-label'); return { id: store.selected(), top: scene.items.find((i) => i.id === store.selected()).y, label: label.offsetTop + label.offsetHeight } })
   assert.ok(added.label > 0 && added.top > added.label, 'clear of the AI label: ' + JSON.stringify(added))
   const grids = () => page.locator('.swatches').evaluateAll((all) => all.map((grid) => Object.values(Object.groupBy([...grid.querySelectorAll('.swatch')], (one) => one.offsetTop)).map((row) => row.length)))

@@ -12,6 +12,8 @@ const root = fileURLToPath(new URL('..', import.meta.url)), stage = fileURLToPat
 const artifacts = await mkdtemp(join(tmpdir(), 'stage-collab-native-')), source = join(artifacts, 'app'), archive = join(artifacts, 'app.asar')
 const errors = [], apps = [], report = { artifacts }
 const backend = createServer((_request, response) => response.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ signed_in: false, available: false })))
+/** the bar's 角色, on its friends' page */
+const openFriends = async (page) => { await page.locator('[data-tool=add]').click(); await page.locator('.popover.add [data-page=collab]').click() }
 const until = async (read, check, message) => {
   const deadline = Date.now() + 20000
   while (Date.now() < deadline) { const value = await read(); if (check(value)) return value; await new Promise((resolve) => setTimeout(resolve, 50)) }
@@ -51,7 +53,7 @@ try {
     }
     assert.equal(await page.evaluate(() => typeof window.__stage), 'undefined', 'production renderer, no debug hooks')
     assert.equal((await page.evaluate(() => window.livlivDesktop.collab.get())).enabled, false)
-    await page.locator('.cast-friend').click(); await page.getByLabel('你的名字', { exact: true }).fill(name)
+    await openFriends(page); await page.getByLabel('你的名字', { exact: true }).fill(name)
     await page.locator('.collab-microphone').click()
     assert.equal(await page.getByLabel('分享麦克风', { exact: true }).isChecked(), false)
     return page
@@ -63,7 +65,7 @@ try {
     await host.locator('.collab-panel button[data-close]').click()
     await host.locator('.topbar button:has(svg.lucide-settings)').click()
     await host.locator('.general-language .language-select').selectOption(locale)
-    await host.locator('.settings-head button[data-close]').click(); await host.locator('.cast-friend').click()
+    await host.locator('.settings-head button[data-close]').click(); await openFriends(host)
     await host.setViewportSize({ width: 390, height: 844 })
     const box = await host.locator('.collab-panel').boundingBox()
     assert.ok(box.x >= 0 && box.x + box.width <= 391, JSON.stringify({ locale, box }))
@@ -72,7 +74,7 @@ try {
   }
   await host.setViewportSize({ width: 1440, height: 900 })
   await host.locator('.collab-panel button[data-close]').click(); await host.locator('.topbar button:has(svg.lucide-settings)').click()
-  await host.locator('.general-language .language-select').selectOption('zh-Hans'); await host.locator('.settings-head button[data-close]').click(); await host.locator('.cast-friend').click()
+  await host.locator('.general-language .language-select').selectOption('zh-Hans'); await host.locator('.settings-head button[data-close]').click(); await openFriends(host)
   await host.getByLabel('你的名字', { exact: true }).fill('Host')
   if (await host.getByLabel('分享麦克风', { exact: true }).isChecked()) await host.locator('.collab-microphone').click()
   await host.locator('.collab-panel').screenshot({ path: join(artifacts, 'self-hosting-panel.png') })
@@ -120,7 +122,7 @@ try {
   await host.getByRole('button', { name: '启动服务', exact: true }).click()
   await until(() => host.evaluate(() => window.livlivDesktop.collab.get()), (value) => value.enabled && !value.network, 'loopback choice did not apply')
   await host.getByRole('button', { name: '停止服务', exact: true }).click()
-  await host.locator('.collab-panel button[data-close]').click(); await host.locator('.cast-friend').click()
+  await host.locator('.collab-panel button[data-close]').click(); await openFriends(host)
   await host.locator('.collab-host-options summary').click()
   await until(() => host.getByLabel('允许同一网络的朋友加入').isChecked(), (value) => !value, 'reopening the panel changed local-only hosting back to LAN')
   await host.getByLabel('本机端口（0 为自动）').fill('0')

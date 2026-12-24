@@ -18,7 +18,7 @@ import { features } from '../core/platform'
 import { desktop } from '../desktopBridge'
 import { ui, useUi } from './ui'
 import { useNarrow } from './hooks'
-import { FriendState } from './Cast'
+import { FriendState } from './OntoStage'
 import { RecordButton } from './RecordCard'
 import { throwsName } from '../throws'
 
@@ -83,7 +83,7 @@ export function TopBar({ onTemplate, onGoal }: { onTemplate: (id: TemplateId) =>
         <button className="icon" title={tr("打开项目")} disabled={!!io} onClick={() => file.current?.click()}><FolderOpen size={16} /></button>
         <button className="icon" title={tr("保存项目")} disabled={!!io} onClick={() => void save()}><Save size={16} /></button>
         <input ref={file} type="file" accept=".livstage,.json,.zip" hidden onChange={(e) => { void open(e.target.files?.[0]); e.target.value = '' }} />
-        {/* a phone: what the top bar and the left column hold, in one menu */}
+        {/* a phone: what the top bar and the bar over the stage hold, in one menu */}
         {narrow && <div className="menu-anchor narrow-menu">
           <button className={`icon${pop === 'more' ? ' on' : ''}`} aria-label={tr('更多')} aria-expanded={pop === 'more'} onClick={() => { if (castOpen && pop !== 'more') onCast(); toggle('more') }}><Menu size={16} /><FriendState /></button>
           {pop === 'more' && <div className="card dropdown">

@@ -71,9 +71,20 @@ try {
   assert.deepEqual(sena.exprModes, { sad: { mode: 'timed', secs: 2 } }, 'a featured character takes its modes from the site')
   assert.equal(new URL(page.url()).search, '', 'the address forgets ?c and ?as')
   await page.locator('.coach.golive').waitFor()
-  // on a low window the guide stays in its card, and scrolls: there is room for the cast above it
-  const size = page.viewportSize(); await page.setViewportSize({ width: 1280, height: 720 }); const room = await page.evaluate(() => { const box = (s) => document.querySelector(s).getBoundingClientRect(), cast = box('.cast'), list = box('.cast-scroll'), guide = box('.cast-guide'); return { list: list.height, over: Math.round(guide.bottom - cast.bottom), guide: guide.height, whole: document.querySelector('.cast-guide').scrollHeight } })
-  assert.ok(room.list >= 100 && room.over <= 0, JSON.stringify(room)); await page.screenshot({ path: join(artifacts, 'golive-low.png') }); await page.setViewportSize(size)
+  // on a low window the guide stays inside it, under the bar over the stage, which says how far it is; folded, and back
+  const size = page.viewportSize(); await page.setViewportSize({ width: 1280, height: 720 }); const room = await page.evaluate(() => { const box = (s) => document.querySelector(s).getBoundingClientRect(), bar = box('.sb-card'), guide = box('.cast-guide'); return { under: Math.round(guide.top - bar.bottom), left: Math.round(innerHeight - guide.bottom), guide: guide.height } })
+  assert.ok(room.under > 0 && room.left > 0 && room.guide > 100, JSON.stringify(room)); assert.match(await page.locator('.sb-guide').innerText(), /^开播\s*\d\/3$/)
+  await page.locator('.sb-guide').click(); await page.locator('.coach.golive').waitFor({ state: 'hidden' }); await page.locator('.sb-guide').click(); await page.locator('.coach.golive').waitFor()
+  // the steps leave the face in sight: the character stands in the middle, they at the side
+  const face = await page.evaluate(() => { const guide = document.querySelector('.cast-guide').getBoundingClientRect(), stage = document.querySelector('.stage').getBoundingClientRect(); return Math.round(stage.left + stage.width / 2 - guide.right) }); assert.ok(face > 80, 'the middle of the stage is clear: ' + face)
+  // a press in the steps is theirs alone; and with them the bar still fits a window not much wider than a phone's
+  await page.mouse.move(700, 600); await page.waitForFunction(() => !document.querySelector('.stage-bar.open')); await page.locator('.coach.golive header').click(); await page.waitForTimeout(200); assert.equal(await page.locator('.stage-bar.open').count(), 0)
+  for (const width of [761, 850, 1000]) {
+    await page.setViewportSize({ width, height: 720 }); await page.waitForTimeout(100)
+    const fit = await page.evaluate(() => { const bar = document.querySelector('.sb-card').getBoundingClientRect(); return { left: Math.round(bar.left), clear: Math.round(document.querySelector('.panel').getBoundingClientRect().left - bar.right) } }); assert.ok(fit.left >= 0 && fit.clear >= 0, width + JSON.stringify(fit))
+  }
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await page.screenshot({ path: join(artifacts, 'golive-low.png') }); await page.setViewportSize(size)
   assert.equal(await page.locator('.welcome').count(), 0)
   assert.equal(await page.locator('.coach.golive li').count(), 3)
   report.faceArrival = { shot: first.name, background: first.background, character: sena }

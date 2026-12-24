@@ -13,6 +13,9 @@ export type UiState = {
   pop: Pop
   /** the page the 直播素材 card is on, or was left on */
   materials: Materials
+  /** 放一个角色 and 请朋友上台 are two pages of one card (OntoStage.tsx): the one left for the other waits, with what was
+   *  typed, until the card closes */
+  beside: boolean
   /** the settings card opened from a panel or card: saving or closing it goes back there. AI 直播, 联播, the mixer and
    *  录制 wait behind it as they were (kept, hidden); 实时语音 and the model card open afresh */
   back: Pop
@@ -36,8 +39,9 @@ export type UiState = {
   blankScene: string | null
 }
 
-let state: UiState = { pop: null, materials: 'one', back: null, detourBack: null, settingsTab: 'general', settingsModel: 'chat', forStart: false, voiceSetup: undefined, log: false, logView: 'history', castOpen: false, note: '', blankScene: null }
+let state: UiState = { pop: null, materials: 'one', beside: false, back: null, detourBack: null, settingsTab: 'general', settingsModel: 'chat', forStart: false, voiceSetup: undefined, log: false, logView: 'history', castOpen: false, note: '', blankScene: null }
 const listeners = new Set<() => void>()
+const onto = (pop: Pop) => pop === 'add' || pop === 'collab'
 
 /** one change, told once. A card other than settings takes the settings' way back and voice with it; a card other than
  *  the 直播间 card or the start options, the checklist's */
@@ -45,6 +49,7 @@ function set(change: Partial<UiState> | ((now: UiState) => Partial<UiState>)) {
   const patch = typeof change === 'function' ? change(state) : change, next = { ...state, ...patch }
   if ('pop' in patch) {
     if (next.pop !== 'settings') { next.back = null; next.voiceSetup = undefined }
+    next.beside = onto(next.pop) && onto(state.pop) && (state.beside || next.pop !== state.pop)
     if (next.pop !== 'live' && next.pop !== 'start-options') next.detourBack = null
   }
   state = next
