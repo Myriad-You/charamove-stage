@@ -149,7 +149,7 @@ try {
   })
   // the game: the checklist's 游戏 opens the 直播间 card; 开播 is the console's; while live the card (the status
   // line's 直播间) shows the game, its task and the viewers' messages
-  const liveButton = page.locator('.status-line .st-tag', { hasText: '直播间' })
+  const liveButton = page.locator('.console .room-tag')
   await page.locator('.popover.checklist .check', { hasText: '游戏' }).getByRole('button', { name: '去设置', exact: true }).click()
   const panel = page.locator('.desktop-live-settings')
   await page.locator('.status-line .st-tag', { hasText: 'AIRI' }).waitFor()

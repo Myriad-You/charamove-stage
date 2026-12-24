@@ -178,7 +178,7 @@ try {
   await page.getByRole('tab', { name: '人设和声音', exact: true }).click()
 
   // 实时通话: from 和角色聊天's checklist; not set up yet, its item opens Settings → 连接 at the realtime call
-  await page.locator('.status-line').getByRole('button', { name: /^准备清单/ }).click()
+  await page.locator('.status-line .st-tag').click()
   const realtimeItem = page.locator('.popover.checklist li.check', { hasText: '实时通话' })
   const originalModels = await page.evaluate(() => [localStorage.getItem('livliv-stage:brain'), localStorage.getItem('livliv-stage:speech')])
   await realtimeItem.getByRole('button', { name: '去设置', exact: true }).click()
@@ -280,7 +280,7 @@ try {
   await page.evaluate(() => window.__stage.talk.stop())
   await page.locator('.settings').getByRole('button', { name: '关闭', exact: true }).click()
   await page.setViewportSize({ width: 1280, height: 800 })
-  assert.ok(await page.locator('.console .run-bar input').evaluate((element) => element.getBoundingClientRect().width >= 120), 'chat input stays usable')
+  assert.ok(await page.locator('.console .say-line input').evaluate((element) => element.getBoundingClientRect().width >= 120), 'chat input stays usable')
   await page.getByRole('button', { name: '更换音色' }).click()
   await page.setViewportSize({ width: 390, height: 844 })
   await page.screenshot({ path: join(artifacts, 'voices-mobile.png') })

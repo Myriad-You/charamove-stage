@@ -155,7 +155,7 @@ try {
   calls.length = 0
   await chat(page)
   assert.equal(engine, 'airi', 'the chat ran on AIRI')
-  await page.locator('.status-line .st-tag', { hasText: '声音' }).click()
+  await page.locator('.status-line .st-tag').click(); await page.locator('.popover.checklist li.check', { hasText: '声音' }).getByRole('button', { name: '去设置', exact: true }).click()
   await page.getByRole('button', { name: '试听', exact: true }).first().click()
   await page.getByRole('button', { name: '试听', exact: true }).first().waitFor()
   await page.waitForFunction(() => [...document.querySelectorAll('button')].some((b) => b.textContent === '试听' && !b.disabled))

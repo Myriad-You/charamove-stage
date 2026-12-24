@@ -135,7 +135,7 @@ try {
   ;({ page, context } = await open(own))
   assert.deepEqual(await state(page), { text: false, voice: false, kind: 'openai' }, 'a saved model of one\'s own: livliv.ai off, even signed in')
   assert.deepEqual(await routes(page), ['api', 'api', 'api'], 'LivLiv characters speak with your own voice service, not their LivLiv voices')
-  await page.locator('.status-line .st-tag', { hasText: 'own-model' }).waitFor()
+  await page.locator('.status-line .st-tag[title*="own-model"]').waitFor()
 
   // ---- off: a 对谈, a chat and push to talk make zero calls to points routes
   calls.length = 0

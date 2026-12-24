@@ -1,0 +1,99 @@
+// The console under the stage while a session runs (npm run test:console): the bar of its four controls (对话记录, 跳过,
+// 暂停, 结束) with the pointer, with an error, with a card open beside it; and on a phone, with a finger, in each language.
+import assert from 'node:assert/strict'
+import { mkdtemp } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { chromium } from 'playwright-core'
+import { press } from './press.mjs'
+import { freePort, startVite, testTimeout } from './vite.mjs'
+
+const artifacts = await mkdtemp(join(process.env.STAGE_TEST_OUT ?? tmpdir(), 'stage-console-')), errors = []
+const port = await freePort(), origin = `http://127.0.0.1:${port}`
+let server, browser, page
+const open = async (options) => {
+  const context = await browser.newContext({ viewport: { width: 1100, height: 700 }, ...options })
+  await context.addInitScript(() => {
+    localStorage.setItem('livliv-stage:coached', '1'); localStorage.setItem('livliv-stage:locale', 'zh-Hans')
+    const own = { provider: 'openai', base: location.origin + '/fixture', key: 'fixture-only' }
+    localStorage.setItem('livliv-stage:brain', JSON.stringify({ kind: 'openai', ...own, provider: 'custom', model: 'fixture' }))
+    localStorage.setItem('livliv-stage:speech', JSON.stringify({ ...own, model: 'm', voice: 'v', asr: 'a' }))
+  })
+  page = await context.newPage(); page.setDefaultTimeout(testTimeout(20000)); page.on('pageerror', (e) => errors.push(e.message))
+  await page.goto(origin); await page.waitForFunction(() => !!window.__stage)
+  await page.locator('.start-page .goal-tile', { hasText: '和角色聊天' }).first().click()
+  await page.waitForFunction(() => document.querySelector('canvas.character') && !document.querySelector('.badge'))
+  await page.evaluate(async () => {
+    (await import('/src/shell/ui.ts')).ui.set({ pop: null }); window.__stage.store.select(null)
+    // what the controls do, counted: the session here is only its state
+    window.did = []; for (const name of ['stop', 'pause', 'resume', 'next']) window.__stage.talk[name] = () => { window.did.push(name) }
+  })
+  await conv({ running: true, mode: 'chat', waitingInput: true, generations: 3, generationLimit: 100, scope: 'private', lines: Array.from({ length: 128 }, (_, i) => ({ id: 'l' + i, who: 'x', name: 'x', text: 'x', human: false })) })
+  await page.locator('.controls').waitFor()
+}
+const conv = (change) => page.evaluate(async (change) => (await import('/src/sessions/state.ts')).set(change, false), change)
+const box = (selector) => page.locator(selector).first().boundingBox()
+const did = () => page.evaluate(() => window.did.splice(0))
+/** the names that can be read now */
+const names = (selector) => page.locator(selector).evaluateAll((all) => all.filter((e) => +getComputedStyle(e).opacity === 1 && e.getBoundingClientRect().width > 8).map((e) => e.textContent))
+
+try {
+  server = await startVite({ port }); browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+  await open()
+  // icons alone at rest; under the pointer its own name, whole, and the bar as it was
+  await page.mouse.move(400, 300); assert.deepEqual(await names('.control .quick-name > span'), [])
+  const bar = await box('.controls')
+  for (const [at, name] of ['记录', '跳过', '暂停', '结束'].entries()) {
+    await page.locator('.control').nth(at).hover()
+    await page.waitForFunction(([at, name]) => { const e = document.querySelectorAll('.control .quick-name > span')[at]; return e.textContent === name && getComputedStyle(e).opacity === '1' && e.scrollWidth <= e.clientWidth }, [at, name])
+    assert.deepEqual(await box('.controls'), bar, name + ': the bar stays as it is')
+  }
+  await page.screenshot({ path: join(artifacts, 'hover.png') })
+  for (const name of ['跳过这句', '暂停', '结束']) await press(page.locator('.controls').getByRole('button', { name, exact: true }))
+  assert.deepEqual(await did(), ['next', 'pause', 'stop'])
+  await page.mouse.move(400, 300); await page.locator('.control').nth(2).hover(); await page.waitForTimeout(300); await page.mouse.dblclick(...await page.locator('.control').nth(2).boundingBox().then((b) => [b.x + b.width / 2, b.y + b.height / 2]))
+  assert.deepEqual(await did(), ['pause'], 'a double click is one press')
+
+  // an error stands beside the controls: they and the stage's zoom stay where they are
+  await conv({ error: '模型的密钥不对，去设置里检查一下。'.repeat(6) }); await page.locator('.over .talk-err').waitFor()
+  assert.deepEqual(await box('.controls'), bar); const said = await box('.talk-err'); assert.ok(said.x + said.width <= bar.x, 'beside them')
+  await page.screenshot({ path: join(artifacts, 'error.png') }); await conv({ error: '' })
+
+  // 对话记录 opens on what was said, whatever it showed last; the lists open over it, all of them within reach
+  await page.evaluate(async () => (await import('/src/shell/ui.ts')).ui.set({ log: false, logView: 'memory' }))
+  await page.locator('.control').first().click(); await page.locator('.transcript').waitFor(); assert.equal(await page.evaluate(async () => (await import('/src/shell/ui.ts')).ui.get().logView), 'history')
+  for (const button of ['.mic-pick .pick-button', '.st-tag .pick-button']) {
+    await page.locator(button).click(); await page.locator('.pick').waitFor()
+    assert.deepEqual(await page.locator('.pick-item').evaluateAll((all) => all.filter((e) => { const r = e.getBoundingClientRect(); return !e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }).map((e) => e.textContent)), [], 'covered')
+    if (button.startsWith('.mic')) await page.screenshot({ path: join(artifacts, 'list.png') })
+    await page.keyboard.press('Escape'); assert.equal(await page.locator('.pick').count(), 0)
+    assert.equal(await page.evaluate((button) => document.activeElement === document.querySelector(button), button), true, 'the focus is back')
+  }
+  // the topic: Esc leaves it as it was, Enter keeps it, and both give the focus back
+  for (const [key, topic] of [['Enter', '去海边'], ['Escape', '去海边']]) {
+    await page.locator('.topic-tag').click(); await page.locator('.topic-edit').fill(key === 'Enter' ? topic : '别的'); await page.keyboard.press(key)
+    assert.equal(await page.evaluate(() => window.__stage.store.get().topic), topic)
+    assert.equal(await page.evaluate(() => document.activeElement.classList.contains('topic-tag')), true)
+  }
+  await page.context().close()
+
+  // a phone: every name is there, none leaves the screen in any language, and 结束 takes two taps
+  await open({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true })
+  for (const locale of ['ja', 'en', 'zh-Hant', 'zh-Hans']) {
+    await page.evaluate(async (l) => (await import('/src/i18n.ts')).setLocale(l), locale)
+    for (const width of [390, 360, 320]) {
+      await page.setViewportSize({ width, height: 700 }); await page.waitForTimeout(250)
+      assert.equal((await names('.control .quick-name > span')).length, 4, locale + width); assert.equal((await names('.scope-tag .quick-name > span')).length, 1, 'who hears it')
+      const out = await page.locator('.console button, .console input, .controls').evaluateAll((all) => all.map((e) => [e.className, e.getBoundingClientRect()]).filter(([, r]) => r.width && (r.left < 0 || r.right > innerWidth)).map(([c, r]) => [c, r.left, r.right]))
+      assert.deepEqual(out, [], locale + width)
+      const cut = await page.locator('.control .quick-name > span').evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent)); assert.deepEqual(cut, [], locale + width)
+      if (width !== 390) await page.screenshot({ path: join(artifacts, `phone-${locale}-${width}.png`), clip: { x: 0, y: 480, width, height: 220 } })
+    }
+  }
+  const end = page.locator('.control.end'); await end.tap(); assert.deepEqual(await did(), []); assert.match(await end.getAttribute('aria-label'), /再点一次/)
+  await page.screenshot({ path: join(artifacts, 'again.png') })
+  await end.tap(); assert.deepEqual(await did(), ['stop'])
+  await end.tap(); await page.waitForFunction(() => !document.querySelector('.control.again')); await end.tap(); assert.deepEqual(await did(), [], 'two taps far apart end nothing')
+  assert.deepEqual(errors, []); console.log(JSON.stringify({ ok: true, artifacts }))
+} catch (error) { await page?.screenshot({ path: join(artifacts, 'failure.png') }).catch(() => {}); console.error(artifacts, errors); throw error }
+finally { await browser?.close(); server?.kill() }

@@ -315,32 +315,11 @@ canvas.character.shadow { filter: drop-shadow(0 18px 28px rgb(40 30 20 / .16)); 
 .chip.yours { border-color: var(--wait); background: var(--wait-soft); box-shadow: 0 0 0 2px var(--wait); }
 .chip.yours em { color: var(--wait-ink); }
 .chip.off { opacity: .55; }
-/* the console: the conversation and what you say, two bars side by side */
-.console { position: absolute; left: 24px; right: 336px; bottom: 14px; display: flex; flex-direction: column; gap: 6px; z-index: var(--z-panel); }
-.talkbar { position: relative; display: flex; align-items: center; padding: 6px; min-width: 0;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow); }
-.talkbar.run-bar, .talkbar.say-bar { flex: none; width: 100%; }
-.talkbar.say-bar { padding: 5px 6px; }
-.talkbar .say { flex: 1 1 auto; min-width: 0; padding: 0; }
-.talkbar input { border-radius: 999px; min-width: 0; flex: 1; }
-@media (max-width:1399px) {
-  .talkbar .demo-own-model { padding:5px 8px; }
-  .talkbar .demo-own-model span { display:none; }
-}
-.talkbar .count { flex-shrink: 0; white-space: nowrap; font-size: 12px; color: var(--fg-3); font-variant-numeric: tabular-nums; padding: 0 4px; }
-.talkbar select.as { width: auto; max-width: 110px; border-radius: 999px; padding: 5px 8px; font-size: 13px; }
-.talkbar.waiting { box-shadow: 0 0 0 2px var(--wait), var(--shadow); }
-/* push to talk: red while it listens, a ring as loud as you are */
-.talkbar .mic.opening { color: var(--live); animation: blink 1s ease-in-out infinite; }
-.talkbar .mic.listening { color: #fff; background: var(--live); box-shadow: 0 0 0 calc(2px + var(--level, 0) * 8px) rgb(229 72 77 / .22); transition: box-shadow 80ms linear; }
-.talkbar .mic.listening:hover:not(:disabled) { background: var(--live); }
 .spin { animation: spin .9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .talkbar .mic.opening, .spin { animation: none; } }
-.talk-err { position: absolute; left: 20px; bottom: calc(100% + 52px); margin: 0; background: #fff; border: 1px solid var(--line);
-  border-radius: var(--r-m); padding: 6px 12px; color: var(--error); font-size: 13px; box-shadow: var(--shadow); }
-.talk-err.talk-note { color: var(--fg-2); }
-.transcript { position: absolute; bottom: 124px; width: 400px; max-height: 50vh; display: flex; flex-direction: column; padding: 12px 12px 10px; z-index: var(--z-pop); }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
+/* over the console */
+.transcript { position: absolute; bottom: calc(var(--console-h, 90px) + 24px); width: 400px; max-height: 50vh; display: flex; flex-direction: column; padding: 12px 12px 10px; z-index: var(--z-pop); }
 .transcript .lines { overflow: auto; flex: 1; margin: 0 -4px; padding: 0 4px; }
 .transcript .lines > .line { margin: 0 -4px; }
 .transcript .line { display: flex; gap: 8px; align-items: baseline; padding: 6px 4px; border-radius: var(--r-s); }
@@ -568,8 +547,6 @@ html.output .badge.err { display: none; }
 .hotkey-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; align-items: center; margin: 8px 0; font-size: 13px; }
 .hotkey-row small { grid-column: 1 / -1; }
 
-.solo-status { position:absolute;left:24px;right:336px;bottom:24px;display:flex;align-items:center;justify-content:center;gap:18px;font-size:12px;color:var(--fg-3);white-space:normal;text-wrap:balance }
-.solo-status>span:first-child { display:flex;align-items:center;gap:7px;white-space:nowrap;color:var(--fg) }
 .live-dot { width:6px;height:6px;border-radius:50%;background:var(--ok) }
 /* 直播间 drops from the top bar at the right, over the side panel, not over the characters (the desktop's does the same) */
 .live-settings { width: 400px; right: 14px; top: 62px; bottom: auto; max-height: calc(100vh - 208px); overflow: auto; }
@@ -593,13 +570,11 @@ html.output .badge.err { display: none; }
 .audience-panel ul.chat li>div { display:grid;gap:3px;min-width:0;overflow-wrap:anywhere }
 .blocked { margin-top: 12px; }
 .blocked .chip { margin:8px 5px 0 0 }
-.panels-folded .solo-status { right: 24px; }
 
 /* its 重新加载 at the badge's own size (the badge is drawn in the stage's pixels, so a 13 px button shrank with the
    zoom), on a line of its own */
 .badge.err button { display: flex; margin: 12px auto 0; padding: 8px 26px; font-size: inherit; line-height: 1.3; color: var(--fg); pointer-events: auto }
 
-.panels-folded .console { right: 24px; }
 .realtime-settings .section { border-bottom: 0; }
 .live-footer .wide { margin: 0; }
 .live-footer { position:sticky;bottom:-14px;margin:0 -16px -14px;background:var(--panel);padding:10px 16px 14px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;z-index:1 }
@@ -607,16 +582,11 @@ html.output .badge.err { display: none; }
 .live-dot.waiting { background:var(--wait) }
 
 .solo-mode .panel { bottom: 84px; }
-@media (max-width: 1199px) {
-  .solo-status { right: 316px; gap: 9px; }
-  .console { right: 324px; }
-}
 
 .live-dot.recording { background: var(--live); }
 
 /* Compact tools and native form controls. */
 select { appearance:none;min-width:0;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 14 14'%3E%3Cpath d='m3 5 4 4 4-4' stroke='%237a746b' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:14px 14px;line-height:20px;text-overflow:ellipsis }
-.talkbar select.as { padding:5px 31px 5px 12px;min-height:34px;max-width:120px;background-position:right 10px center }
 .mini select { padding-right:28px;background-position:right 8px center }
 .audience-panel ul.chat { display:grid;gap:8px;padding:0;margin:12px 0 0;background:none }
 .audience-panel ul.chat li { padding:10px 12px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--hover);gap:14px;white-space:normal;overflow:visible;align-items:center }

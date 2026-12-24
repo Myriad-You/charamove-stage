@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { inflateSync } from 'node:zlib'
 import { _electron as electron } from '../../stage/node_modules/playwright-core/index.mjs'
+import { press } from '../../stage/test/press.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const artifacts = await mkdtemp(join(tmpdir(), 'livliv-stage-electron-'))
@@ -73,7 +74,7 @@ try {
   await input.press('Enter')
   await until(() => held.some((body) => body.includes(privateLine)), 'the private line did not reach the model', 15_000)
   closed.delete(modelPath)  // the first line's request closed when the typed line cut in; the stop closes this one
-  await page.locator('.console').getByRole('button', { name: '结束', exact: true }).click()
+  await press(page.locator('.console').getByRole('button', { name: '结束', exact: true }))
   await until(() => closed.has(modelPath), 'private chat did not cancel the model request')
   pending.delete(modelPath); closed.delete(modelPath)
   await page.evaluate(() => {
@@ -96,7 +97,7 @@ try {
   assert.equal((await scopeTag.innerText()).trim(), '公开对话', 'the running chat is public')
   for (const body of held.slice(publicFrom)) assert.doesNotMatch(body, new RegExp(privateLine), 'no private line reaches the model while an output is on')
   closed.delete(modelPath)
-  await page.locator('.console').getByRole('button', { name: '结束', exact: true }).click()
+  await press(page.locator('.console').getByRole('button', { name: '结束', exact: true }))
   await until(() => closed.has(modelPath), 'the public chat did not cancel the model request')
   pending.delete(modelPath); closed.delete(modelPath)
   // 直播间: the start page again (the stage name's menu), AI 来开播 on these characters, 开播; a test message from the
@@ -104,12 +105,12 @@ try {
   await page.locator('.scene-switcher > button').click(); await page.locator('.shot-start').click()
   await page.locator('.start-page .goal-tile', { hasText: 'AI 来开播' }).locator('.goal-main').click()
   await page.locator('.popover.checklist footer .primary', { hasText: '开播' }).click()
-  await page.locator('.status-line .st-tag', { hasText: '直播间' }).click()
+  await page.locator('.console .room-tag').click()
   // its test message is open already while no 直播间 is connected
   const testChat = page.locator('.live-settings .test-chat'); if (await testChat.getAttribute('open') === null) await testChat.locator('summary').click()
   await page.getByLabel('模拟一条弹幕').fill('test desktop cancellation'); await page.locator('.live-settings').getByRole('button', { name: '发送', exact: true }).click()
   await until(() => pending.has('/hold-ai/chat/completions'), 'live model request did not arrive')
-  await page.locator('.console').getByRole('button', { name: '结束', exact: true }).click()
+  await press(page.locator('.console').getByRole('button', { name: '结束', exact: true }))
   await until(() => closed.has('/hold-ai/chat/completions'), 'AI stop did not cancel the actual upstream request')
   const mirrors = await page.evaluate(() => {
     window.scopeProbe.postMessage({ t: 'bye' }); window.scopeProbe.close()
@@ -136,7 +137,7 @@ try {
   await page.locator('.output-settings button[aria-label="关闭"]').click()
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setBounds({ width: 1100, height: 700 }))
   await page.waitForTimeout(300); await page.screenshot({ path: join(artifacts, 'minimum-1100.png') })
-  report.clipped = await page.locator('.topbar button,.talkbar button,.panel,.sb-card').evaluateAll((elements) => elements.filter((el) => { const r = el.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth || r.bottom > innerHeight }).map((el) => el.textContent.trim()))
+  report.clipped = await page.locator('.topbar button,.console button,.panel,.sb-card').evaluateAll((elements) => elements.filter((el) => { const r = el.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth || r.bottom > innerHeight }).map((el) => el.textContent.trim()))
   assert.deepEqual(report.clipped, []); assert.deepEqual(errors, [])
   await writeFile(join(artifacts, 'results.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify(report, null, 2))
 } catch (error) {

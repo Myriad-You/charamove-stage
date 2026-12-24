@@ -10,7 +10,6 @@
 .chat-panel .memory-panel { padding: 0; }
 .chat-scope { font-size: 12px; color: var(--fg-3); white-space: nowrap; }
 .transcript .line:focus-within .acts { opacity: 1; }
-.console-memory { flex: none; }
 .reaction-details { border: 0; margin-top: 8px; }
 .advanced.reaction-details > summary { padding: 4px 0; color: var(--fg-2); font-weight: 500; }
 .neuro-panel p { text-wrap: balance; }
@@ -22,17 +21,7 @@
 .neuro-address { display: flex; align-items: flex-end; gap: 8px; margin: 12px 0; }
 .neuro-address .field { flex: 1; min-width: 0; margin: 0; }
 .neuro-address button { flex: none; }
-@media (max-width: 900px) {
-  .run-bar { flex-wrap: wrap; }
-}
 @media (max-width: 760px) {
   .transcript { left: 12px; right: 12px !important; width: auto; max-width: calc(100vw - 24px); }
 }
 @media (hover: none) { .transcript .line .acts { opacity: 1; } }
-.talkbar .handsfree { flex: none; padding: 5px 8px; white-space: nowrap; }
-.talkbar .handsfree.on { color: var(--live); border-color: var(--live); }
-.handsfree-status { margin: 0 8px; color: var(--fg-2); font-size: 12px; text-wrap: balance; }
-@media (max-width: 1200px) {
-  .say-bar .say { flex-wrap: wrap; }
-  .say-bar .say input { flex: 1 1 calc(100% - 124px); min-width: 120px; }
-}

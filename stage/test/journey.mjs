@@ -57,7 +57,7 @@ try{
  // the demo's end leads on (the same three with a model of one's own), and watching it marks nothing done: the
  // checklist still asks for a model
  const checklist=page.locator('.popover.checklist'),modelRow=checklist.locator('li.check').filter({hasText:'文字模型'})
- await page.getByRole('button',{name:'用你的模型重来一遍',exact:true}).waitFor();await page.locator('.status-line .st-tag').filter({hasText:'准备清单'}).click();await checklist.waitFor()
+ await page.getByRole('button',{name:'用你的模型重来一遍',exact:true}).waitFor();await page.locator('.status-line .st-tag').click();await checklist.waitFor()
  assert.equal(await modelRow.getAttribute('class'),'check todo','watching the demo sets up no model');await checklist.locator('button[data-close]').click();await checklist.waitFor({state:'detached'})
  report.demoEnd='再看一次 and 用你的模型重来一遍 offered; the checklist still asks for a model'
  await page.getByRole('button',{name:'再看一次',exact:true}).click();await page.waitForFunction(()=>window.__stage.conversation().turns===1&&window.__stage.conversation().thinking&&window.pendingDemoSignal);await page.evaluate(()=>window.__stage.talk.stop());assert.equal(await page.evaluate(()=>window.pendingDemoSignal.aborted),true);await page.evaluate(async()=>{const {Actor}=await import('/src/actors.ts');Actor.prototype.prepare=window.originalDemoPrepare})
@@ -133,7 +133,7 @@ try{
  const {seconds,...bytes}=spoken;assert.deepEqual(bytes,{type:'audio/wav',size:24044,riff:24036,data:24000});assert.ok(Math.abs(seconds-.5)<=.01,'0.5 s: '+seconds);assert.ok(!fileReads.includes('/clip.wav'),'the file on storage is never read');report.spoken=spoken
  assert.equal(await page.evaluate(async()=>{const v=await import('/src/voiceApi.ts');return v.asrReady({...v.activeSpeech(),key:''})}),false)
  await page.evaluate(()=>localStorage.setItem('livliv-stage:fake-mic','https://stage-voice-fixture.test/mic.wav'))
- // hold-to-talk with nothing running: the ` key (the console's 按住说话 button is there while a session runs); the start
+ // hold-to-talk with nothing running: the ` key (as the console's 按住说话 button does); the start
  // options offer 按住说 once a key covers recognition
  await page.locator('.console .start-rows').click();const holdOption=page.locator('.popover.start-options .option-row').nth(2).getByRole('button',{name:'按住说',exact:true})
  assert.equal(await holdOption.isEnabled(),true);await page.locator('.popover.start-options button[data-close]').click();await page.evaluate(()=>document.activeElement?.blur?.())
@@ -145,7 +145,7 @@ try{
  report.voiceInput='Bailian key enables hold-to-talk while signed out; 16 kHz WAV data URI, transcript submitted to conversation, provider errors surfaced'
  const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('livliv-stage:brain')))
  await page.locator('.topbar .scene-switcher button[aria-expanded]').click();await page.locator('.shot-start').click();await page.locator('.start-overlay .welcome-demo').click();await page.waitForFunction(()=>window.__stage.conversation().running);await page.evaluate(()=>window.__stage.talk.stop())
- await page.locator('.status-line .st-tag').first().click();const form=page.locator('.popover.settings [data-section="model"]');await form.getByRole('button',{name:'阿里云百炼',exact:true}).click();assert.equal(await form.locator('input[type=password]').inputValue(),before.key)
+ await page.evaluate(async()=>(await import('/src/shell/ui.ts')).ui.openModels('chat'));const form=page.locator('.popover.settings [data-section="model"]');await form.getByRole('button',{name:'阿里云百炼',exact:true}).click();assert.equal(await form.locator('input[type=password]').inputValue(),before.key)
  await form.getByRole('button',{name:'OpenAI',exact:true}).click();assert.equal(await form.locator('input[type=password]').inputValue(),'')
  await page.locator('.popover.settings .settings-head button[data-close]').click();report.settings='Bailian model automatically enables native TTS with separate character voices; demo preserves API config; changing provider clears its key; its voice comes from the stream, the stored file never read'
  for(const locale of ['zh-Hans','zh-Hant','en','ja']){
