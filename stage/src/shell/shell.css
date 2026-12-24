@@ -185,7 +185,7 @@
 .app.narrow.selected .panel { display: block; position: absolute; left: 8px; right: 8px; top: 60px; bottom: calc(var(--console-h, 130px) + 22px); width: auto; z-index: var(--z-pop); }
 .app.narrow .topbar { gap: 4px; padding-inline: 8px; }
 .app.narrow .topbar .mark { width: 74px; }
-.app.narrow .topbar .seg.mode, .app.narrow .topbar .live-room-button, .app.narrow .topbar .right > .sep, .app.narrow .topbar .right > button.icon:not([title="设置"]):not(:has(svg.lucide-settings)), .app.narrow .topbar .menu-anchor:not(.scene-switcher):not(.narrow-menu) { display: none; }
+.app.narrow .topbar .seg.mode, .app.narrow .topbar .live-room-button, .app.narrow .topbar .mixer-button, .app.narrow .topbar .right > .sep, .app.narrow .topbar .right > button.icon:not([title="设置"]):not(:has(svg.lucide-settings)), .app.narrow .topbar .menu-anchor:not(.scene-switcher):not(.narrow-menu) { display: none; }
 /* the phone's menu: the cast, 请朋友上台, undo, 直播间, the mixer and the project, which the narrow top bar has no room for */
 .narrow-menu .icon { position: relative; }
 .narrow-menu .icon .friend-state { position: absolute; top: -4px; right: -4px; }
@@ -199,10 +199,11 @@
 /* 录制 keeps its dot and its title; the word gives its room to the stage name */
 .app.narrow .topbar .rec:not(.live) { font-size: 0; gap: 0; padding: 0; width: 32px; height: 32px; }
 .app.narrow .topbar .output-button { padding-inline: 10px; }
+.topbar .mixer-button { padding: 0; width: 32px; height: 32px; }
 /* 直播间 in the top bar: its icon alone when the window is too narrow for its name (the title still says it) */
 @media (max-width: 1023px) { .topbar .live-room-button { font-size: 0; gap: 0; padding: 0; width: 32px; height: 32px; } }
 /* and where the bar is still too long, the others after it (fold.ts); each title says the name. 录制 keeps its words while they tell how it goes, as long as there is room */
-.topbar[data-fold~=live] .live-room-button, .topbar[data-fold~=rec] .rec:not(.live, .news), .topbar[data-fold~=mark] .rec.news, .topbar[data-fold~=output] .output-button { font-size: 0; gap: 0; padding: 0; width: 32px; height: 32px; }
+.topbar[data-fold~=live] .live-room-button, .topbar[data-fold~=rec] .rec:not(.live, .news), .topbar[data-fold~=news] .rec.news, .topbar[data-fold~=output] .output-button { font-size: 0; gap: 0; padding: 0; width: 32px; height: 32px; }
 .topbar[data-fold~=mark] .mark { height: auto; width: 74px; }
 .topbar[data-fold~=mark] .right > .sep { display: none; }
 .topbar[data-fold~=templates] .templates-button { font-size: 0; gap: 2px; padding-inline: 9px; min-height: 32px; }

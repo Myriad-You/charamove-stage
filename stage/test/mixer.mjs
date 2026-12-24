@@ -194,7 +194,7 @@ try {
       // and with the mark's picture there only after the bar has been laid out
       const mark = (w) => page.evaluate((w) => { document.querySelector('.topbar .mark').style.width = w }, w); if (width === 780) await mark('0px')
       await page.setViewportSize({ width, height: 700 }); if (width === 780) { await page.waitForTimeout(300); await mark('') }
-      const look = () => page.evaluate(() => { const rect = (e) => e.getBoundingClientRect(), of = (sel) => rect(document.querySelector('.topbar ' + sel)); return { gap: of('.seg.mode').left - of('.scene-switcher > button').right, pills: ['.templates-button', '.live-room-button', '.rec', '.output-button'].map((sel) => { const r = of(sel); return [r.width, r.height] }) } })
+      const look = () => page.evaluate(() => { const rect = (e) => e.getBoundingClientRect(), of = (sel) => rect(document.querySelector('.topbar ' + sel)); return { gap: of('.seg.mode').left - of('.scene-switcher > button').right, pills: ['.templates-button', '.mixer-button', '.live-room-button', '.rec', '.output-button'].map((sel) => { const r = of(sel); return [r.width, r.height] }) } })
       let at; for (let n = 0; n < 40; n++) { at = await look(); if (at.gap >= 9 && at.pills.every(([w, h]) => h === 32 && w >= 32)) break; await page.waitForTimeout(100) }
       assert.ok(at.gap >= 9 && at.pills.every(([w, h]) => h === 32 && w >= 32), JSON.stringify([locale, width, at]))
     }
@@ -202,6 +202,11 @@ try {
     assert.equal(await panel.locator('input[type=range]').first().evaluate((e) => getComputedStyle(e).getPropertyValue('--p').trim()), '42%')
 
   }
+  // 録画 gives up 動画ができました last of all, in the narrowest window, and what gave way for it is back once the video is put away
+  const fold = (want) => page.waitForFunction((want) => { const now = document.querySelector('.topbar').dataset.fold.split(' '); return now.includes('news') === want && now.includes('mark') === want }, want)
+  await page.setViewportSize({ width: 765, height: 700 }); await page.evaluate(() => { void window.__stage.rec.start({ mic: false, talk: false }) }); await page.locator('.topbar .rec.live').waitFor(); await page.waitForTimeout(1500)
+  await page.evaluate(() => { void window.__stage.rec.stop() }); await page.waitForFunction(() => document.querySelector('.topbar .rec.news:not(:has(.num))')); await fold(true)
+  await page.evaluate(() => window.__stage.rec.reset()); await fold(false); assert.equal(await page.evaluate(() => document.querySelector('.topbar .mark').getBoundingClientRect().height), 26)
   assert.deepEqual(errors, []); report.errors = errors; await writeFile(join(artifacts, 'results.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify(report, null, 2))
 } catch (error) { await writeFile(join(artifacts, 'partial.json'), JSON.stringify(report, null, 2)); console.error(error); console.error(artifacts); await page?.screenshot({ path: join(artifacts, 'failure.png') }).catch(() => {}); process.exitCode = 1 }
 finally { await browser?.close(); server?.kill('SIGTERM') }
