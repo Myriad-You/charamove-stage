@@ -1,5 +1,6 @@
 // The settings' own small parts, shared by the right panel's cards (Inspector.tsx, WidgetSettings.tsx).
 import { useEffect, useState, type ReactNode } from 'react'
+import { Search } from 'lucide-react'
 import { tr } from './i18n'
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -17,6 +18,11 @@ export function Switch({ label, on, set, hint }: { label: string; on: boolean; s
       <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} /><i />
     </label>
   )
+}
+
+/** a search over a list: its name for a screen reader, and what may be typed */
+export function SearchBox({ label, hint, value, set, className = '', autoFocus }: { label: string; hint?: string; value: string; set: (value: string) => void; className?: string; autoFocus?: boolean }) {
+  return <label className={`search ${className}`}><Search /><input type="search" autoFocus={autoFocus} value={value} aria-label={tr(label)} placeholder={tr(hint ?? label)} onChange={(e) => set(e.target.value)} /></label>
 }
 
 export function Slider({ label, value, min, max, step, show, set, commit = false }: { label: string; value: number; min: number; max: number; step?: number; show: string | ((value: number) => string); set: (v: number) => void; commit?: boolean }) {
