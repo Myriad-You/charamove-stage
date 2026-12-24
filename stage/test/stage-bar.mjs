@@ -159,6 +159,12 @@ try {
   await page.locator('.card-pages [data-page=collab]:visible').click(); assert.equal(await page.getByLabel('你的名字', { exact: true }).inputValue(), '小林')
   await page.context().close()
 
+  // a pointer on its way along it moves no button: it spreads once the pointer rests (the page's clock stands still in between)
+  page = await open(); const to = await icon('[data-tool=add]'), from = await icon('.rail .tool', 3); await page.clock.install(); await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60000))
+  for (let k = 0; k <= 8; k++) { await page.mouse.move(from.x + (to.x - from.x) * k / 8, from.y); await page.clock.runFor(60); assert.equal(await page.locator('.stage-bar.open').count(), 0, 'still on its way, step ' + k) }
+  await page.clock.runFor(200); await spread(true); assert.ok(Math.abs((await icon('[data-tool=add]')).x - to.x) <= 1.5, 'where the pointer was going, it stays')
+  await page.context().close()
+
   // a finger: the first tap spreads it, the second does what it says
   page = await open({ hasTouch: true }); const before = await count(), at = await icon('[data-tool=text]')
   await page.touchscreen.tap(at.x, at.y); await spread(true); assert.equal(await count(), before, 'the first tap adds nothing')

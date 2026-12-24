@@ -120,11 +120,13 @@ export function StageBar({ top, guide, onCard }: {
   }, [!!popup])
 
   const at = useRef({ x: 0, y: 0 })
-  const enter = (e: RPointerEvent) => {
+  /** spreads it once the pointer has come to rest: under one on its way to a button, that button would move off */
+  const resting = (e: RPointerEvent) => {
     if (e.pointerType === 'touch') return
-    over.current = true; clearTimeout(timer.current)
+    over.current = true; clearTimeout(timer.current); at.current = { x: e.clientX, y: e.clientY }
     if (!e.buttons) timer.current = window.setTimeout(() => spread(document.elementFromPoint(at.current.x, at.current.y)), OPEN_AFTER)
   }
+  const moved = (e: RPointerEvent) => { if (!near && Math.hypot(e.clientX - at.current.x, e.clientY - at.current.y) > 2) resting(e) }
   // the pointer going doesn't close it on the keyboard that came to it by itself: that one's own leaving does (onBlur)
   const left = () => { over.current = false; clearTimeout(timer.current); timer.current = window.setTimeout(() => { if (!keyed.current || !card.current?.contains(document.activeElement)) setNear(false) }, CLOSE_AFTER) }
   const leave = (e: RPointerEvent) => { if (e.pointerType !== 'touch') left() }
@@ -147,7 +149,7 @@ export function StageBar({ top, guide, onCard }: {
     onBlur={(e) => { if (e.currentTarget.contains(e.relatedTarget)) return; if (e.relatedTarget) setPopup(null); if (!over.current) setNear(false) }}
     // a finger has no way to rest on it: the first tap spreads it, the next one does what it says
     onClickCapture={(e) => { if (open || e.detail === 0 || !card.current?.contains(e.target as Node)) return; if (touch.current) { e.preventDefault(); e.stopPropagation() } spread(e.target as Element) }}>
-    <div ref={card} className="sb-card" onPointerEnter={(e) => { at.current = { x: e.clientX, y: e.clientY }; enter(e) }} onPointerMove={(e) => { at.current = { x: e.clientX, y: e.clientY } }} onPointerLeave={leave}>
+    <div ref={card} className="sb-card" onPointerEnter={resting} onPointerMove={moved} onPointerLeave={leave}>
       <div className="sb-cast" role="group" aria-label={tr("角色列表")}>
         {!cast.length && <p className="hint">{tr("还没有角色")}</p>}
         {shown.map((c) => <div className="sb-at" key={c.id}>
