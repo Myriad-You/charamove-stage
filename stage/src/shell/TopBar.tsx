@@ -15,6 +15,7 @@ import { downloadProject, openProject, projectFile } from '../project'
 import { ScenesMenu } from '../ScenesMenu'
 import { tr } from '../i18n'
 import { features } from '../core/platform'
+import { desktop } from '../desktopBridge'
 import { ui, useUi } from './ui'
 import { useNarrow } from './hooks'
 import { FriendState } from './Cast'
@@ -64,7 +65,7 @@ export function TopBar({ onTemplate, onGoal }: { onTemplate: (id: TemplateId) =>
         <button className="icon" title={tr("重做（⇧⌘Z）")} disabled={!canRedo} onClick={store.redo}><Redo2 size={16} /></button>
         <span className="sep" />
         <div className="menu-anchor">
-          <button className={pop === 'templates' ? 'on' : ''} onClick={() => toggle('templates')}><LayoutTemplate size={15} />{tr("模板")}<ChevronDown size={13} /></button>
+          <button className={`templates-button${pop === 'templates' ? ' on' : ''}`} title={desktop?.titleBar ? tr("模板") : undefined} onClick={() => toggle('templates')}><LayoutTemplate size={15} />{tr("模板")}<ChevronDown size={13} /></button>
           {pop === 'templates' && (
             <div className="card dropdown">
               {/* what the start page offers, by the same names: the goals, then the other templates */}

@@ -200,6 +200,7 @@ if (info) {
       dragStart: () => win('dragStart'),
       dragEnd: () => win('dragEnd'),
       openStage: (path: unknown) => win('openStage', path),
+      ...(info.titleBar ? { titleBar: (show: unknown) => win('titleBar', show) } : {}),
     },
     onCommand: (cb: (cmd: CmdBody) => void) => {
       if (typeof cb !== 'function') return () => {}

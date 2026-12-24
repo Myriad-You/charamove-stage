@@ -22,6 +22,7 @@ import type { BilibiliHost } from './bilibili'
 import type { BlivechatHost } from './blivechat'
 import type { ObsHost } from './obs'
 import type { UpdateCheck } from './updates'
+import { ownTitleBar, setTitleBar } from './titleBar'
 
 export type IpcDeps = {
   collab?: { state(): CollabState; start(config: CollabConfig): Promise<CollabState>; close(): Promise<CollabState> }
@@ -44,7 +45,8 @@ export type IpcDeps = {
 export function registerIpc(deps: IpcDeps) {
   ipcMain.on('livliv:info', (e) => {
     const role = stageOf(BrowserWindow.fromWebContents(e.sender)) ? 'stage' : 'main'
-    e.returnValue = trusted(e) ? { api: 1, version: VERSION, platform: process.platform, role, stageEditor: APP === 'stage' && e.sender === mainContents() } : null
+    const stageEditor = APP === 'stage' && e.sender === mainContents()
+    e.returnValue = trusted(e) ? { api: 1, version: VERSION, platform: process.platform, role, stageEditor, titleBar: ownTitleBar(stageEditor) } : null
   })
   // the API keys and the sign-in, kept encrypted (secrets.ts): read once as the editor starts, synchronously, because
   // the page reads its settings as it loads; a save answers once the file is written. The Stage editor only; never
@@ -280,6 +282,7 @@ export function registerIpc(deps: IpcDeps) {
       return true
     } else if (op === 'clickThrough') { if (arg === 'alpha' || arg === 'all' || arg === 'off') setClickMode(arg) }
     else if (op === 'alwaysOnTop') { if (typeof arg === 'boolean') setAlwaysOnTop(arg) }
+    else if (op === 'titleBar') { if (win && typeof arg === 'boolean' && ownTitleBar(APP === 'stage' && e.sender === mainContents())) setTitleBar(win, arg) }
     else if (s && op === 'menu') popupMenu(s)  // these: the stage's own window only
     else if (s && op === 'dragStart') dragStart(s)
     else if (s && op === 'dragEnd') dragEnd(s)

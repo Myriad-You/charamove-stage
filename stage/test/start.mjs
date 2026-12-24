@@ -29,6 +29,8 @@ try {
   })
   page = await context.newPage(); page.setDefaultTimeout(testTimeout(20000)); page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(`http://127.0.0.1:${port}`, { waitUntil: 'networkidle' })
+  // the desktop window's title bar (src/titleBar.ts) is no part of a page in a browser
+  assert.deepEqual(await page.evaluate(() => { const bar = getComputedStyle(document.querySelector('.topbar')); return [document.documentElement.classList.contains('title-bar'), bar.paddingLeft, bar.paddingRight, bar.webkitAppRegion] }), [false, '14px', '14px', 'none'])
   const conv = () => page.evaluate(() => { const c = window.__stage.conversation(); return { running: c.running, mode: c.mode, error: c.error } })
   const stop = async () => { await page.evaluate(() => window.__stage.talk.stop()); await page.waitForFunction(() => !window.__stage.conversation().running) }
   const space = async () => { await page.evaluate(() => document.activeElement?.blur?.()); await page.keyboard.press('Space') }

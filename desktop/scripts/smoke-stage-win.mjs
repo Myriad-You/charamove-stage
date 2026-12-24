@@ -5,8 +5,8 @@
 //                                  the files and the shortcuts
 //   launch [--timeout s]           starts the installed app and waits until its editor answers, then closes it
 //   uninstall [--delete-app-data]  the entry's quiet uninstall; checks nothing is left
-// Each writes <out>/<step>.json (--out, default release-stage/smoke); launch also the app's output (app.log) and, when
-// it fails, a screenshot.
+// Each writes <out>/<step>.json (--out, default release-stage/smoke); launch also the app's output (app.log) and a
+// screenshot, of the running app or of what stands there when it fails.
 //
 // Ready: a packaged app ignores the development flags (config.ts) and Playwright can't attach to it (the inspect fuse),
 // so the check asks the app itself. Before the start, launch writes the profile's settings.json with the local Stage
@@ -224,6 +224,7 @@ async function launch(o, report) {
     alive('after it was ready')
     if (!await editorState(health.port, token)) throw new Error('the editor stopped answering after it was ready')
     report.stillAt = since()
+    if (process.platform === 'win32') report.screenshot = screenshot(join(o.out, 'running.png')) ? 'running.png' : 'failed'
     console.log(`ready in ${report.readyAt} s: ${health.app} ${health.version} on port ${health.port}, scene ${JSON.stringify(state.scene.name)}`)
     // closed as a person would (a window close: window-all-closed quits), else killed
     if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(child.pid)], { windowsHide: true })

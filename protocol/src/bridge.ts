@@ -21,7 +21,7 @@ export type Shortcut = Binding & { ok: boolean; why?: string }
  *  check is the switch in Settings → General; newer is null when there is none, its note was closed or the switch is off */
 export type UpdateNote = { check: boolean; newer: { version: string; url: string } | null }
 /** who is asking: the shell's version, the system, a stage window or the main one, and whether it is the Stage editor */
-export type DesktopInfo = { api: 1; version: string; platform: string; role: 'main' | 'stage'; stageEditor: boolean }
+export type DesktopInfo = { api: 1; version: string; platform: string; role: 'main' | 'stage'; stageEditor: boolean; /** the page draws this window's title bar */ titleBar?: boolean }
 
 export type DesktopApi = DesktopInfo & {
   // ------------------------------------------------ the Stage editor only
@@ -115,6 +115,8 @@ export type DesktopApi = DesktopInfo & {
     dragStart(): Promise<unknown>; dragEnd(): Promise<unknown>
     /** opens a stage window at '/live/<id>?…' */
     openStage(path: unknown): Promise<unknown>
+    /** the page's own title bar is the editor's, or the strip above its preview (stage/src/titleBar.ts) */
+    titleBar?(show: unknown): Promise<unknown>
   }
   /** a stage's commands (hotkeys, the local endpoint) -> unsubscribe */
   onCommand(callback: (cmd: CmdBody) => void): () => void
