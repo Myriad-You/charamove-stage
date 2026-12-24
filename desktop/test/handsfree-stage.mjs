@@ -60,8 +60,9 @@ try {
   await page.locator('.console .start-button', { hasText: '开始聊天' }).click(); await page.waitForFunction(() => !!window.microphone)
   await page.locator('.status-line .st-tag').filter({ hasText: '等你说话' }).waitFor()
   assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
-  // out of sight: minimized. macOS at times takes a program's request to minimize and does nothing (its own apps' too),
-  // with no event to say so: the window is hidden then, which is as much in the background
+  // out of sight: minimized. macOS at times takes a program's request to minimize and does nothing (a plain
+  // AppKit window's too), with no event to say so: the window is hidden then, out of sight as well, though the page is not
+  // told that it was minimized
   const away = await app.evaluate(async ({ BrowserWindow }) => {
     const window = BrowserWindow.getAllWindows()[0], until = Date.now() + 15000; window.minimize()
     while (!window.isMinimized() && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 100))
