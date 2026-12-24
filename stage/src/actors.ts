@@ -11,7 +11,7 @@ import { networkSource } from './networkTracking'
 import { gamepadSource } from './gamepad'
 import { deviceError, inputs, microphoneConstraints, onInputs, refreshDevices } from './devices'
 import type { Emotion, Move } from './core/lines'
-import { AUTO_AWAY, participants, store, type CharacterItem, type ModelRef } from './scene'
+import { AUTO_AWAY, outputHides, participants, store, type CharacterItem, type ModelRef } from './scene'
 import { ReactionDirector, type ReactionCue, type ReactionMove, type ReactionPhase } from './reactions'
 import { estimate, say, type Utterance } from './speech'
 import { isOutput, outputOpen, post } from './link'
@@ -107,8 +107,9 @@ export class Actor {
     this.format = formatOf(item.model)
     this.player = makePlayer(canvas, this.format, { renderWhenHidden: !isOutput && !item.remote, autoplay: !isOutput && !item.remote, idle: !isOutput && !item.remote && (item.driver === 'pointer' || item.tuning.idle) })
     if (!isOutput && !item.remote) this.player.parameterProfile = item.tuning.tracking
-    this.player.maxPixelRatio = characterRatio(!!item.hidden)
-    this.offQuality = onQuality(() => { this.player.maxPixelRatio = characterRatio(!!this.item.hidden); this.player.maxFrameRate = characterRate(!!this.item.hidden) })
+    this.small = !!item.hidden
+    this.player.maxPixelRatio = characterRatio(this.small)
+    this.offQuality = onQuality(() => { this.player.maxPixelRatio = characterRatio(this.small); this.player.maxFrameRate = characterRate(!!this.item.hidden) })
     this.lastPose = this.player.getPose()
     this.voice = createSpeech(this.player, this.speechOptions)
     this.reactions = new ReactionDirector({
@@ -328,6 +329,30 @@ export class Actor {
   /** the model again, after it failed to load (a download that broke off): the demo card's 重试 (shell/demoStart.ts) */
   reload() { if (this.status !== 'error' || this.disposed) return; this.model = ''; void this.sync(this.item) }
 
+  /** drawn on next to nothing (quality.ts): hidden for a while */
+  private small: boolean
+  private shrinking = 0
+  /** Hidden, its canvas gives its memory up, but not at once: the output window copies it, and shows it until it hears
+   *  that it is hidden */
+  private size() {
+    if (!this.item.hidden) { clearTimeout(this.shrinking); this.shrinking = 0; this.small = false }
+    else if (!this.small && !this.shrinking) {
+      const wait = (told: boolean) => {
+        this.shrinking = window.setTimeout(() => {
+          if (!told) { wait(outputHides(this.item.id)); return }
+          this.shrinking = 0; this.small = true; this.player.maxPixelRatio = characterRatio(true)
+        }, 500)
+      }
+      wait(false)
+    }
+    this.player.maxPixelRatio = characterRatio(this.small)
+  }
+  /** hidden or not, its picture and where its parts are, as at its size: for a still of it, or a prop put on it */
+  fullSize() {
+    if (!this.small || this.status !== 'ready') return
+    this.small = false; this.size(); this.player.resize()
+  }
+
   async sync(item: CharacterItem) {
     const gazeChanged = item.gaze !== this.item.gaze
     const mutedChanged = item.muted !== this.item.muted
@@ -336,8 +361,8 @@ export class Actor {
     if (item.reactions?.enabled === false || item.reactions?.intensity === 0 || !['auto', 'mic'].includes(item.driver)) this.reactions.stop()
     if (this.listening && item.reactions?.listen === false) this.reactions.stop()
     this.player.maxFrameRate = characterRate(!!item.hidden)
-    const ratio = characterRatio(!!item.hidden), larger = ratio > this.player.maxPixelRatio
-    this.player.maxPixelRatio = ratio
+    const shown = this.small && !item.hidden
+    this.size()
     this.player.bodyMotion = item.tuning.bodyMotion
     setPixelated(this.player, item.tuning.pixelated)
     if (!isOutput && !item.remote) Object.assign(this.player.view, item.tuning.view)
@@ -352,7 +377,7 @@ export class Actor {
     if (gazeChanged) this.rest()
     const key = JSON.stringify(item.model)
     // shown again, it is drawn at its size at once, before the page or the output window shows its small picture
-    if (larger && key === this.model && this.status === 'ready') this.player.resize()
+    if (shown && this.status === 'ready') this.player.resize()
     if (key !== this.model) { this.model = key; await this.load(item.model) }
     if (!this.disposed && !isOutput && !this.item.remote) await this.drive()
   }
@@ -560,7 +585,7 @@ export class Actor {
   dispose() {
     this.liveVoice?.close()
     this.disposed = true; this.driverRun++
-    clearTimeout(this.expressionExpiry); this.silence(); this.offInputs(); this.offQuality(); this.offMixer(); this.stopDriver?.()
+    clearTimeout(this.expressionExpiry); clearTimeout(this.shrinking); this.silence(); this.offInputs(); this.offQuality(); this.offMixer(); this.stopDriver?.()
     this.micStream?.getTracks().forEach((t) => t.stop())
     const live = can(this.format).webgl && !this.player.contextLost
     this.voice.dispose(); this.player.dispose({ release: true })

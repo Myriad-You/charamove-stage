@@ -56,11 +56,15 @@ try {
   await page.evaluate(() => { const { store } = window.__stage; store.setMode('edit') })
   if (!await page.evaluate(() => window.__stage.actors.size)) await page.locator('.start-page .goal-tile').first().locator('.goal-main').click()
   await page.waitForFunction(() => [...window.__stage.actors.values()].some((a) => a.status === 'ready'))
-  const minimised = (on) => app.evaluate(({ BrowserWindow }, on) => { BrowserWindow.getAllWindows()[0].emit(on ? 'minimize' : 'restore') }, on), rate = (seldom) => page.waitForFunction((seldom) => [...window.__stage.actors.values()].every((a) => (a.player.maxFrameRate === 16) === seldom), seldom)
+  // (what the window says of itself is a stand-in: a test's window may not be let minimise)
+  const minimised = (on, event = on ? 'minimize' : 'restore') => app.evaluate(({ BrowserWindow }, [on, event]) => { const win = BrowserWindow.getAllWindows()[0]; win.isMinimized = () => on; win.emit(event) }, [on, event]), rate = (seldom) => page.waitForFunction((seldom) => [...window.__stage.actors.values()].every((a) => (a.player.maxFrameRate === 16) === seldom), seldom)
   await minimised(true); await rate(true)
   await page.evaluate(() => window.__stage.rec.start({ mic: false, talk: false })); await rate(false)
   await page.evaluate(() => window.__stage.rec.stop()); await rate(true)
   await minimised(false); await rate(false)
+  // Windows brings a full-screen window back with this event alone
+  await minimised(true); await rate(true); await minimised(false, 'enter-full-screen'); await rate(false)
+  await app.evaluate(({ BrowserWindow }) => { const win = BrowserWindow.getAllWindows()[0]; delete win.isMinimized; win.emit('leave-full-screen') })
 
   // zoomed: a taller bar, its buttons in its middle
   const zoom = (factor) => app.evaluate(({ BrowserWindow }, factor) => BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(factor), factor)

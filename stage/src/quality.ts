@@ -28,9 +28,9 @@ export function frameRate({ hidden, fps = 60, making, unseen, hz }: { hidden: bo
 }
 let hz = 60, making = false, unseen = false
 export const characterRate = (hidden: boolean) => frameRate({ hidden, fps: QUALITIES.find((q) => q.id === quality)!.fps, making, unseen, hz })
-/** a hidden character's canvas is next to nothing: at its full size it takes tens of megabytes of the graphics card's
- *  memory for a picture no one sees */
-export const characterRatio = (hidden: boolean) => hidden ? .02 : pixelRatio()
+/** a character hidden for a while (Actor.size) is drawn on next to nothing: at its full size its canvas takes tens of
+ *  megabytes of the graphics card's memory for a picture no one sees */
+export const characterRatio = (small: boolean) => small ? .02 : pixelRatio()
 /** the window is minimised, and nothing shows or keeps what is on the stage (outOfSight.ts) */
 export function outOfSight(on: boolean) { if (unseen !== on) { unseen = on; listeners.forEach((listener) => listener()) } }
 /** a video is being made and nothing is on air: the stage's characters would take twice what the video's do, and it

@@ -360,6 +360,11 @@ function publishScene() {
   for (const key of sentModels.keys()) if (!used.has(key)) sentModels.delete(key)
   sent = scene; post({ t: 'scene', scene })
 }
+/** the output window, if one is open, was told that the character `id` is hidden */
+export const outputHides = (id: string) => {
+  const item = outputOpen() && sent?.items.find((i) => i.id === id)
+  return !item || !!item.hidden
+}
 function sendScene(now = false) {
   if (!editing) return
   if (!outputOpen() && !now) { sentModels.clear(); return }
