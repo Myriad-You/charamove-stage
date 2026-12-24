@@ -536,7 +536,6 @@ html.output .badge.err { display: none; }
 .png-form .slot .clear { position: absolute; top: 3px; right: 3px; background: var(--panel); }
 .png-form .row input { flex: 1; min-width: 0; }
 
-/* the right panel folded: a tab */
 
 /* The panel keeps to its own column; only folding it changes the canvas room. */
 .cast header { display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding:0 6px 10px }

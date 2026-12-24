@@ -78,7 +78,7 @@ export default function App() {
   const { mode, scene } = useScene()
   const hasAI = participants(scene).some((c) => c.lines === 'ai')
   const { pop, settingsTab, settingsModel, forStart, voiceSetup, back, detourBack, log, logView, castOpen, note, blankScene, beside } = useUi()
-  // the right panel folded to a tab (⌘\), remembered
+  // the right panel folded away (⌘\), remembered
   const [bare, setBareNow] = useState(() => { try { return localStorage.getItem(FOLDED) === '1' } catch { return false } })
   const setBare = (b: boolean | ((b: boolean) => boolean)) => setBareNow((x) => {
     const v = typeof b === 'function' ? b(x) : b

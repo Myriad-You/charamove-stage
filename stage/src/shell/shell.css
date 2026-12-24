@@ -178,7 +178,7 @@
 .app.next .cast .cast-scroll { padding-bottom: 46px; }
 
 /* ---------------------------------------------------------------- the editor on a phone or a narrow window */
-.app.narrow .rail, .app.narrow .panel { display: none; }
+.app.narrow .panel { display: none; }
 .app.narrow.selected .panel { display: block; position: absolute; left: 8px; right: 8px; top: 60px; bottom: calc(var(--console-h, 130px) + 22px); width: auto; z-index: var(--z-pop); }
 .app.narrow .topbar { gap: 4px; padding-inline: 8px; }
 .app.narrow .topbar .mark { width: 74px; }
