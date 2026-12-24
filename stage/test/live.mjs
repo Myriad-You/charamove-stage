@@ -75,6 +75,8 @@ try {
   const size = page.viewportSize(); await page.setViewportSize({ width: 1280, height: 720 }); const room = await page.evaluate(() => { const box = (s) => document.querySelector(s).getBoundingClientRect(), bar = box('.sb-card'), guide = box('.cast-guide'); return { under: Math.round(guide.top - bar.bottom), left: Math.round(innerHeight - guide.bottom), guide: guide.height } })
   assert.ok(room.under > 0 && room.left > 0 && room.guide > 100, JSON.stringify(room)); assert.match(await page.locator('.sb-guide').innerText(), /^开播\s*\d\/3$/)
   await page.locator('.sb-guide').click(); await page.locator('.coach.golive').waitFor({ state: 'hidden' }); await page.locator('.sb-guide').click(); await page.locator('.coach.golive').waitFor()
+  // the steps leave the face in sight: the character stands in the middle, they at the side
+  const face = await page.evaluate(() => { const guide = document.querySelector('.cast-guide').getBoundingClientRect(), stage = document.querySelector('.stage').getBoundingClientRect(); return Math.round(stage.left + stage.width / 2 - guide.right) }); assert.ok(face > 80, 'the middle of the stage is clear: ' + face)
   // a press in the steps is theirs alone; and with them the bar still fits a window not much wider than a phone's
   await page.mouse.move(700, 600); await page.waitForFunction(() => !document.querySelector('.stage-bar.open')); await page.locator('.coach.golive header').click(); await page.waitForTimeout(200); assert.equal(await page.locator('.stage-bar.open').count(), 0)
   for (const width of [761, 850, 1000]) {

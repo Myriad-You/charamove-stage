@@ -74,7 +74,9 @@
 .sb-guide { flex: none; gap: 7px; height: 32px; padding: 0 12px 0 8px; border: 0; border-radius: 999px; background: var(--hover); font-size: 12px; white-space: nowrap; }
 .sb-guide b { font-weight: inherit; }
 .sb-guide i { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle, var(--panel) 44%, transparent 47%), conic-gradient(var(--ok) calc(var(--done) * 100%), #d8d3c9 0); }
-.sb-steps { position: absolute; top: calc(100% + 10px); left: 50%; width: 280px; max-height: calc(100vh - 260px); padding: 4px; overflow-y: auto; transform: translateX(-50%); pointer-events: auto; }
+/* at the stage's side, not over the middle, where the face is that the steps are about */
+.sb-steps { position: absolute; top: calc(100% + 10px); left: 32px; width: 264px; max-height: calc(100vh - 260px); padding: 4px; overflow-y: auto; pointer-events: auto; }
+.panels-folded .sb-steps { left: -80px; }
 .sb-steps[hidden] { display: none; }
 
 @media (prefers-reduced-motion: reduce) { .stage-bar { --move: 1ms; } }

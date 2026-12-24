@@ -21,7 +21,7 @@ const NAMED = 13
 const MOST = 4
 /** what stands in it takes this much, and more where it is tight: the tools with their names (the longest language's),
  *  a face's cell with the gap after it, and the 开播 steps' button */
-const WIDE = { tools: 322, cell: 48, guide: 90 }, TIGHT = { tools: 276, cell: 44, guide: 62 }
+const WIDE = { tools: 356, cell: 48, guide: 124 }, TIGHT = { tools: 276, cell: 44, guide: 62 }
 
 type Popup = { of: 'character'; id: string } | { of: 'more' } | null
 const middle = (e: Element) => { const box = e.getBoundingClientRect(); return box.x + box.width / 2 }
