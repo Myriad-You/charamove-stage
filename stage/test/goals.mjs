@@ -75,14 +75,26 @@ try {
     await click(footer(page))
     await page.waitForFunction(() => { const c = window.__stage.conversation(); return c.running && c.mode === 'live' })
     assert.equal(await page.evaluate(() => window.__stage.conversation().scope), 'public', 'a 直播间 is public')
-    // on air in the desktop app's smallest window: what you press is on one line, 结束 with it; the topic says it is one
+    // on air in the desktop app's smallest window: the four controls in their bar over the console's right end, clear of
+    // what you type and of the stage's caption; none moves as the pointer goes along them, and one pressed in passing
+    // does nothing
     await page.setViewportSize({ width: 1100, height: 700 })
-    assert.ok(await page.locator('.console .say-bar').evaluate((bar) => { const at = [...bar.children].map((e) => { const r = e.getBoundingClientRect(); return r.top + r.height / 2 }); return Math.max(...at) - Math.min(...at) < 4 }), 'one line')
-    assert.equal(await page.locator('.console .topic-bar').innerText(), '话题')
-    await page.getByRole('button', { name: '跳过这句', exact: true }).waitFor()
+    const box = (selector) => page.locator(selector).boundingBox(), controls = page.locator('.controls .control')
+    // the stage is laid out again a moment after the window
+    await page.waitForFunction(() => { const r = (sel) => document.querySelector(sel).getBoundingClientRect(); return r('.caption').bottom <= r('.controls').top })
+    const bar = await box('.controls'), card = await box('.console-card')
+    assert.equal(await controls.count(), 4); assert.ok(bar.height < 40 && bar.width > bar.height * 5, 'long and flat')
+    assert.ok(bar.y + bar.height <= card.y && Math.abs(bar.x + bar.width - card.x - card.width) < 2, 'over the right end')
+    const places = () => controls.evaluateAll((all) => all.map((e) => [e.getBoundingClientRect().left, e.getBoundingClientRect().width]))
+    const rest = await places()
+    for (let i = 0; i < 4; i++) { await controls.nth(i).hover(); await page.waitForTimeout(260); assert.deepEqual(await places(), rest, 'nothing moves') }
+    await page.evaluate(() => { const end = document.querySelector('.control.end'), at = (type, timeStamp) => { const e = new PointerEvent(type, { bubbles: true, pointerType: 'mouse' }); Object.defineProperty(e, 'timeStamp', { value: timeStamp }); return e }; end.dispatchEvent(at('pointerover', 1000)); end.dispatchEvent(at('pointerdown', 1100)); end.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })) })
+    assert.equal(await page.evaluate(() => window.__stage.conversation().running), true, 'a press in passing ends nothing')
+    // the topic is written where its tag is
+    await page.locator('.topic-tag').click(); await page.locator('.topic-edit').fill('周末去哪儿玩'); await page.keyboard.press('Enter')
+    assert.equal(await page.evaluate(() => window.__stage.store.get().topic), '周末去哪儿玩')
     await page.setViewportSize({ width: 390, height: 800 })
-    assert.ok(await page.locator('.console .topic-bar').evaluate((bar) => bar.getBoundingClientRect().height < 56), 'the topic and its name on one line on a phone too')
-    assert.equal(await page.locator('.console .say-bar .word').first().isVisible(), true)
+    assert.ok(await page.locator('.console').evaluate((e) => [...e.querySelectorAll('button, input')].every((b) => { const r = b.getBoundingClientRect(); return !r.width || (r.left >= 0 && r.right <= innerWidth) })), 'all of it on a phone')
     await page.setViewportSize({ width: 1100, height: 700 })
     // recording now: they are talking already, so nothing asks whether to start them
     await page.locator('.topbar .rec').first().click(); await page.locator('.popover.record').getByText('录进麦克风', { exact: true }).waitFor()
@@ -95,7 +107,7 @@ try {
     await click(goal(page, '和角色聊天'))
     await page.waitForSelector('.popover.checklist'); await loaded()
     assert.equal((await footer(page).innerText()).trim(), '开始聊天')
-    await type(page.locator('.console .run-bar input.first-line'), '你好，今天想聊什么？')
+    await type(page.locator('.console input.first-line'), '你好，今天想聊什么？')
     await page.waitForFunction(() => { const c = window.__stage.conversation(); return c.running && c.mode === 'chat' && c.waitingInput && c.lines[0]?.human && c.lines[0].text === '你好，今天想聊什么？' && c.lines.some((l) => !l.human) })
     counts.chat = clicks(); await page.evaluate(() => window.__stage.talk.stop()); await context.close()
   }

@@ -1,38 +1,66 @@
-// The console under the stage. Before a start: the topic (和角色聊天 started by you: your first line, which Enter or the
-// button sends as the chat's start, and the topic in the start options), the start's three rows and its button; while
-// one runs, the topic stays above what you say; after the demo,
-// watching it again or 用你的模型重来一遍 (the checklist). Once started: what you say (as whom, typed, held to talk, or
-// hands-free while that is on), 跳过这句, 暂停, 结束, the transcript and the memory. Under both, the status line.
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Bot, LoaderCircle, MessagesSquare, Mic, Pause, Phone, Play, Send, SkipForward, Square } from 'lucide-react'
+// The console under the stage, two rows: what you say (as whom, typed, held to talk or hands-free) over where things
+// stand and what a start needs. Before a start the field takes the topic (和角色聊天 started by you: your first line,
+// which Enter or the button sends as the chat's start), and its button is at the end of the second row; after the demo,
+// watching it again or 用你的模型重来一遍 (the checklist). While a session runs, the four things you do to it (对话记录,
+// 跳过这句, 暂停, 结束) are in a bar of their own over the console's right end, away from what you type.
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { ArrowUp, AudioLines, Bot, CircleAlert, Info, LoaderCircle, MessagesSquare, Mic, Pause, Play, SkipForward, Square } from 'lucide-react'
 import { tr } from '../i18n'
-import { useBrainConfig, useLivLiv } from '../brain'
+import { brainReady, useBrainConfig, useLivLiv } from '../brain'
 import { talk, useConversation } from '../conversation'
-import { cancel as pttCancel, clearError as pttClear, press as pttPress, release as pttRelease, setHandsFree, stopHearing, usePtt } from '../ptt'
+import { cancel as pttCancel, clearError as pttClear, press as pttPress, release as pttRelease, setHandsFree, setStartsChat, stopHearing, usePtt } from '../ptt'
 import { useRealtime } from '../realtime'
 import { participants, store, useScene, type Goal } from '../scene'
 import { asrReady, useActiveSpeech } from '../voiceApi'
 import { StartButton, StartRows } from './StartBar'
 import { optionsOf } from './goals'
 import { firstLineStart } from './start'
+import { Control, PickMenu } from './Quick'
 import { StatusLine } from './StatusLine'
 
 export type ConsoleProps = {
   goal: Goal; partner: boolean; optionsOpen: boolean
   onOptions: () => void; onChecklist: () => void; onStart: (firstLine?: string) => Promise<boolean>; onBlocked: (reason: string) => void; onOwnModel: () => void
-  onModel: () => void; onVoice: () => void; onRoom: () => void; onRealtime: () => void; onLog: () => void; onMemory: () => void
+  onModel: () => void; onVoice: () => void; onRoom: () => void; onRealtime: () => void; onLog: () => void
 }
 
-export function Console({ goal, partner, optionsOpen, onOptions, onChecklist, onStart, onBlocked, onOwnModel, onModel, onVoice, onRoom, onRealtime, onLog, onMemory }: ConsoleProps) {
+/** the microphone: held to talk, or hands-free, whichever is chosen beside it. Before a chat it chooses how the chat
+ *  starts (你参与吗), and holding it says the first line */
+function MicButton({ hear, before, model = true, choose, free, setFree }: {
+  hear: boolean; before: boolean
+  /** there is a model to answer: without one the start asks for it, and what was said would be lost */
+  model?: boolean
+  /** hands-free can be chosen here */
+  choose: boolean; free: boolean; setFree: (on: boolean) => void
+}) {
+  const ptt = usePtt(), conv = useConversation()
+  return <span className={`mic-pick${free && !before ? ' on' : ''}${ptt.phase === 'listening' && !free ? ' listening' : ''}`}>
+    {free && before ? <button title={tr('直接说，停顿后自动发送')} onClick={() => setFree(false)}><AudioLines size={15} /><span className="word">{tr('免按键')}</span></button>
+      : free ? <button className="handsfree on" aria-label={tr('免按键语音')} aria-pressed={true} title={tr('免按键 · Esc 关闭')} onClick={() => setFree(false)}><AudioLines size={15} /><span className="word">{tr(conv.paused ? '已暂停收音' : '免按键')}</span></button>
+      : <button className={`hold mic ${ptt.phase}`} aria-label={tr('按住说话')} disabled={!hear || !model || ptt.phase === 'recognizing'} style={{ ['--level' as string]: ptt.level }}
+        title={tr(ptt.phase === 'recognizing' ? '正在识别，Esc 取消' : !model ? '需要接上 AI 模型' : hear ? '也可以按住 ` 键' : '需要语音识别')}
+        onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); void pttPress() }} onPointerUp={() => void pttRelease()} onPointerCancel={pttCancel} onContextMenu={(e) => e.preventDefault()}>
+        {ptt.phase === 'recognizing' ? <LoaderCircle size={15} className="spin" /> : <Mic size={15} />}<span className="word">{tr('按住说话')}</span></button>}
+    {(choose || free) && <PickMenu name={tr('说话方式')} choice items={[
+      { icon: <Mic size={15} />, label: tr('按住说话'), hint: tr('按住按钮或 ` 键说话'), on: !free, onPick: () => { if (free) setFree(false) } },
+      { icon: <AudioLines size={15} />, label: tr('免按键'), hint: `${tr('直接说，停顿后自动发送')} · ${tr('建议戴耳机')}`, on: free, onPick: () => setFree(true) },
+    ]} />}
+  </span>
+}
+
+export function Console({ goal, partner, optionsOpen, onOptions, onChecklist, onStart, onBlocked, onOwnModel, onModel, onVoice, onRoom, onRealtime, onLog }: ConsoleProps) {
   const { scene } = useScene(), conv = useConversation(), ptt = usePtt(), livliv = useLivLiv(), speech = useActiveSpeech(), brain = useBrainConfig(), realtime = useRealtime()
   const hear = livliv.voice || asrReady(speech)
   useEffect(() => { if (ptt.automatic && !hear) stopHearing() }, [hear, ptt.automatic])
   const [mine, setMine] = useState(''), input = useRef<HTMLInputElement>(null), [first, setFirst] = useState('')
-  const typed = brain.kind !== 'demo' && firstLineStart(goal, optionsOf(scene.talk, goal, partner))
+  const options = optionsOf(scene.talk, goal, partner), typed = brain.kind !== 'demo' && firstLineStart(goal, options)
   const start = () => {
     const line = typed ? first : ''
     void onStart(line).then((ok) => { if (ok && line) setFirst((now) => now === line ? '' : now) })
   }
+  // held to talk (the button here or the ` key), your first line starts the chat as a typed one does
+  const spoken = typed && !conv.running
+  useEffect(() => { setStartsChat(spoken); return () => setStartsChat(false) }, [spoken])
   // Clear a preserved first line once the chat resumes after configuring a model.
   useEffect(() => { if (conv.running) setFirst('') }, [conv.running])
   useEffect(() => { if (conv.waiting) input.current?.focus() }, [conv.waiting])
@@ -41,63 +69,66 @@ export function Console({ goal, partner, optionsOpen, onOptions, onChecklist, on
   const as = conv.waiting ?? (yours.some((c) => c.id === conv.as) || conv.as === 'narrator' ? conv.as : yours[0]?.id ?? 'narrator')
   const send = async () => { const text = mine; if (await talk.say(text) !== false) setMine((now) => now === text ? '' : now) }
   const live = conv.running && conv.mode === 'live', inRealtime = conv.running && conv.mode === 'realtime'
-  const status = <StatusLine goal={goal} partner={partner} onModel={onModel} onVoice={onVoice} onAudience={live ? onRoom : onOptions} onChecklist={onChecklist} onRealtime={onRealtime} />
+  const status = (topic: boolean, rows?: ReactNode) => <StatusLine goal={goal} partner={partner} topic={topic} options={rows} onModel={onModel} onVoice={onVoice} onAudience={live ? onRoom : onOptions} onChecklist={onChecklist} onRealtime={onRealtime} />
+  const error = conv.error || ptt.error
   const errors = <>
-    {(conv.error || ptt.error) && <p className="talk-err">{conv.error || ptt.error}</p>}
+    {error && <p className="talk-err" role="alert"><CircleAlert size={14} /><span>{error}</span></p>}
     {/* why a chat or a 对谈 stopped by itself (its limit; on AIRI, its character or its model changed); the 直播间 and
         call cards say why theirs stopped */}
-    {!conv.running && !conv.error && !ptt.error && conv.ended && (conv.mode === 'chat' || conv.mode === 'conversation') && <p className="talk-err talk-note" role="status">{conv.ended}</p>}
-    {conv.storageError && <p className="talk-err" role="alert">{conv.storageError}</p>}
+    {!conv.running && !error && conv.ended && (conv.mode === 'chat' || conv.mode === 'conversation') && <p className="talk-err talk-note" role="status"><Info size={14} /><span>{conv.ended}</span></p>}
+    {conv.storageError && <p className="talk-err" role="alert"><CircleAlert size={14} /><span>{conv.storageError}</span></p>}
   </>
+  const listening = ptt.phase === 'listening' && !ptt.automatic
   if (!conv.running) return <div className="console next" ref={measure} onPointerDown={(e) => e.stopPropagation()}>
-    <div className="talkbar run-bar">
-      {typed ? <input className="first-line" value={first} placeholder={tr('说点什么…')} aria-label={tr('你说的话')} onChange={(e) => setFirst(e.target.value)}
-          onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing && first.trim()) start() }} />
-        : <input className="topic" value={scene.topic} placeholder={tr('话题，比如：周末去哪儿玩')} aria-label={tr('话题')} onChange={(e) => store.set({ topic: e.target.value })} />}
-      {brain.kind === 'demo' ? <>
-        <button className="primary" onClick={() => talk.start()}><Play size={14} />{tr('再看一次')}</button>
-        {/* after the demo: the same characters, with a model of one's own (its form, then the checklist and its start) */}
-        <button className="demo-own-model" onClick={onOwnModel}><Bot size={14} /><span>{tr('用你的模型重来一遍')}</span></button>
-      </> : <>
-        <StartRows goal={goal} partner={partner} open={optionsOpen} onToggle={onOptions} />
-        <StartButton goal={goal} partner={partner} onStart={start} onBlocked={onBlocked} />
-        {goal === 'chat' && <button className="icon" title={tr('实时通话')} aria-label={tr('实时通话')} onClick={onRealtime}><Phone size={15} /></button>}
-      </>}
-      <button className="icon" title={tr('对话记录')} aria-label={tr('对话记录')} onClick={onLog}><MessagesSquare size={16} />{conv.lines.length > 0 && <em>{conv.lines.length}</em>}</button>
+    <div className={`console-card${listening ? ' hearing' : ''}`}>
+      {errors}
+      <div className="say-line">
+        {typed ? <input className="first-line" value={first} placeholder={tr('说点什么…')} aria-label={tr('你说的话')} onChange={(e) => setFirst(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing && first.trim()) start() }} />
+          : <label className="topic-line"><span>{tr('话题')}</span><input className="topic" value={scene.topic} placeholder={tr('比如：周末去哪儿玩')} aria-label={tr('话题')} onChange={(e) => store.set({ topic: e.target.value })} /></label>}
+        {/* push to talk (the ` key) before a start: what it is doing, and a way to end it */}
+        {ptt.phase !== 'idle' && <p className="handsfree-status" role="status">{tr(ptt.phase === 'listening' ? '正在听…' : ptt.phase === 'opening' ? '正在打开麦克风…' : '正在识别…')}
+          <button onClick={ptt.phase === 'listening' ? () => void pttRelease() : pttCancel}>{tr(ptt.phase === 'listening' ? '结束语音输入' : '取消')}</button></p>}
+        {typed && <MicButton hear={hear} before model={brainReady(brain)} choose={hear} free={options.you === 'handsfree'} setFree={(on) => store.setTalk({ ...options, you: on ? 'handsfree' : 'hold' })} />}
+      </div>
+      <div className="state-line">
+        {status(typed, brain.kind !== 'demo' && <StartRows goal={goal} partner={partner} open={optionsOpen} onToggle={onOptions} />)}
+        <div className="go">
+          <button className="icon" title={tr('对话记录')} aria-label={tr('对话记录')} onClick={onLog}><MessagesSquare size={16} />{conv.lines.length > 0 && <em>{conv.lines.length}</em>}</button>
+          {brain.kind === 'demo' ? <>
+            {/* after the demo: the same characters, with a model of one's own (its form, then the checklist and its start) */}
+            <button className="demo-own-model" aria-label={tr('用你的模型重来一遍')} title={tr('用你的模型重来一遍')} onClick={onOwnModel}><Bot size={14} /><span>{tr('用你的模型重来一遍')}</span></button>
+            <button className="primary" onClick={() => talk.start()}><Play size={14} />{tr('再看一次')}</button>
+          </> : <StartButton goal={goal} partner={partner} onStart={start} onBlocked={onBlocked} onCall={goal === 'chat' ? onRealtime : undefined} />}
+        </div>
+      </div>
     </div>
-    {/* push to talk (the ` key) before a start: what it is doing, and a way to end it */}
-    {ptt.phase !== 'idle' && <p className="handsfree-status" role="status">{tr(ptt.phase === 'listening' ? '正在听…' : ptt.phase === 'opening' ? '正在打开麦克风…' : '正在识别…')}
-      <button onClick={ptt.phase === 'listening' ? () => void pttRelease() : pttCancel}>{tr(ptt.phase === 'listening' ? '结束语音输入' : '取消')}</button></p>}
-    {status}
-    {errors}
   </div>
-  const closed = inRealtime && (realtime.phase === 'connecting' || conv.paused)
+  const connecting = inRealtime && realtime.phase === 'connecting', closed = inRealtime && (connecting || conv.paused)
   return <div className="console next running" ref={measure} onPointerDown={(e) => e.stopPropagation()}>
-    {/* the topic stays at hand: the next line is made with it (a call takes it when it starts) */}
-    {!inRealtime && <label className="talkbar run-bar topic-bar"><span>{tr('话题')}</span><input className="topic" value={scene.topic} placeholder={tr('比如：周末去哪儿玩')} aria-label={tr('话题')} onChange={(e) => store.set({ topic: e.target.value })} /></label>}
-    <div className={`talkbar say-bar${conv.waiting ? ' waiting' : ''}`}>
-      {(yours.length > 0 || conv.mode === 'conversation') && <select className="as" value={as} aria-label={tr('以谁的身份说')} disabled={!!conv.waiting} onChange={(e) => talk.setAs(e.target.value)}>
-        {yours.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}<option value="narrator">{tr('旁白')}</option>
-      </select>}
-      <input ref={input} value={mine} disabled={closed} aria-label={tr('你说的话')} placeholder={tr(ptt.phase === 'listening' ? ptt.automatic ? '正在听，停顿后自动发送' : '正在听，松开就说出去' : ptt.phase === 'recognizing' ? '正在识别…' : conv.waiting ? '轮到你了' : '说点什么…')} onChange={(e) => { setMine(e.target.value); pttClear() }}
-        onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) void send() }} />
-      <button className="icon" title={tr('说')} aria-label={tr('说')} disabled={!mine.trim() || closed} onClick={() => void send()}><Send size={15} /></button>
-      {!ptt.automatic && <button className={`hold mic ${ptt.phase}`} aria-label={tr('按住说话')} disabled={!hear || inRealtime || ptt.phase === 'recognizing'} style={{ ['--level' as string]: ptt.level }}
-        title={tr(ptt.phase === 'recognizing' ? '正在识别，Esc 取消' : hear ? '也可以按住 ` 键' : '需要语音识别')}
-        onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); void pttPress() }} onPointerUp={() => void pttRelease()} onPointerCancel={pttCancel} onContextMenu={(e) => e.preventDefault()}>
-        {ptt.phase === 'recognizing' ? <LoaderCircle size={15} className="spin" /> : <Mic size={15} />}<span className="word">{tr('按住说话')}</span></button>}
-      {(ptt.automatic || (hear && !inRealtime && conv.mode !== 'conversation')) && <button className={`handsfree${ptt.automatic ? ' on' : ''}`} aria-label={tr('免按键语音')} aria-pressed={ptt.automatic}
-        title={tr('建议戴耳机')} onClick={() => void setHandsFree(!ptt.automatic)}>{tr(ptt.automatic ? '关闭免按键' : '免按键')}</button>}
-      {conv.waiting && <button onClick={talk.skip}><SkipForward size={14} />{tr('这次不说')}</button>}
-      {!conv.waiting && !inRealtime && <button title={tr('跳过这句')} aria-label={tr('跳过这句')} onClick={talk.next}><SkipForward size={14} /><span className="word">{tr('跳过这句')}</span></button>}
-      {conv.paused ? <button onClick={talk.resume} disabled={inRealtime && realtime.phase === 'connecting'}><Play size={14} />{tr('继续')}</button> : <button onClick={talk.pause} disabled={inRealtime && realtime.phase === 'connecting'}><Pause size={14} />{tr('暂停')}</button>}
-      <button className="danger" onClick={() => { pttCancel(); talk.stop() }}><Square size={13} />{tr('结束')}</button>
-      <button className="icon" title={tr('对话记录')} aria-label={tr('对话记录')} onClick={onLog}><MessagesSquare size={16} />{conv.lines.length > 0 && <em>{conv.lines.length}</em>}</button>
-      <button className="console-memory" onClick={onMemory}>{tr('记忆')}</button>
+    {/* what went wrong stands beside the controls, which stay where they are */}
+    <div className="over">{errors}<div className="controls" role="group" aria-label={tr('控制')}>
+      <Control free icon={<MessagesSquare size={15} />} label={tr('记录')} name={tr('对话记录')} badge={conv.lines.length} onClick={onLog} />
+      {!inRealtime && (conv.waiting ? <Control key="skip" icon={<SkipForward size={15} />} label={tr('不说')} names={[tr('跳过')]} name={tr('这次不说')} onClick={talk.skip} />
+        : <Control key="skip" icon={<SkipForward size={15} />} label={tr('跳过')} names={[tr('不说')]} name={tr('跳过这句')} onClick={talk.next} />)}
+      {conv.paused ? <Control key="pause" tone="go" icon={<Play size={15} />} label={tr('继续')} names={[tr('暂停')]} name={tr('继续')} disabled={connecting} onClick={talk.resume} />
+        : <Control key="pause" icon={<Pause size={15} />} label={tr('暂停')} names={[tr('继续')]} name={tr('暂停')} disabled={connecting} onClick={talk.pause} />}
+      <Control tone="end" icon={<Square size={14} />} label={tr('结束')} name={tr('结束')} onClick={() => { pttCancel(); talk.stop() }} />
+    </div></div>
+    <div className={`console-card${conv.waiting ? ' waiting' : ''}${listening ? ' hearing' : ''}`}>
+      <div className="say-line">
+        {(yours.length > 0 || conv.mode === 'conversation') && <select className="as" value={as} aria-label={tr('以谁的身份说')} disabled={!!conv.waiting} onChange={(e) => talk.setAs(e.target.value)}>
+          {yours.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}<option value="narrator">{tr('旁白')}</option>
+        </select>}
+        <input ref={input} value={mine} disabled={closed} aria-label={tr('你说的话')} placeholder={tr(ptt.phase === 'listening' ? ptt.automatic ? '正在听，停顿后自动发送' : '正在听，松开就说出去' : ptt.phase === 'recognizing' ? '正在识别…' : conv.waiting ? '轮到你了' : '说点什么…')} onChange={(e) => { setMine(e.target.value); pttClear() }}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) void send() }} />
+        {/* a call listens by itself */}
+        {!inRealtime && <MicButton hear={hear} before={false} choose={hear && conv.mode !== 'conversation'} free={ptt.automatic} setFree={(on) => void setHandsFree(on)} />}
+        <button className="send" title={tr('说')} aria-label={tr('说')} disabled={!mine.trim() || closed} onClick={() => void send()}><ArrowUp size={16} /></button>
+      </div>
+      {/* the topic stays at hand: the next line is made with it (a call takes it when it starts) */}
+      <div className="state-line">{status(!inRealtime)}</div>
     </div>
-    {ptt.automatic && <p className="handsfree-status" role="status">{tr(conv.paused ? '已暂停收音' : '免按键 · Esc 关闭')}</p>}
-    {status}
-    {errors}
   </div>
 }
 

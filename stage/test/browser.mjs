@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { createServer as httpServer } from 'node:http'
 import { freePort, startVite, testTimeout } from './vite.mjs'
+import { press } from './press.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const artifacts = await mkdtemp(join(tmpdir(), 'livliv-stage-browser-'))
@@ -104,10 +105,10 @@ try {
   await start.click()
   await page.waitForFunction(() => window.__stage.conversation().waitingAudience)
   await page.waitForTimeout(400); assert.equal(calls.length, 0, 'no audience means no paid model call')
-  await control('暂停').click()
+  await press(control('暂停'))
   await viewer('fixture message one')
   await page.waitForTimeout(400); assert.equal(calls.length, 0, 'paused session does not generate')
-  await control('继续').click()
+  await press(control('继续'))
   await page.waitForFunction(() => window.__stage.conversation().turns === 1 && !window.__stage.conversation().speaking, null, { timeout: 15000 })
   assert.equal(calls.length, 1)
   assert.ok(!calls[0].messages[0].content.includes('fixture message one'))
@@ -135,7 +136,7 @@ try {
   await viewer('fixture stop in flight')
   await page.waitForFunction(() => !!window.__stage.conversation().thinking)
   const before = (await state()).lines.length
-  await control('结束').click()
+  await press(control('结束'))
   await page.waitForTimeout(1800); assert.equal((await state()).lines.length, before); assert.equal((await state()).running, false)
   replyMode = 'ok'; voiceMode = 'error'
   await start.click()
@@ -150,7 +151,7 @@ try {
   await viewer('fixture partial recording')
   await page.waitForFunction(() => !!window.__stage.conversation().speaking)
   await page.waitForTimeout(700)
-  await control('结束').click()
+  await press(control('结束'))
   report.interruptedRecording = await page.evaluate(async () => { await window.__stage.rec.stop(); const r = window.__stage.recording(); return { phase: r.phase, error: r.error, voiceError: [...window.__stage.actors.values()][0].voiceError, size: r.made?.file.size } })
   assert.equal(report.interruptedRecording.phase, 'done'); assert.equal(report.interruptedRecording.voiceError, ''); assert.ok(interruptedVoice > 0)
   await page.evaluate(async () => { const { saveSpeech } = await import('/src/voiceApi.ts'); saveSpeech({ provider: 'openai', base: location.origin + '/fixture-ai', key: 'test-only', model: 'fixture-tts', voice: 'alloy', asr: 'fixture-asr' }) })

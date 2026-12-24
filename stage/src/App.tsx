@@ -59,6 +59,7 @@ import { AgeDialog, ContextMenu, CrowdNotice, DemoLoading, Help, Kept } from './
 import { handleStageDrop } from './shell/dropFiles'
 import './chat.css'
 import './shell/shell.css'
+import './shell/console.css'
 
 const WidgetsPanel = lazy(() => import('./WidgetsPanel').then((m) => ({ default: m.WidgetsPanel })))
 const LivePanel = lazy(() => import('./LivePanel').then((m) => ({ default: m.LivePanel })))
@@ -314,7 +315,7 @@ export default function App() {
           : <Console goal={goal} partner={partner} optionsOpen={pop === 'start-options'} onOptions={() => ui.toggle('start-options')} onChecklist={() => ui.toggle('checklist')} onStart={startNow}
             onBlocked={(reason) => { setBlockedNotice(reason); ui.setPop('checklist') }} onOwnModel={ownModel}
             onModel={() => ui.openModels('chat')} onVoice={() => fix('character:voice')} onRoom={() => ui.toggle('live')} onRealtime={() => ui.toggle('realtime')}
-            onLog={() => ui.set((now) => ({ log: !now.log || now.logView === 'memory', logView: 'history' }))} onMemory={() => ui.set({ logView: 'memory', log: true })} />}
+            onLog={() => ui.set((now) => ({ log: !now.log, logView: 'history' }))} />}
         {pop === 'checklist' && <Checklist goal={goal} partner={partner} blocked={blockedNotice || undefined} onStart={() => void startNow()} onFix={fix} onClose={() => ui.setPop(null)} />}
         {pop === 'start-options' && <StartOptionsCard goal={goal} partner={partner} onClose={() => ui.setPop(detourBack)} />}
         {kept('mixer') && <Kept on={pop === 'mixer'}><Suspense fallback={null}><MixerPanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('speech', false, 'mixer')} /></Suspense></Kept>}

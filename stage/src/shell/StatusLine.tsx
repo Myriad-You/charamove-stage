@@ -1,27 +1,50 @@
-// The console's status line: small tags for where things stand, each one a way to change it. 模型, 声音, 直播间,
-// 引擎 (AIRI or the standard one, and why), and 公开对话 / 私聊: the scope the start would get, and the one place to
-// choose private, which is offered only for 只有我 with no output on. Running, the
-// session's own state joins them.
+// The left of the console's second row: where things stand, in one tag, then the small ones beside it. Before a start the
+// tag says what the start still needs and opens the 准备清单; while a session runs it says whose turn it is and how much
+// of its limit is used, and opens the list of what it runs on (模型, 声音, 直播间), each a way to change it. Beside it the
+// start options, the topic, the 直播间 and 公开对话 / 私聊: the scope the start would get, and the one place to choose
+// private, which is offered only for 只有我 with no output on.
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Bot, Gauge, Globe, Hash, Lock, Radio, Volume2 } from 'lucide-react'
 import { tr } from '../i18n'
 import { brainReady, useBrainConfig, useLivLiv } from '../brain'
 import { talk, useConversation } from '../conversation'
 import { roomsRead } from '../chat/words'
 import { useChat } from '../danmaku'
-import { participants, useScene, type Goal } from '../scene'
+import { participants, store, useScene, type Goal } from '../scene'
 import { useActiveSpeech, voiceRoute } from '../voiceApi'
 import { optionsOf } from './goals'
 import { startGoesOut } from './start'
 import { demoFor } from '../demo'
-import { readiness } from './checks'
+import { Quick, PickMenu } from './Quick'
 import { useChecks } from './useChecks'
 import { SITE } from '../host'
 
-function ChecklistTag({ goal, partner, onChecklist }: { goal: Goal; partner: boolean; onChecklist: () => void }) {
-  const { ready, of } = readiness(useChecks(goal, partner))
-  return <button className={`st-tag${ready === of ? ' ok' : ' need'}`} onClick={onChecklist}>{tr('准备清单')}<b className="num">{ready}/{of}</b></button>
+/** before a start: what is still missing (the first by its name), or that it can go; its title names the model */
+function ReadyTag({ goal, partner, model, onChecklist }: { goal: Goal; partner: boolean; model: string | null; onChecklist: () => void }) {
+  const checks = useChecks(goal, partner), conv = useConversation()
+  const todo = checks.filter((c) => c.state === 'todo'), warn = checks.find((c) => c.state === 'warn')
+  const [kind, text, more] = todo.length ? ['need', tr('还差 {0} 项', todo.length), tr(todo[0].label)] as const
+    : conv.error ? ['bad', tr('已停下'), ''] as const
+    : warn ? ['ok', tr('可以开始'), tr(warn.detail)] as const : ['ok', tr('准备好了'), ''] as const
+  return <button className={`st-tag ${kind}`} title={model ? `${tr('准备清单')} · ${model}` : tr('准备清单')} onClick={onChecklist}><i />{text}{more && <small>{more}</small>}</button>
 }
 
-export function StatusLine({ goal, partner, onModel, onVoice, onAudience, onChecklist, onRealtime }: { goal: Goal; partner: boolean; onModel: () => void; onVoice: () => void; onAudience: () => void; onChecklist?: () => void; onRealtime?: () => void }) {
+/** the topic: its name (or 话题 while there is none); a click writes it there, and Enter or Esc gives the focus back */
+function TopicTag() {
+  const { scene } = useScene(), [writing, setWriting] = useState(false), was = useRef(''), back = useRef(false), tag = useRef<HTMLButtonElement>(null)
+  useEffect(() => { if (!writing && back.current) { back.current = false; tag.current?.focus() } }, [writing])
+  if (writing) return <input className="topic topic-edit" data-owns-escape autoFocus value={scene.topic} placeholder={tr('比如：周末去哪儿玩')} aria-label={tr('话题')}
+    onChange={(e) => store.set({ topic: e.target.value })} onBlur={() => setWriting(false)}
+    onKeyDown={(e) => { if (e.nativeEvent.isComposing) return; if (e.key === 'Escape') store.set({ topic: was.current }); if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); back.current = true; setWriting(false) } }} />
+  return <Quick ref={tag} className="topic-tag" icon={<Hash size={14} />} name={scene.topic ? `${tr('话题')} · ${scene.topic}` : tr('话题')} label={scene.topic || tr('话题')} onClick={() => { was.current = scene.topic; setWriting(true) }} />
+}
+
+export function StatusLine({ goal, partner, topic, options: rows, onModel, onVoice, onAudience, onChecklist, onRealtime }: {
+  goal: Goal; partner: boolean
+  /** the topic has no field of its own just now */
+  topic: boolean
+  options?: ReactNode; onModel: () => void; onVoice: () => void; onAudience: () => void; onChecklist: () => void; onRealtime: () => void
+}) {
   const { scene } = useScene(), brain = useBrainConfig(), speech = useActiveSpeech(), conv = useConversation(), chat = useChat()
   const ai = participants(scene).filter((c) => c.lines === 'ai' && !c.remote)
   const options = optionsOf(scene.talk, goal, partner)
@@ -35,17 +58,28 @@ export function StatusLine({ goal, partner, onModel, onVoice, onAudience, onChec
   // the scope the session gets: public with any output on, and with what this start turns on itself (a 直播间, a recording)
   const goesOut = startGoesOut(goal, options)
   const scope = conv.running ? conv.scope : conv.output || goesOut ? 'public' : conv.chatScope
+  const rooms = chat.status === 'on' ? roomsRead(chat.rooms) : tr('不接弹幕')
+  const used = conv.mode === 'conversation' ? `${conv.turns}/${limit}` : `${conv.generations}/${conv.generationLimit}`
+  const now = conv.mode === 'realtime' ? '实时通话中' : conv.paused ? '已暂停' : conv.waiting ? '轮到你' : conv.waitingAudience ? '等待弹幕' : conv.waitingInput ? '等你说话' : conv.thinking ? '正在思考' : '回应中'
+  const tone = conv.paused ? 'off' : conv.waiting ? 'need' : conv.waitingAudience || conv.waitingInput ? 'ok' : 'busy'
+  const says = <><i />{tr(now)}<small className="num">{used}</small></>
   return <div className="status-line" role="group" aria-label={tr('状态')}>
-    <button className={`st-tag${model ? ' ok' : ' need'}`} onClick={onModel}>{tr('模型')}<b>{model ?? tr('需要设置')}</b></button>
-    {ai.length > 0 && <button className={`st-tag${silent.length ? ' warn' : ' ok'}`} onClick={onVoice}>{tr('声音')}<b>{silent.length ? tr('只有字幕') : '✓'}</b></button>}
-    {options.audience === 'live' && <button className="st-tag" onClick={onAudience}>{tr('直播间')}<b>{chat.status === 'on' ? roomsRead(chat.rooms) : tr('不接弹幕')}</b></button>}
+    {!conv.running ? <ReadyTag goal={goal} partner={partner} model={model} onChecklist={onChecklist} />
+      : conv.mode === 'realtime' ? <button className={`st-tag ${tone}`} onClick={onRealtime}>{says}</button>
+      : <PickMenu side="left" className={`st-tag ${tone}`} name={`${tr(now)} ${used}`} items={[
+        { icon: <Bot size={15} />, label: tr('文字模型'), value: model ?? tr('需要设置'), onPick: onModel },
+        ...(ai.length ? [{ icon: <Volume2 size={15} />, label: tr('声音'), value: silent.length ? tr('只有字幕') : '✓', ok: !silent.length, onPick: onVoice }] : []),
+        ...(options.audience === 'live' ? [{ icon: <Radio size={15} />, label: tr('直播间'), value: rooms, onPick: onAudience }] : []),
+        { icon: <Gauge size={15} />, label: tr('已经说了'), value: tr('{0} 句', used.replace('/', ' / ')) },
+      ]}>{says}</PickMenu>}
+    {/* what changes by itself, said to a screen reader */}
+    {conv.running && <span className="sr-only" role="status">{tr(now)}</span>}
+    {rows}
+    {topic && <TopicTag />}
+    {options.audience === 'live' && <Quick className="room-tag" icon={<Radio size={14} />} label={`${tr('直播间')} · ${rooms}`} onClick={onAudience} />}
     {/* the one place to choose private: only with no output on (OBS, a recording, 好友联播, a 直播间) */}
-    <button className={`st-tag scope-tag ${scope}`} aria-label={tr('对话范围')} disabled={conv.running || conv.output || goesOut}
+    <Quick className={`scope-tag ${scope}`} guard icon={scope === 'public' ? <Globe size={14} /> : <Lock size={14} />} label={tr(scope === 'public' ? '公开对话' : '私聊')} disabled={conv.running || conv.output || goesOut}
       title={tr(conv.output ? '输出开着，只用公开对话' : goesOut ? (goal === 'video' ? '录视频时只用公开对话' : '对直播间时只用公开对话') : conv.running ? '对话范围' : '切换私聊 / 公开对话')}
-      onClick={() => void talk.setScope(scope === 'private' ? 'public' : 'private')}>{tr(scope === 'public' ? '公开对话' : '私聊')}</button>
-    {conv.running && (conv.mode === 'realtime'
-      ? <button className="st-tag live" role="status" onClick={onRealtime}>{tr('实时通话中')}<b className="num">{`${conv.generations}/${conv.generationLimit}`}</b></button>
-      : <span className="st-tag live" role="status">{tr(conv.paused ? '已暂停' : conv.waitingAudience ? '等待弹幕' : conv.waitingInput ? '等你说话' : conv.thinking ? '正在思考' : '回应中')}<b className="num">{conv.mode === 'conversation' ? `${conv.turns}/${limit}` : `${conv.generations}/${conv.generationLimit}`}</b></span>)}
-    {!conv.running && onChecklist && <ChecklistTag goal={goal} partner={partner} onChecklist={onChecklist} />}
+      onClick={() => void talk.setScope(scope === 'private' ? 'public' : 'private')} />
   </div>
 }

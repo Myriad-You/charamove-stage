@@ -78,7 +78,7 @@ try {
   assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
   report.background = away + ': native Stage keeps capturing, transcribes through HTTP/IPC and saves the utterance'
   await app.evaluate(({ BrowserWindow }) => { const window = BrowserWindow.getAllWindows()[0]; window.restore(); window.show(); window.focus() })
-  await toggle.click(); assert.equal(await toggle.getAttribute('aria-pressed'), 'false')
+  await toggle.click(); assert.equal(await toggle.count(), 0)
   assert.equal(await page.evaluate(() => window.microphone.stream.getAudioTracks()[0].readyState), 'ended')
   await page.screenshot({ path: join(artifacts, 'native-handsfree.png') })
   // not kept across a reload: the console offers no hands-free before a start, and nothing listens

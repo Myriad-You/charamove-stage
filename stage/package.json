@@ -38,6 +38,7 @@
     "test:props": "node test/props.mjs",
     "test:stage-bar": "node test/stage-bar.mjs",
     "test:controls": "node test/controls.mjs",
+    "test:console": "node test/console.mjs",
     "test:widgets": "node test/widgets.mjs",
     "test:kit": "node test/kit.mjs && node test/kit-retry.mjs && node test/kit-upright.mjs && node test/wipe.mjs",
     "test:throws": "node test/throws.mjs",

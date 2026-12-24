@@ -27,7 +27,7 @@
 .start-secondary a:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
 
 /* ---------------------------------------------------------------- the 准备清单 and the start options, over the console */
-.popover.checklist, .popover.start-options { left: max(12px, calc(50% - 470px)); bottom: 112px; width: 400px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 190px); overflow-y: auto; }
+.popover.checklist, .popover.start-options { left: max(12px, calc(50% - 470px)); bottom: calc(var(--console-h, 90px) + 24px); width: 400px; max-width: calc(100vw - 24px); max-height: calc(100dvh - var(--console-h, 90px) - 92px); overflow-y: auto; }
 /* the checklist over the side panel, where no character stands (the stage is the middle of the window) */
 .popover.checklist { left: auto; right: 12px; width: 320px; }
 .popover.start-options { left: auto; right: max(12px, calc(50% - 470px)); }
@@ -77,42 +77,6 @@
 .popover.start-options details.advanced > summary { padding: 4px 0; }
 .popover.start-options details.advanced .field { margin-top: 8px; }
 
-/* ---------------------------------------------------------------- the console */
-.console.next .run-bar { gap: 6px; padding: 5px 6px; }
-.console.next .run-bar .topic, .console.next .run-bar .first-line { flex: 1 1 160px; }
-.start-rows { flex: 0 1 auto; min-width: 0; gap: 0; padding: 2px 4px 2px 2px; border-radius: 999px; background: var(--hover); border-color: transparent; }
-.start-rows { padding: 5px 8px 5px 4px; }
-.start-rows > span { text-align: left; padding: 0 9px; border-right: 1px solid var(--line-2); min-width: 0; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; line-height: 18px; color: var(--fg); }
-.start-rows > span:nth-of-type(3) { border-right: 0; }
-.start-rows.on { background: var(--accent-soft); }
-.start-button { flex: none; padding-inline: 16px; }
-.start-button.blocked { opacity: .78; }
-/* the buttons wrap under the line before the line gets too short to type in (a narrow window, hands-free on) */
-.console.next .say-bar { gap: 4px; flex-wrap: wrap; border-radius: 24px; }
-/* not much room (a small window): what the icons say by themselves goes without its words, so 暂停 and 结束 are on the
-   first line in most of them; a phone has two lines, with the words */
-.console.next.running { container-type: inline-size; }
-.topic-bar > span { flex: none; padding: 0 2px 0 10px; font-size: 12px; color: var(--fg-3); }
-.console.next .say-bar input { flex: 1 1 160px; min-width: 160px; }
-.console.next .say-bar .hold { flex: none; gap: 5px; }
-@media (min-width: 761px) { @container (max-width: 760px) { .console.next .say-bar .word { display: none; } .console.next .say-bar input { flex-basis: 100px; min-width: 100px; } } }
-.console.next .say-bar .hold.listening { color: var(--live); border-color: var(--live); }
-.status-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 0 8px; }
-.status-line .st-tag, .st-tag.solo-checks { display: inline-flex; gap: 5px; align-items: center; padding: 1px 9px; border-radius: 999px; font-size: 12px; line-height: 20px; color: var(--fg-2);
-  background: rgb(255 255 255 / .85); border: 1px solid var(--line); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.status-line .st-tag b { font-weight: 500; color: var(--fg); overflow: hidden; text-overflow: ellipsis; }
-.status-line .st-tag.ok b { color: var(--ok); }
-.status-line .st-tag.need { border-color: color-mix(in srgb, var(--wait) 50%, transparent); background: var(--wait-soft); }
-.status-line .st-tag.need b { color: var(--wait-ink); }
-.status-line .st-tag.warn b { color: var(--wait-ink); }
-.status-line .st-tag.live { border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
-.status-line .scope-tag.private b, .status-line .scope-tag.private { color: var(--fg); }
-.status-line .scope-tag.public { color: var(--accent); }
-/* nothing to choose now, still something to read */
-.status-line .scope-tag:disabled { opacity: 1; color: var(--fg-2); }
-/* 准备清单 with no AI: in the line under the stage (SoloStatus), beside 画面实时更新, not over it */
-.st-tag.solo-checks { flex: none; }
-
 /* ---------------------------------------------------------------- the character card's pages */
 .panel .card-pages { margin: 12px 16px 2px; }
 .panel .card-pages button { flex: 1; }
@@ -151,17 +115,6 @@
   .start-page.card { padding: 18px 14px 12px; }
   .start-overlay { place-items: start center; padding-top: 12px; overflow-y: auto; }
   .popover.checklist, .popover.start-options { left: 8px; right: 8px; width: auto; bottom: calc(var(--console-h, 130px) + 22px); max-height: calc(100dvh - var(--console-h, 130px) - 86px); }
-  /* one row of tags that scrolls sideways, so the console keeps its height */
-  .console.next .status-line { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .console.next .status-line > * { flex: none; }
-  .console.next { left: 8px; right: 8px; }
-  .console.next .run-bar { flex-wrap: wrap; border-radius: var(--r-l); }
-  .console.next .run-bar .topic, .console.next .run-bar .first-line { flex-basis: 100%; }
-  .console.next .topic-bar { flex-wrap: nowrap; }
-  .start-rows { flex: 1 1 auto; }
-  .start-rows > span { padding: 0 6px; max-width: none; }
-  .console.next .say-bar { flex-wrap: wrap; border-radius: var(--r-l); }
-  .console.next .say-bar input { flex-basis: 100%; }
   .popover.live-settings, .popover.record { left: 8px; right: 8px; width: auto; top: 60px; bottom: auto; max-height: calc(100dvh - var(--console-h, 130px) - 90px); overflow-y: auto; }
 }
 
@@ -212,7 +165,6 @@
 .topbar[data-fold~=mark] .mark { height: auto; width: 74px; }
 .topbar[data-fold~=mark] .right > .sep { display: none; }
 .topbar[data-fold~=templates] .templates-button { font-size: 0; gap: 2px; padding-inline: 9px; min-height: 32px; }
-.app.narrow .console { left: 8px; right: 8px; }
 .app.narrow .popover.settings { left: 8px; right: 8px; top: 56px; width: auto; max-width: none; max-height: calc(100dvh - 64px); transform: none; translate: none; }
 .app.narrow .start-overlay { inset: 56px 0 0; background: var(--bg); }
 .app.narrow .popover.add { left: 8px; right: 8px; width: auto; top: 60px; max-height: calc(100dvh - 76px); }
@@ -222,7 +174,6 @@
 .topbar .brand-home { display: inline-flex; align-items: center; padding: 2px 4px; border: 0; background: none; border-radius: var(--r-s); cursor: pointer; }
 .topbar .brand-home:hover { background: var(--hover); }
 .shots-menu header .shot-saved { margin-left: auto; font-size: 12px; color: var(--fg-3); font-weight: 400; }
-.status-line .st-tag.quiet { opacity: .82; }
 .check-camera-preview { margin-top: 6px; width: 140px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--r-s); background: #181715; transform: scaleX(-1); border: 1px solid var(--line); }
 .drop-overlay { position: fixed; inset: 0; z-index: calc(var(--z-pop) + 20); display: grid; place-items: center; background: rgb(236 234 229 / .72); backdrop-filter: blur(2px); pointer-events: none; }
 .drop-card { padding: 18px 26px; border-radius: var(--r-l); border: 2px dashed var(--accent); background: var(--panel); color: var(--fg); font-size: 14px; font-weight: 500; box-shadow: 0 12px 32px rgb(0 0 0 / .12); }

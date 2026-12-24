@@ -301,7 +301,7 @@ try {
   const options = page.locator('.popover.start-options')
   await options.locator('.test-chat summary').click()
   const mic = page.getByRole('button', { name: '按住说话', exact: true })
-  // before a start the console has no hold button: the ` key holds to talk
+  // before a start: the ` key holds to talk
   const holdPrivateCapture = async () => {
     deferredAsr = true; asrStarted = false; asrCancelled = false
     await page.evaluate(() => document.activeElement?.blur())
@@ -337,7 +337,7 @@ try {
   const recAt = await page.evaluate(() => performance.timeOrigin + window.__stage.recording().started)
 
   // while live, the viewers' messages are in the 直播间 card (the status line's 直播间)
-  const room = async () => { if (!await page.locator('.live-settings .test-chat').count()) await page.locator('.status-line .st-tag', { hasText: '直播间' }).click(); const chat = page.locator('.live-settings .test-chat'); if (!await chat.evaluate((d) => d.open)) await chat.locator('summary').click() }
+  const room = async () => { if (!await page.locator('.live-settings .test-chat').count()) await page.locator('.console .room-tag').click(); const chat = page.locator('.live-settings .test-chat'); if (!await chat.evaluate((d) => d.open)) await chat.locator('summary').click() }
   await room()
   const send = async (text) => {
     await room()

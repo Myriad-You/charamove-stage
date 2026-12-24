@@ -77,10 +77,12 @@ try {
     await window.__stage.talk.newChat()
   })
   await page.waitForFunction(() => [...window.__stage.actors.values()].some((actor) => actor.status === 'ready'))
+  // running, the microphone's list turns hands-free on; while it is on, its button is there and turns it off
   const toggle = page.getByRole('button', { name: '免按键语音', exact: true })
+  const hands = async () => { await page.getByRole('button', { name: '说话方式', exact: true }).click(); await page.getByRole('menuitemradio', { name: /^免按键/ }).click() }
   const automatic = () => page.evaluate(async () => (await import('/src/ptt.ts')).pttState().automatic)
   assert.equal(await automatic(), false)
-  // hands-free from the start: 你参与吗 免按键, then the start button; running, the console's toggle turns it off and on
+  // hands-free from the start: 你参与吗 免按键, then the start button; running, the console's microphone turns it off and on
   await page.locator('.console .start-rows').click()
   await page.locator('.popover.start-options .option-row').nth(2).getByRole('button', { name: '免按键', exact: true }).click()
   await page.locator('.popover.start-options button[data-close]').click()
@@ -149,7 +151,7 @@ try {
   await page.waitForFunction(async () => (await import('/src/ptt.ts')).pttState().phase === 'recognizing')
   await until(() => recordings.length === beforeCancel + 1)
   await page.evaluate(async () => (await import('/src/mixer.ts')).setBus('microphone', { muted: true }))
-  assert.equal(await toggle.getAttribute('aria-pressed'), 'false')
+  assert.equal(await toggle.count(), 0)
   await delay(1200)
   assert.equal(recordings.length, beforeCancel + 1)
   assert.equal(await page.evaluate(() => window.__stage.conversation().lines.some((line) => line.text === '这句取消后不应出现')), false)
@@ -158,36 +160,39 @@ try {
 
   await page.evaluate(async () => (await import('/src/mixer.ts')).setBus('microphone', { muted: false }))
   asrDelay = 0; transcript = '手动语音'
-  await toggle.click(); await armed(); await page.keyboard.down('Backquote')
+  await hands(); await armed(); await page.keyboard.down('Backquote')
   await page.waitForFunction(async () => { const state = (await import('/src/ptt.ts')).pttState(); return !state.automatic && state.phase === 'listening' })
   await speak(600); await page.keyboard.up('Backquote')
   await page.waitForFunction(() => window.__stage.conversation().lines.some((line) => line.human && line.text === '手动语音'))
-  await waiting(); assert.equal(await toggle.getAttribute('aria-pressed'), 'false')
+  await waiting(); assert.equal(await toggle.count(), 0)
   checks.push('hold-to-talk explicitly takes over from hands-free mode')
 
-  await toggle.click(); await armed()
+  await hands(); await armed()
   await page.setViewportSize({ width: 1100, height: 700 })
-  assert.ok(await page.locator('.say-bar input').evaluate((element) => element.getBoundingClientRect().width >= 120))
-  assert.equal(await page.locator('.say-bar').evaluate((element) => element.scrollWidth > element.clientWidth), false)
+  assert.ok(await page.locator('.say-line input').evaluate((element) => element.getBoundingClientRect().width >= 120))
+  assert.equal(await page.locator('.say-line').evaluate((element) => element.scrollWidth > element.clientWidth), false)
   await page.screenshot({ path: join(artifacts, 'handsfree-1100.png') })
-  await page.keyboard.press('Escape'); assert.equal(await toggle.getAttribute('aria-pressed'), 'false')
+  // Esc with the list open closes the list alone
+  await page.getByRole('button', { name: '说话方式', exact: true }).click(); await page.keyboard.press('Escape')
+  assert.equal(await page.locator('.pick').count(), 0); assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
+  await page.keyboard.press('Escape'); assert.equal(await toggle.count(), 0)
   assert.equal(await page.evaluate(() => window.microphone.stream.getAudioTracks()[0].readyState), 'ended')
   checks.push('the compact console stays usable; Escape releases the microphone')
 
-  await toggle.click(); await armed()
+  await hands(); await armed()
   await page.evaluate(async () => { const voice = await import('/src/voiceApi.ts'); window.savedSpeech = voice.loadSpeech(); voice.saveSpeech(voice.SPEECH_OFF) })
   await page.waitForFunction(async () => !(await import('/src/ptt.ts')).pttState().automatic)
   assert.equal(await page.evaluate(() => window.microphone.stream.getAudioTracks()[0].readyState), 'ended')
   await page.evaluate(async () => (await import('/src/voiceApi.ts')).saveSpeech(window.savedSpeech))
   checks.push('removing speech recognition automatically stops listening and never traps the close control')
 
-  await page.evaluate(() => { window.delayMic = true }); await toggle.click()
+  await page.evaluate(() => { window.delayMic = true }); await hands()
   await page.waitForFunction(() => !!window.releaseMic); await toggle.click()
   await page.evaluate(() => { window.delayMic = false; window.releaseMic() }); await delay(150)
   assert.equal(await page.evaluate(() => window.microphones.every((microphone) => microphone.stream.getAudioTracks()[0].readyState === 'ended')), true)
-  await page.evaluate(() => { window.refuseMic = true }); await toggle.click()
-  await page.getByText(/Fixture permission refused/).waitFor(); assert.equal(await toggle.getAttribute('aria-pressed'), 'false')
-  await page.evaluate(() => { window.refuseMic = false }); await toggle.click(); await armed()
+  await page.evaluate(() => { window.refuseMic = true }); await hands()
+  await page.getByText(/Fixture permission refused/).waitFor(); assert.equal(await toggle.count(), 0)
+  await page.evaluate(() => { window.refuseMic = false }); await hands(); await armed()
   await page.evaluate(() => window.__stage.talk.stop())
   assert.equal(await automatic(), false); assert.equal(await toggle.count(), 0, 'no session: no hands-free toggle')
   assert.equal(await page.evaluate(() => window.microphone.stream.getAudioTracks()[0].readyState), 'ended')
@@ -198,7 +203,7 @@ try {
     window.__stage.talk.startLive({ minutes: 1, maxGenerations: 10, warmupSeconds: 0, textOnly: false })
   })
   await page.waitForFunction(() => window.__stage.conversation().waitingAudience)
-  await toggle.click(); await armed()
+  await hands(); await armed()
   await page.evaluate(() => window.__stage.talk.say('这是直播问题'))
   await page.waitForFunction(() => { const line = window.__stage.conversation().speaking; return line && !line.human })
   const beforeLiveAck = calls.length
@@ -218,13 +223,27 @@ try {
 
   asrDelay = 15000; transcript = '识别排队中的内容'
   await page.evaluate(() => window.__stage.talk.startChat())
-  await toggle.click(); await armed()
+  await hands(); await armed()
   for (let index = 0; index < 5; index++) { await speak(350); await delay(900) }
   await page.getByText('识别暂时跟不上，请稍后重新开启免按键语音', { exact: true }).waitFor()
-  assert.equal(await toggle.getAttribute('aria-pressed'), 'false')
+  assert.equal(await toggle.count(), 0)
   assert.equal(await page.evaluate(() => window.microphone.stream.getAudioTracks()[0].readyState), 'ended')
   await page.evaluate(() => window.__stage.talk.stop())
   checks.push('a stalled recognizer has a bounded queue, stops visibly and releases the microphone')
+  // with nothing running, the ` key held says the first line of a chat, as the console's button does; without a model it
+  // says so, and records nothing that would be lost
+  asrDelay = 0; transcript = '晚上好'
+  await page.evaluate(async () => { document.activeElement?.blur?.(); await window.__stage.talk.newChat(); window.__stage.store.setTalk({ goal: 'chat', audience: 'me', you: 'type' }) })
+  const hold = async () => { await page.keyboard.down('Backquote'); await page.waitForFunction(async () => (await import('/src/ptt.ts')).pttState().phase === 'listening'); await speak(700); await page.keyboard.up('Backquote') }
+  await page.waitForFunction(() => !window.__stage.conversation().running); await page.locator('.console input.first-line').waitFor(); await hold()
+  await page.waitForFunction(() => { const c = window.__stage.conversation(); return c.running && c.lines.some((line) => line.human && line.text === '晚上好') })
+  assert.equal(await page.evaluate(() => window.__stage.conversation().mode), 'chat')
+  await page.evaluate(async () => { window.__stage.talk.stop(); const b = await import('/src/brain.ts'); b.saveBrainConfig({ ...b.loadBrainConfig(), key: '', model: '' }) })
+  await page.locator('.console input.first-line').waitFor(); const opened = await page.evaluate(() => window.microphones.length)
+  assert.equal(await page.locator('.console .hold').isDisabled(), true)
+  await page.keyboard.down('Backquote'); await page.getByText('需要接上 AI 模型', { exact: true }).first().waitFor(); await page.keyboard.up('Backquote')
+  assert.equal(await page.evaluate(() => window.microphones.length), opened, 'the microphone stays closed')
+  checks.push('the ` key starts a chat with your first line; without a model nothing is recorded')
   await page.reload(); await page.waitForFunction(() => !!window.__stage)
   assert.equal(await automatic(), false); assert.equal(await toggle.count(), 0, 'reloaded: nothing runs, nothing listens')
   checks.push('late permission resolution, permission refusal, stop and reload never leave listening enabled')
