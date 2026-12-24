@@ -459,12 +459,6 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
     "en": "Settings: models, voices and livliv.ai account",
     "ja": "設定：モデル・音声・livliv.aiアカウント"
   },
-  "快捷键（?）": {
-    "zh-Hans": "快捷键（?）",
-    "zh-Hant": "快捷鍵（?）",
-    "en": "Keyboard shortcuts (?)",
-    "ja": "ショートカット（?）"
-  },
   "双击改文字": {
     "zh-Hans": "双击改文字",
     "zh-Hant": "雙擊改文字",

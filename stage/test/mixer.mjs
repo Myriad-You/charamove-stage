@@ -183,13 +183,17 @@ try {
   await range(panel.getByLabel('角色声音音量', { exact: true }), .65)
   // with room every button of the bar says its name
   await page.setViewportSize({ width: 1440, height: 700 }); assert.deepEqual(await page.evaluate(() => ['.templates-button', '.live-room-button', '.rec', '.output-button'].map((sel) => { const b = document.querySelector('.topbar ' + sel); return [b.textContent, getComputedStyle(b).fontSize] })), ['模板', '直播间', '录制', '输出到 OBS'].map((name) => [name, '13px']))
-  // 更多 holds what is needed less; one thing pressed closes it, as does Esc, and it stays lit while that is open
+  // 更多 holds what is needed less; one thing pressed closes it, as do Esc and a press elsewhere, and it stays lit while that is open
   const more = page.locator('.topbar .more-button'), menu = page.locator('.more-menu .dropdown'), lit = () => more.evaluate((e) => e.classList.contains('on'))
-  await more.click(); assert.deepEqual(await menu.getByRole('button').allInnerTexts(), ['调音台', '打开项目', '保存项目', '设置', '快捷键?']); assert.equal(await more.getAttribute('aria-expanded'), 'true'); await page.screenshot({ path: join(artifacts, 'more.png') })
+  await more.click(); assert.deepEqual((await menu.getByRole('button').allInnerTexts()).map((text) => text.replace(/\s/g, '')), ['调音台', '打开项目', '保存项目', '设置', '快捷键?']); assert.equal(await more.getAttribute('aria-expanded'), 'true'); await page.screenshot({ path: join(artifacts, 'more.png') })
   await page.keyboard.press('Escape'); await menu.waitFor({ state: 'detached' }); assert.equal(await lit(), false)
   await more.click(); await menu.getByRole('button', { name: '快捷键' }).click(); await page.locator('.popover.help').waitFor(); assert.equal(await menu.count(), 0); assert.equal(await lit(), true); await page.keyboard.press('Escape'); await page.locator('.popover.help').waitFor({ state: 'detached' })
+  await more.click(); await page.mouse.click(500, 28); await menu.waitFor({ state: 'detached' })
+  // by the keyboard, too: closed, it leaves the focus on its button
+  await more.focus(); await page.keyboard.press('Enter'); await menu.waitFor(); await page.keyboard.press('Tab'); assert.equal(await menu.evaluate((e) => e.contains(document.activeElement)), true); await page.keyboard.press('Escape'); await menu.waitFor({ state: 'detached' }); assert.equal(await more.evaluate((e) => e === document.activeElement), true)
   { const chooser = page.waitForEvent('filechooser'); await more.click(); await menu.getByRole('button', { name: '打开项目' }).click(); await chooser; assert.equal(await menu.count(), 0) }
   await more.click(); await menu.getByRole('button', { name: '调音台' }).click(); await panel.waitFor()
+  await panel.locator('.microphone-check > summary').click(); await panel.locator('.individual-mix > summary').first().click()
   for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja']) {
     await page.evaluate(async (value) => (await import('/src/i18n.ts')).setLocale(value), locale)
     await page.setViewportSize({ width: 1100, height: 700 }); await page.screenshot({ path: join(artifacts, 'mixer-' + locale + '.png') })
@@ -211,9 +215,9 @@ try {
     assert.equal(await panel.locator('input[type=range]').first().evaluate((e) => getComputedStyle(e).getPropertyValue('--p').trim()), '42%')
 
   }
-  // 録画 gives up 動画ができました last of all, in the narrowest window, and what gave way for it is back once the video is put away
+  // 録画 gives up 動画ができました last of all, in the narrowest window with a system's buttons in the bar, and what gave way for it is back once the video is put away
   const fold = (want) => page.waitForFunction((want) => { const now = document.querySelector('.topbar').dataset.fold.split(' '); return now.includes('news') === want && now.includes('mark') === want }, want)
-  await page.setViewportSize({ width: 765, height: 700 }); await page.evaluate(() => { void window.__stage.rec.start({ mic: false, talk: false }) }); await page.locator('.topbar .rec.live').waitFor(); await page.waitForTimeout(1500)
+  await page.setViewportSize({ width: 765, height: 700 }); await page.evaluate(() => { document.querySelector('.topbar').style.paddingRight = '130px'; void window.__stage.rec.start({ mic: false, talk: false }) }); await page.locator('.topbar .rec.live').waitFor(); await page.waitForTimeout(1500)
   await page.evaluate(() => { void window.__stage.rec.stop() }); await page.waitForFunction(() => document.querySelector('.topbar .rec.news:not(:has(.num))')); await fold(true)
   await page.evaluate(() => window.__stage.rec.reset()); await fold(false); assert.equal(await page.evaluate(() => document.querySelector('.topbar .mark').getBoundingClientRect().height), 26)
   assert.deepEqual(errors, []); report.errors = errors; await writeFile(join(artifacts, 'results.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify(report, null, 2))

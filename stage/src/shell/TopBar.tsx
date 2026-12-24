@@ -1,7 +1,7 @@
 // The top bar: the stage's name and its menu, edit / show, undo, templates, 直播间, 录制, 输出到 OBS, and one menu for what
 // is needed less: the mixer, the project, settings and the keys; on a phone, that menu has what doesn't fit.
 import { PRODUCT } from '../core/product'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { ChevronDown, Menu, CircleHelp, Ellipsis, FolderOpen, LayoutTemplate, LoaderCircle, MessagesSquare, Volume2, MonitorPlay, Pencil, Play, Redo2, Save, Settings, Undo2 } from 'lucide-react'
 import { playDemo } from '../brain'
@@ -21,6 +21,18 @@ import { useFold } from './fold'
 import { FriendState } from './OntoStage'
 import { RecordButton } from './RecordCard'
 import { throwsName } from '../throws'
+
+/** 更多, open: a press elsewhere closes it, and the keyboard is back at its button once it goes */
+function MoreItems({ children }: { children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const menu = box.current!, anchor = menu.parentElement!
+    const down = (e: PointerEvent) => { if (!anchor.contains(e.target as Node)) ui.setPop(null) }
+    addEventListener('pointerdown', down, true)
+    return () => { removeEventListener('pointerdown', down, true); if (menu.contains(document.activeElement)) anchor.querySelector('button')!.focus() }
+  }, [])
+  return <div className="card dropdown" ref={box}>{children}</div>
+}
 
 export function TopBar({ onTemplate, onGoal }: { onTemplate: (id: TemplateId) => void; onGoal: (goal: Goal) => void }) {
   const { pop, castOpen } = useUi(), toggle = ui.toggle, say = ui.say
@@ -96,7 +108,7 @@ export function TopBar({ onTemplate, onGoal }: { onTemplate: (id: TemplateId) =>
         </div>}
         {narrow ? <button className={`icon${pop === 'settings' ? ' on' : ''}`} title={tr("设置")} onClick={() => toggle('settings')}><Settings size={16} /></button> : <div className="menu-anchor more-menu">
           <button className={`more-button${pop === 'more' || pop === 'mixer' || pop === 'settings' || pop === 'help' ? ' on' : ''}`} title={tr('更多')} aria-label={tr('更多')} aria-expanded={pop === 'more'} onClick={() => toggle('more')}><Ellipsis size={16} /></button>
-          {pop === 'more' && <div className="card dropdown">
+          {pop === 'more' && <MoreItems>
             <button className="item" onClick={() => toggle('mixer')}><Volume2 size={16} />{tr('调音台')}</button>
             <hr />
             <button className="item" disabled={!!io} onClick={() => { toggle(null); file.current?.click() }}><FolderOpen size={16} />{tr('打开项目')}</button>
@@ -104,7 +116,7 @@ export function TopBar({ onTemplate, onGoal }: { onTemplate: (id: TemplateId) =>
             <hr />
             <button className="item" onClick={() => toggle('settings')}><Settings size={16} />{tr('设置')}</button>
             <button className="item" onClick={() => toggle('help')}><CircleHelp size={16} />{tr('快捷键')}<kbd>?</kbd></button>
-          </div>}
+          </MoreItems>}
         </div>}
       </div>
       {io && createPortal(<div className="project-progress" role="dialog" aria-modal="true" onKeyDown={(event) => { event.stopPropagation(); if (event.key === 'Escape') { event.preventDefault(); task.current?.abort() } if (event.key === 'Tab') { event.preventDefault(); event.currentTarget.querySelector('button')?.focus() } }} aria-label={tr(io === 'open' ? '正在打开项目…' : '正在保存项目…')}>
