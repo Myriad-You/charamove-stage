@@ -282,7 +282,7 @@ export function registerIpc(deps: IpcDeps) {
       return true
     } else if (op === 'clickThrough') { if (arg === 'alpha' || arg === 'all' || arg === 'off') setClickMode(arg) }
     else if (op === 'alwaysOnTop') { if (typeof arg === 'boolean') setAlwaysOnTop(arg) }
-    else if (op === 'titleBar') { if (win && typeof arg === 'boolean' && ownTitleBar(APP === 'stage' && e.sender === mainContents())) setTitleBar(win, arg) }
+    else if (op === 'titleBar') { if (win && typeof arg === 'boolean' && ownTitleBar(APP === 'stage' && e.sender === mainContents())) return setTitleBar(win, arg) }
     else if (s && op === 'menu') popupMenu(s)  // these: the stage's own window only
     else if (s && op === 'dragStart') dragStart(s)
     else if (s && op === 'dragEnd') dragEnd(s)

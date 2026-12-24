@@ -1,7 +1,8 @@
 // The editor's page going away by itself (its renderer crashed, ran out of memory or was killed; the OBS output window,
 // opened from it, shares that process and goes with it) leaves a blank window whose only way back is View → Reload,
-// which Windows hides behind Alt. mainWindow.ts reloads the editor instead, once: a page that goes again within a minute
-// (one that crashes as it loads) is left as it is, so it never reloads in a loop. Plain logic, without Electron.
+// which on Windows is a shortcut alone (no menu bar). mainWindow.ts reloads the editor instead, once: a page that goes
+// again within a minute (one that crashes as it loads) is left as it is, so it never reloads in a loop. Plain logic,
+// without Electron.
 
 export const RELOAD_GAP_MS = 60_000
 

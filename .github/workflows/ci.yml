@@ -194,6 +194,11 @@ jobs:
         run: node --test dist/test/blivechat.test.js
       - name: Install it silently
         run: node scripts/smoke-stage-win.mjs install release-stage
+      # the machine's screen is narrower than the app's window: a wider one shows all of it in the picture kept below
+      - name: Widen the screen
+        shell: pwsh
+        continue-on-error: true
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
       - name: Start the installed app until its editor answers
         run: node scripts/smoke-stage-win.mjs launch
       # its window with the page's own title bar and Windows' buttons in it, which no check here can judge

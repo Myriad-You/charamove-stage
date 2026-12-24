@@ -115,8 +115,10 @@ export type DesktopApi = DesktopInfo & {
     dragStart(): Promise<unknown>; dragEnd(): Promise<unknown>
     /** opens a stage window at '/live/<id>?…' */
     openStage(path: unknown): Promise<unknown>
-    /** the page's own title bar is the editor's, or the strip above its preview (stage/src/titleBar.ts) */
+    /** the page's own title bar is the editor's, or the strip above its preview (stage/src/titleBar.ts) -> whether the
+     *  window is full screen, and when that changes */
     titleBar?(show: unknown): Promise<unknown>
+    onFullScreen?(callback: (on: boolean) => void): () => void
   }
   /** a stage's commands (hotkeys, the local endpoint) -> unsubscribe */
   onCommand(callback: (cmd: CmdBody) => void): () => void

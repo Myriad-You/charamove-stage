@@ -200,7 +200,14 @@ if (info) {
       dragStart: () => win('dragStart'),
       dragEnd: () => win('dragEnd'),
       openStage: (path: unknown) => win('openStage', path),
-      ...(info.titleBar ? { titleBar: (show: unknown) => win('titleBar', show) } : {}),
+      ...(info.titleBar ? {
+        titleBar: (show: unknown) => win('titleBar', show),
+        onFullScreen: (callback: (on: boolean) => void) => {
+          const listener = (_event: IpcRendererEvent, on: boolean) => callback(on)
+          ipcRenderer.on('livliv:full-screen', listener)
+          return () => { ipcRenderer.removeListener('livliv:full-screen', listener) }
+        },
+      } : {}),
     },
     onCommand: (cb: (cmd: CmdBody) => void) => {
       if (typeof cb !== 'function') return () => {}

@@ -45,6 +45,13 @@ try {
   await page.evaluate(() => window.__stage.store.setMode('edit')); await page.locator('.topbar').waitFor(); await buttonsAt(21)
   assert.equal((await look()).top, 0)
 
+  // full screen has no window buttons, and no room for them, nor a strip above a preview
+  const full = async (on) => { await app.evaluate(({ BrowserWindow }, on) => BrowserWindow.getAllWindows()[0].setFullScreen(on), on); await page.waitForFunction((on) => document.documentElement.classList.contains('full-screen') === on, on); await page.waitForTimeout(800) }
+  await full(true); assert.ok((await look()).left < 30, 'the room of the buttons is taken back')
+  await page.evaluate(() => window.__stage.store.setMode('show')); await page.locator('.app.show').waitFor(); assert.equal((await look()).top, 0)
+  await page.reload(); await page.locator('.topbar').waitFor(); await page.waitForFunction(() => document.documentElement.classList.contains('full-screen'))
+  await full(false); assert.ok((await look()).left > 80); await buttonsAt(21)
+
   // zoomed: a taller bar, its buttons in its middle
   const zoom = (factor) => app.evaluate(({ BrowserWindow }, factor) => BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(factor), factor)
   await zoom(1.25); await buttonsAt(28); await zoom(1); await buttonsAt(21)

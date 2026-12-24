@@ -7,12 +7,13 @@ import { store } from './scene'
 export function startTitleBar() {
   const set = desktop?.window.titleBar
   if (!desktop?.titleBar || !set) return
-  document.documentElement.classList.add('title-bar')
+  const page = document.documentElement.classList, full = (on: boolean) => page.toggle('full-screen', on)
+  page.add('title-bar')
   // the window's buttons are the system's: they are told when the preview takes the bar away, and when a zoom makes it taller
   let was = ''
   const tell = () => {
     const show = store.mode() === 'show', now = `${show} ${devicePixelRatio}`
-    if (now !== was) { was = now; void set(show) }
+    if (now !== was) { was = now; void set(show).then((on) => full(on === true)) }
   }
-  store.subscribe(tell); addEventListener('resize', tell); tell()
+  desktop.window.onFullScreen?.(full); store.subscribe(tell); addEventListener('resize', tell); tell()
 }

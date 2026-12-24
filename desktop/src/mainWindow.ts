@@ -5,7 +5,7 @@ import { crashReload } from './crashReload'
 import { leaveText } from './leaving'
 import { guard, webPreferences } from './security'
 import { openStage } from './stages'
-import { ownTitleBar, setTitleBar, titleBarOptions } from './titleBar'
+import { ownTitleBar, setTitleBar, titleBarOptions, watchFullScreen } from './titleBar'
 import { withChannel } from './urls'
 import type { CmdBody } from '#protocol/commands'
 
@@ -43,13 +43,12 @@ export function openMain(): BrowserWindow {
   const stage = APP === 'stage', own = ownTitleBar(stage)
   const win = new BrowserWindow({
     width: stage ? 1440 : 1280, height: stage ? 900 : 820, minWidth: stage ? 1100 : 900, minHeight: stage ? 700 : 600, show: false,
-    title: NAME, backgroundColor: stage ? '#efece6' : '#0e0e10', autoHideMenuBar: !own, ...(own ? titleBarOptions() : {}),
+    title: NAME, backgroundColor: stage ? '#efece6' : '#0e0e10', autoHideMenuBar: true, ...(own ? titleBarOptions() : {}),
     // Stage's editor drives the output window and speaks: it goes on when a game covers it or it is minimized
     webPreferences: webPreferences(stage ? { backgroundThrottling: false } : {}),
   })
   main = win
-  // no menu bar over the page's own title bar, by Alt either; its shortcuts go on
-  if (own && process.platform === 'win32') win.setMenuBarVisibility(false)
+  if (own) watchFullScreen(win)
   if (DEV && process.argv.includes('--mute')) win.webContents.setAudioMuted(true)  // tests with real voices, on someone's computer
   guard(win.webContents, 'main', (r) => openStage(r.url, r.id))
   const home = withChannel(new URL('/', APP_ORIGIN)).toString()
