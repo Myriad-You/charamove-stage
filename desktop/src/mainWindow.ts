@@ -33,6 +33,17 @@ const offline = (to: string) => `data:text/html;charset=utf-8,${encodeURICompone
 <div style="text-align:center"><p>连不上 ${new URL(to).host}</p><p style="color:#a1a1aa">检查网络后重试</p>
 <p><a href="${to}" style="color:#fff">重试</a></p></div>`)}`
 
+/** Tells the page whether its window is minimised. Asked of the window at every event that can end it: on Windows one
+ *  that was full screen comes back with enter-full-screen, and no restore */
+function watchMinimized(win: BrowserWindow) {
+  let was = false
+  const look = () => {
+    const now = win.isMinimized()
+    if (now !== was && !win.webContents.isDestroyed()) win.webContents.send('livliv:minimized', was = now)
+  }
+  for (const event of ['minimize', 'restore', 'show', 'focus', 'maximize', 'enter-full-screen', 'leave-full-screen'] as const) win.on(event as 'minimize', look)
+}
+
 export function openMain(): BrowserWindow {
   if (main && !main.isDestroyed()) {
     if (main.isMinimized()) main.restore()
@@ -49,6 +60,7 @@ export function openMain(): BrowserWindow {
   })
   main = win
   if (own) watchFullScreen(win)
+  if (stage) watchMinimized(win)
   if (DEV && process.argv.includes('--mute')) win.webContents.setAudioMuted(true)  // tests with real voices, on someone's computer
   guard(win.webContents, 'main', (r) => openStage(r.url, r.id))
   const home = withChannel(new URL('/', APP_ORIGIN)).toString()

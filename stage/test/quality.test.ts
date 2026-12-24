@@ -9,6 +9,7 @@ test('a character is drawn no more often than it is of use', () => {
   assert.deepEqual(rates({ fps: 30 }, [30, 60, 75, 120, 144]), [30, 30, 37.5, 30, 28.8])
   assert.equal(frameRate({ ...plain, making: true }), HIDDEN_FPS)
   assert.equal(frameRate({ ...plain, hidden: true, fps: 30 }), HIDDEN_FPS)
+  assert.equal(frameRate({ ...plain, unseen: true, hz: 144 }), HIDDEN_FPS)
 })
 
 /** a screen's animation frame times as a page sees them: some missed, the clock no finer than `grain` ms */

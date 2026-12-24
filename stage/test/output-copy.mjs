@@ -81,6 +81,30 @@ try {
   assert.ok(Math.abs(left[0] - right[0]) > .001 || left[2] !== right[2], 'the prop moved with the character'); report.same = 'the pixels of the editor\'s frame, the prop with it'
   await output.screenshot({ path: join(artifacts, 'output.png') })
 
+  // one hidden while the editor plays gives its canvas up, and the output, which hears of it later (here much later, as the
+  // scene goes on changing), never shows the small picture; shown again, neither does it then
+  await page.evaluate(() => { for (const a of window.__stage.actors.values()) a.player.play() })
+  await output.evaluate(() => {
+    window.__small = 0; window.__least = Infinity
+    const draw = CanvasRenderingContext2D.prototype.drawImage
+    CanvasRenderingContext2D.prototype.drawImage = function (...a) { draw.apply(this, a); const c = this.canvas; if (c.classList.contains('character')) { if (c.width < 100 && getComputedStyle(c).visibility !== 'hidden') window.__small++; window.__least = Math.min(window.__least, c.width) } }
+  })
+  await page.evaluate(async () => {
+    const s = window.__stage.store, hat = s.get().items.find((i) => i.id === 'hat')
+    s.patch('c2', { hidden: true })
+    for (let i = 0; i < 75; i++) { await new Promise((r) => setTimeout(r, 20)); s.patch('hat', { rotation: .01 * (i % 2) }) }
+    s.patch('hat', { rotation: hat.rotation })
+  })
+  await output.waitForFunction(() => window.__least < 40); await page.evaluate(() => window.__stage.store.patch('c2', { hidden: false }))
+  await output.waitForFunction(() => [...document.querySelectorAll('canvas.character')].every((c) => c.width === 540 && getComputedStyle(c).visibility !== 'hidden'))
+  await page.waitForTimeout(300); assert.equal(await output.evaluate(() => window.__small), 0); report.hidden = 'its canvas is given up and never seen small'
+
+  // an output that went quiet for a while hears, once it is back, of a character hidden meanwhile
+  const quiet = (on) => output.evaluate((on) => { const p = BroadcastChannel.prototype; window.__post ??= p.postMessage; p.postMessage = on ? () => {} : window.__post }, on), sees = (shown) => output.waitForFunction((shown) => (getComputedStyle(document.querySelectorAll('canvas.character')[2]).visibility !== 'hidden') === shown, shown)
+  await quiet(true); await page.evaluate(async () => { const { outputOpen } = await import('/src/link.ts'); while (outputOpen()) await new Promise((r) => setTimeout(r, 100)) }); await page.evaluate(() => window.__stage.store.patch('c2', { hidden: true }))
+  await page.waitForTimeout(300); await sees(true); await quiet(false); await sees(false)
+  await page.evaluate(() => window.__stage.store.patch('c2', { hidden: false })); await sees(true); report.quiet = 'one that went quiet is told what it missed'
+
   // another kind of model for the same character
   await page.evaluate(() => { const s = window.__stage.store; s.patch('c0', { model: s.get().items.find((i) => i.id === 'c2').model }) })
   await ready(); await output.waitForFunction(() => { const c = document.querySelector('canvas.character'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let blue = 0, any = 0; for (let k = 0; k < d.length; k += 4) if (d[k + 3] > 250) { any++; if (d[k] === 0x33 && d[k + 1] === 0x88 && d[k + 2] === 0xee) blue++ } return any > 0 && blue === 0 })

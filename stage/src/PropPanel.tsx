@@ -13,6 +13,7 @@ export function PropPanel({ item }: { item: ImageItem }) {
   const { scene } = useScene(), [, redraw] = useState(0)
   useEffect(() => onActors(() => redraw((n) => n + 1)), [])
   const attach = (of: string | null, part: AnchorName = item.attachment?.part ?? 'head') => {
+    for (const id of [item.attachment?.of, of]) if (id) actors.get(id)?.fullSize()
     const next = bindImage(item, store.get(), propSource, of, part)
     if (next) store.patch(item.id, next)
   }

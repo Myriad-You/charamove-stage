@@ -360,6 +360,11 @@ function publishScene() {
   for (const key of sentModels.keys()) if (!used.has(key)) sentModels.delete(key)
   sent = scene; post({ t: 'scene', scene })
 }
+/** the output window, if one is open, was told that the character `id` is hidden */
+export const outputHides = (id: string) => {
+  const item = outputOpen() && sent?.items.find((i) => i.id === id)
+  return !item || !!item.hidden
+}
 function sendScene(now = false) {
   if (!editing) return
   if (!outputOpen() && !now) { sentModels.clear(); return }
@@ -367,7 +372,8 @@ function sendScene(now = false) {
   if (now || sent?.id !== scene.id) { publishScene(); return }
   sendTimer = window.setTimeout(() => { if (sent !== scene) publishScene() }, 60)
 }
-if (!isOutput) onMsg((m) => { if (m.t === 'hello') { sentModels.clear(); sendScene(true) } })
+// one heard from again (it went quiet, or this page has only just loaded) is told what it missed
+if (!isOutput) onMsg((m) => { if (m.t === 'hello') { sentModels.clear(); sendScene(true) } else if (m.t === 'alive' && sent !== scene) sendScene(true) })
 
 const exists = (id: string | null) => !!id && scene.items.some((i) => i.id === id)
 function finishEditing() {

@@ -379,7 +379,7 @@ function CharacterView({ item }: { item: CharacterItem }) {
   const still = useRef<HTMLCanvasElement | null>(null)
   useEffect(() => onLend(() => {
     const a = actor.current
-    if (a && can(a.format).webgl && a.status === 'ready' && !a.player.contextLost) still.current = stillOf(a.player.canvas, () => a.player.resize())
+    if (a && can(a.format).webgl && a.status === 'ready' && !a.player.contextLost) { a.fullSize(); still.current = stillOf(a.player.canvas, () => a.player.resize()) }
   }), [])
   useEffect(() => onRetry(item.id, () => setRevision((n) => n + 1)), [item.id])
   useEffect(() => () => crowd(item.id, false), [item.id])
