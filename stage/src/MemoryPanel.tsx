@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { tr } from './i18n'
 import { memory, type MemoryRecord, type MemoryScope } from './memory'
 import './memory.css'
+import { X } from 'lucide-react'
+import { SearchBox } from './controls'
 
 export type MemoryPanelProps = {
   profileIds: string[]
@@ -72,19 +74,19 @@ export function MemoryPanel({ profileIds, profileNames, scope, source, onClose, 
 
   const shown = entries.filter((entry) => `${name(entry.profileId)} ${entry.text}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
   return <section className="memory-panel" aria-label={tr('记忆')} onPointerDown={(event) => event.stopPropagation()}>
-    {!embedded && <header><span className="title">{tr('记忆')}</span>{onClose && <button className="icon" aria-label={tr('关闭')} onClick={onClose}>×</button>}</header>}
-    <label className="memory-toggle"><input type="checkbox" checked={enabled} disabled={busy || loading} onChange={(event) => toggleMemory(event.target.checked)} />{tr('在对话中使用长期记忆')}</label>
+    {!embedded && <header><span className="title">{tr('记忆')}</span>{onClose && <button className="icon" aria-label={tr('关闭')} onClick={onClose}><X size={16} /></button>}</header>}
+    <label className="switch memory-toggle"><span>{tr('在对话中使用长期记忆')}</span><input type="checkbox" checked={enabled} disabled={busy || loading} onChange={(event) => toggleMemory(event.target.checked)} /><i /></label>
     <p className="hint">{tr(scope === 'public' ? '这里只显示可在直播中使用的记忆。' : '私聊记忆只用于私聊')}</p>
     {!enabled && <p className="hint">{tr('长期记忆已关闭')}</p>}
     <div className="memory-toolbar"><span>{loading ? tr('正在读取记忆…') : tr('已保存 {0} 条记忆', entries.length)}</span><button disabled={busy || !profileIds.length} onClick={() => { setAdding(true); setRememberSource(undefined); setText(''); setEntryScope(scope); setNotice('') }}>{tr('添加记忆')}</button></div>
     {adding && <div className="memory-add">
       {profileIds.length > 1 && <label className="field"><span>{tr('让角色记住')}</span><select aria-label={tr('记忆所属角色')} value={profileId} disabled={busy} onChange={(event) => setProfile(event.target.value)}>{profileIds.map((id) => <option value={id} key={id}>{name(id)}</option>)}</select></label>}
       <label className="field"><span>{tr('记忆内容')}</span><textarea autoFocus aria-label={tr('记忆内容')} rows={3} value={text} disabled={busy || !profileIds.length} maxLength={2000} placeholder={tr('写下希望角色长期记住的事实或共同经历')} onChange={(event) => setText(event.target.value)} /></label>
-      <label className="memory-toggle"><input type="checkbox" checked={entryScope === 'public'} onChange={(event) => setEntryScope(event.target.checked ? 'public' : 'private')} disabled={busy} />{tr('可在直播中使用')}</label>
+      <label className="switch memory-toggle"><span>{tr('可在直播中使用')}</span><input type="checkbox" checked={entryScope === 'public'} onChange={(event) => setEntryScope(event.target.checked ? 'public' : 'private')} disabled={busy} /><i /></label>
       <div className="row"><button className="primary" disabled={busy || !profileId || !text.trim()} onClick={() => void remember()}>{tr('记住')}</button><button disabled={busy} onClick={() => { setAdding(false); setRememberSource(undefined) }}>{tr('取消')}</button></div>
     </div>}
     {!profileIds.length && <p className="hint">{tr('先添加一个 AI 角色')}</p>}
-    {(entries.length > 5 || query) && <input className="memory-search" type="search" aria-label={tr('搜索记忆')} placeholder={tr('搜索记忆')} value={query} onChange={(event) => setQuery(event.target.value)} />}
+    {(entries.length > 5 || query) && <SearchBox className="memory-search" label="搜索记忆" value={query} set={setQuery} />}
     {loading && <p className="hint" role="status">{tr('正在读取记忆…')}</p>}
     <div className="memory-list">
       {!loading && !entries.length && <div className="memory-empty"><b>{tr('还没有长期记忆')}</b><p>{tr('聊天时说“记住：……”就能保存')}</p></div>}
@@ -93,7 +95,7 @@ export function MemoryPanel({ profileIds, profileNames, scope, source, onClose, 
         <div className="memory-entry-meta"><b>{name(entry.profileId)}</b><span>{tr(entry.scope === 'public' ? '公开' : '仅私聊')}</span></div>
         {editing === entry.id ? <>
           <label className="field"><span>{tr('记忆内容')}</span><textarea aria-label={tr('记忆内容')} rows={3} value={draft} maxLength={2000} onChange={(event) => setDraft(event.target.value)} /></label>
-          <label className="memory-toggle"><input type="checkbox" checked={draftScope === 'public'} onChange={(event) => setDraftScope(event.target.checked ? 'public' : 'private')} />{tr('可在直播中使用')}</label>
+          <label className="switch memory-toggle"><span>{tr('可在直播中使用')}</span><input type="checkbox" checked={draftScope === 'public'} onChange={(event) => setDraftScope(event.target.checked ? 'public' : 'private')} /><i /></label>
           <div className="row"><button disabled={busy || !draft.trim()} onClick={() => void perform(() => memory.editMemory(entry.id, { text: draft, scope: draftScope }), () => { setEditing(null); setNotice(tr('记忆已更新')) })}>{tr('保存')}</button><button disabled={busy} onClick={() => setEditing(null)}>{tr('取消')}</button></div>
         </> : <>
           <p>{entry.text}</p>

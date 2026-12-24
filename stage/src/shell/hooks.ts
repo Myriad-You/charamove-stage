@@ -28,7 +28,11 @@ export function useShortcuts(keys: Keys) {
         const x = [...document.querySelectorAll<HTMLButtonElement>('.popover button[data-close], .card.transcript button[data-close]')].find((button) => button.getClientRects().length > 0)
         if (x) { x.click(); return }
       }
-      if (t.closest('input, textarea, select, [contenteditable="true"]') || (e.key === ' ' && t.closest('button'))) return
+      if (t.closest('input, textarea, select, [contenteditable="true"]') || (e.code === 'Space' && t.closest('button, summary'))) {
+        // a switch in a menu isn't typing
+        if (e.key === 'Escape' && t.closest('.shots-menu')) k0.current.escape()
+        return
+      }
       const K = k0.current, mod = e.metaKey || e.ctrlKey, id = store.selected(), k = e.key.toLowerCase()
       if (e.key === 'Escape') { K.escape(); return }
       if (e.key === '?') { K.help(); return }
@@ -37,7 +41,7 @@ export function useShortcuts(keys: Keys) {
       if (mod && e.key === '\\') { e.preventDefault(); K.bare(); return }
       if (e.shiftKey && e.code === 'Digit1') { e.preventDefault(); K.zoom('fit'); return }
       if (e.shiftKey && e.code === 'Digit0') { e.preventDefault(); K.zoom(1); return }
-      if (e.code === 'Space' && !t.closest('button')) {
+      if (e.code === 'Space') {
         e.preventDefault()
         const c = conversation()
         if (!characters(store.get()).some((x) => x.lines === 'ai')) actors.forEach((a) => { if (a.item.lines === 'me') a.calibrate() })

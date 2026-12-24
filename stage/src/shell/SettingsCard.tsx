@@ -9,6 +9,7 @@ import { tr } from '../i18n'
 import { features } from '../core/platform'
 import { Connections, settingsIndexFor, type ConnectSection } from './Connections'
 import type { SettingsTab, ModelTab } from './ui'
+import { SearchBox } from '../controls'
 
 /** Settings for general preferences, models, voice, shortcuts and the optional livliv.ai account. */
 /** returns: opened from a panel or card, so saving a form closes it and goes back there */
@@ -28,7 +29,7 @@ export function SettingsCard({ onClose, onAdd, onDesktop, initialTab, initialMod
   return (
     <div className="card popover settings" onPointerDown={(e) => e.stopPropagation()}>
       <div className="settings-head"><header><span className="title">{tr("设置")}</span><button className="icon" data-close="true" aria-label={tr("关闭")} onClick={onClose}><X size={16} /></button></header>
-      <input className="settings-search" type="search" value={query} placeholder={tr('搜索设置')} aria-label={tr('搜索设置')} onChange={(e) => setQuery(e.target.value)} />
+      <SearchBox className="settings-search" label="搜索设置" value={query} set={setQuery} />
       <div className="settings-tabs seg">{tabs.map((t) => <button className={`${tab === t.id ? 'on ' : ''}${t.id === 'account' ? 'account-tab' : ''}`} key={t.id} onClick={() => setTab(t.id)}>{t.id === 'account' && <Sparkles size={13} />}{t.label}</button>)}</div>
       </div><div className="settings-body">
       {found && <div className="settings-found">{found.length ? found.map((entry) => <button key={entry.label} className="item" onClick={() => { setTab(entry.tab); if (entry.section) setFocus(entry.section); setQuery('') }}><b>{tr(entry.label)}</b><span>{tr(({ general: '通用', ai: '连接', hotkeys: '全局热键', account: 'livliv.ai 帐号' } as const)[entry.tab])}</span></button>) : <p className="hint">{tr('没有找到')}</p>}</div>}

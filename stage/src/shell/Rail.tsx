@@ -1,6 +1,6 @@
 // The tools in the bar over the stage that add things (a caption, text, overlays, a picture), and the card that adds a character.
 import { useEffect, useRef, useState } from 'react'
-import { Captions, FolderOpen, Image as ImageIcon, FileBox, Plus, Radio, Search, Type, X } from 'lucide-react'
+import { Captions, FolderOpen, Image as ImageIcon, FileBox, Plus, Radio, Type, X } from 'lucide-react'
 import { byId, fromFiles, fromKept, fromPngs, mine as accountCharacters, samples, UNSAVED, type Pick } from '../library'
 import { PNG_SLOTS, type PngSlot } from '../bodies/png'
 import { forget, kept, type Kept } from '../vault'
@@ -13,6 +13,7 @@ import { features } from '../core/platform'
 import { ui, useUi } from './ui'
 import { can } from '../bodies/formats'
 import { OntoStageHead } from './OntoStage'
+import { SearchBox } from '../controls'
 
 /** onUse: a tool was pressed */
 export function Rail({ onUse }: { onUse: () => void }) {
@@ -103,7 +104,7 @@ export function AddCharacter({ onClose, onSignIn }: { onClose: () => void; onSig
       <p className="hint drop-hint">{tr("也可将 .vrm、.livliv、角色卡或图片直接拖到舞台上")}</p>
       {png && <PngForm onDone={take} onError={setErr} />}
       <div className="add-filter">
-        <label className="add-search"><Search size={14} /><input type="search" value={query} aria-label={tr("搜索角色")} placeholder={tr("搜索角色名或特点")} onChange={(e) => setQuery(e.target.value)} /></label>
+        <SearchBox label="搜索角色" hint="搜索角色名或特点" value={query} set={setQuery} />
         <div className="seg add-gender">{([['all', '全部'], ['f', '女生'], ['m', '男生']] as const).map(([value, label]) =>
           <button key={value} className={gender === value ? 'on' : ''} onClick={() => setGender(value)}>{tr(label)}</button>)}</div>
       </div>

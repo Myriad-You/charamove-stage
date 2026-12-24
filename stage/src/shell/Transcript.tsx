@@ -31,12 +31,12 @@ export function Transcript({ view, setView, onClose, right }: { view: 'history' 
   }, [profilesKey, conv.scope])
   const color = (who: string) => (scene.items.find((item) => item.id === who) as { color?: string } | undefined)?.color ?? '#7a746b'
   return <div className="card transcript chat-panel" style={{ right }} onPointerDown={(event) => event.stopPropagation()}>
-      <header><div role="tablist" aria-label={tr('记录与记忆')} onKeyDown={(event) => {
+      <header><div className="seg" role="tablist" aria-label={tr('记录与记忆')} onKeyDown={(event) => {
         if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
         event.preventDefault(); event.stopPropagation()
         const next = event.key === 'Home' ? 'history' : event.key === 'End' ? 'memory' : view === 'history' ? 'memory' : 'history'
         setView(next); document.getElementById(`${tabs}-${next}`)?.focus()
-      }}>{(['history', 'memory'] as const).map((tab) => <button key={tab} id={`${tabs}-${tab}`} role="tab" aria-selected={view === tab} aria-controls={`${tabs}-content`} tabIndex={view === tab ? 0 : -1} onClick={() => setView(tab)}>{tr(tab === 'history' ? '对话记录' : '记忆')}</button>)}</div><span className="chat-scope">{tr(panelScope === 'public' ? '公开记忆' : '私聊')}</span><button className="icon" data-close="true" aria-label={tr('关闭')} onClick={onClose}><X size={16} /></button></header>
+      }}>{(['history', 'memory'] as const).map((tab) => <button key={tab} id={`${tabs}-${tab}`} role="tab" className={view === tab ? 'on' : ''} aria-selected={view === tab} aria-controls={`${tabs}-content`} tabIndex={view === tab ? 0 : -1} onClick={() => setView(tab)}>{tr(tab === 'history' ? '对话记录' : '记忆')}</button>)}</div><span className="chat-scope">{tr(panelScope === 'public' ? '公开记忆' : '私聊')}</span><button className="icon" data-close="true" aria-label={tr('关闭')} onClick={onClose}><X size={16} /></button></header>
       <div id={`${tabs}-content`} role="tabpanel" aria-labelledby={`${tabs}-${view}`}>
       {view === 'memory' ? <MemoryPanel embedded profileIds={profileIds} profileNames={names} scope={panelScope} source={source} /> : <>
       <div className="chat-history-controls">
@@ -49,7 +49,7 @@ export function Transcript({ view, setView, onClose, right }: { view: 'history' 
         {conv.lines.map((line) => <div key={line.id} className={`line${conv.speaking?.id === line.id ? ' now' : ''}${line.audience ? ' audience' : ''}`}>
           <b style={{ color: color(line.who) }}>{line.name}</b><span>{line.text}{line.cut && <small className="cut-label">{tr('（未完整说出）')}</small>}</span>
           <span className="acts">
-            {!line.audience && !line.cut && conv.sessionId && <button title={tr('记住这件事')} onClick={() => { setSource({ sessionId: conv.sessionId, lineIds: [line.id], text: line.text }); setView('memory') }}>{tr('记住')}</button>}
+            {!line.audience && !line.cut && conv.sessionId && <button className="link" title={tr('记住这件事')} onClick={() => { setSource({ sessionId: conv.sessionId, lineIds: [line.id], text: line.text }); setView('memory') }}>{tr('记住')}</button>}
             <button className="icon" title={tr('从这里重来：删掉这句和后面的')} disabled={conv.running} onClick={() => talk.rewind(line.id)}><RotateCcw size={13} /></button>
             <button className="icon" disabled={(conv.running && conv.mode === 'realtime')} title={tr((conv.running && conv.mode === 'realtime') ? '结束通话后可删除这句记录' : '删除这条聊天记录')} onClick={() => talk.forget(line.id)}><X size={13} /></button>
           </span>
