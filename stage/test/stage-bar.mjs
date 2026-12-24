@@ -79,6 +79,18 @@ try {
   await page.screenshot({ path: join(artifacts, 'hidden.png') }); await tool('显示').click(); assert.equal((await item('c1')).hidden, false); await page.locator('.handle').first().waitFor(); assert.equal(await page.locator('.sel-frame.away').count(), 0)
   await face(1).click(); await page.waitForTimeout(400); { const mini = await box('.mini'); assert.ok(mini.left >= 0 && mini.right <= (await box('.panel')).left, 'the toolbar inside the stage\'s room') }
 
+  // however large the character is, or wherever off the stage, and zoomed in with it scrolled out of sight, the toolbar can be pressed
+  await page.setViewportSize({ width: 1280, height: 720 })
+  for (const [place, zoom] of [[{ x: 400, y: 50, w: 1000, h: 1500 }], [{ x: 800, y: -900, w: 280, h: 420 }], [{ x: 1900, y: 400, w: 280, h: 420 }], [{ x: 1600, y: 600, w: 280, h: 420 }, true]]) {
+    await page.evaluate((place) => { window.__stage.store.patch('c0', place); window.__stage.store.select(null) }, place)
+    if (zoom) { await page.keyboard.press('Shift+Digit0'); await page.locator('.scroll-size').waitFor({ state: 'attached' }) }
+    await page.evaluate(() => window.__stage.store.select('c0')); await page.waitForTimeout(100)
+    if (zoom) await page.evaluate(() => { const el = document.querySelector('.stage-box'); el.scrollLeft = 0; el.scrollTop = 0 }).then(() => page.waitForTimeout(200))
+    for (const name of ['让 小雨 接着说', '删除（Delete）']) assert.equal(await tool(name).evaluate((button) => { const r = button.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('button') === button }), true, name + ' in reach: ' + JSON.stringify(place))
+    await page.screenshot({ path: join(artifacts, `reach${place.x}.png`) }); if (zoom) await page.keyboard.press('Shift+Digit1')
+  }
+  await page.evaluate(() => { window.__stage.store.patch('c0', { x: 100, y: 400, w: 280, h: 420 }); window.__stage.store.select(null) }); await page.setViewportSize({ width: 1440, height: 900 }); await away()
+
   // a face closes the card that would lie over the toolbar
   const friends = page.locator('.collab-panel'), onto = (id) => page.locator(`.card-pages [data-page=${id}]:visible`)
   await page.locator('[data-tool=add]').click(); await onto('collab').click(); await friends.waitFor(); await face(0).click(); await friends.waitFor({ state: 'hidden' })

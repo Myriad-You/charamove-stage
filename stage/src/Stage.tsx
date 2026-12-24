@@ -7,7 +7,7 @@ import { tr } from './i18n'
 //    areas, the platform mask or crop, and each character's label. A character whose feet hang below the edge keeps
 //    all its handles
 // Under the stage: its size and the zoom. In show mode only the stage: the picture as it goes out.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode, type RefObject } from 'react'
 import { Copy, FlipHorizontal2, Lock, LockOpen, Minus, Plus, Trash, Eye, EyeOff, StepForward, Volume2, VolumeX } from 'lucide-react'
 import { Backward, Forward } from './layerIcons'
 import { AssetImage, imageBackground, usePicture } from './assets'
@@ -26,6 +26,7 @@ import { ThrowLayer } from './ThrowLayer'
 import { WidgetView } from './WidgetView'
 import { WipeLayer } from './WipeLayer'
 import { WIDGET_LABEL } from './widgets'
+import { toolbarPlace } from './toolbarPlace'
 
 export type Insets = { top: number; right: number; bottom: number; left: number }
 export type Zoom = 'fit' | number
@@ -94,7 +95,7 @@ export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false, bar 
           {scene.crop && scene.width > scene.height && <span className="crop" style={{ width: h * 9 / 16 }}><em>{tr("9:16 裁切")}</em></span>}
           {scene.items.map((c) => c.kind === 'character' && !c.hidden && c.x + c.w / 2 > 0 && c.x + c.w / 2 < scene.width && c.y < scene.height && <Tag key={c.id} c={c} s={s} stageH={scene.height} near={c.id === hover || c.id === selected} />)}
           {guides.map((g, i) => <span key={i} className={`snap ${g.axis}`} style={g.axis === 'x' ? { left: g.at * s } : { top: g.at * s }} />)}
-          {sel && <Selection item={sel} s={s} drag={drag} bar={bar - top} />}
+          {sel && <Selection item={sel} s={s} drag={drag} bar={bar - top} box={box} seen={{ x: insets.left - left, y: insets.top - top, w: room.W - insets.left - insets.right, h: room.H - insets.top - insets.bottom }} />}
         </div>
       )}
       {edit && (
@@ -237,10 +238,15 @@ function Placed({ item, edit, scale, drag, onMenu, onHover }: { item: Item; edit
 
 const subtitleOf = (i: SubtitleItem, items: Item[]) => i.of === 'all' ? tr("所有人") : (items.find((c) => c.id === i.of) as CharacterItem | undefined)?.name ?? ''
 
-/** the bar over the stage: about half as wide as this at rest */
-const BAR_HALF = 270
-function Selection({ item, s, drag, bar }: { item: Item; s: number; drag: Drag; bar: number }) {
+/** `seen`: what the panels leave of the room, on the stage's corner, before any scrolling of `box` (zoomed) */
+function Selection({ item, s, drag, bar, box, seen }: { item: Item; s: number; drag: Drag; bar: number; box: RefObject<HTMLDivElement | null>; seen: { x: number; y: number; w: number; h: number } }) {
   const { scene } = useScene()
+  const [scroll, setScroll] = useState({ x: 0, y: 0 })
+  useLayoutEffect(() => {
+    const el = box.current!, read = () => setScroll((was) => was.x === el.scrollLeft && was.y === el.scrollTop ? was : { x: el.scrollLeft, y: el.scrollTop })
+    read(); el.addEventListener('scroll', read)
+    return () => el.removeEventListener('scroll', read)
+  }, [box, s])
   const picture = useImageGeometry(item)
   if (picture?.hidden) return null
   const r = picture ?? { ...item, rotation: 0 }, bounds = geometryBounds(r)
@@ -249,12 +255,7 @@ function Selection({ item, s, drag, bar }: { item: Item; s: number; drag: Drag; 
   const handles: Handle[] = keep ? ['nw', 'ne', 'se', 'sw'] : ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']
   const small = item.kind === 'image' ? w < 24 || h < 12 : w < 40 || h < 40
   const label = item.kind === 'character' ? null : item.kind === 'subtitle' ? tr("字幕 · {0}", subtitleOf(item, scene.items)) : tr(item.kind === 'widget' ? WIDGET_LABEL[item.type] : KIND_LABEL[item.kind])
-  // the toolbar above, or under the item when there is no room above it
-  const above = bounds.y * s > 52, half = item.kind === 'character' ? 200 : 100
-  const toolbarX = Math.max(Math.min(half, scene.width * s / 2), Math.min(scene.width * s - half, x + w / 2))
-  const over = Math.min(scene.height * s, bounds.y * s) - 10, clear = bar + 44
-  // where the bar over the stage would cover it, just under the bar
-  const toolbarY = !above ? Math.max(0, (bounds.y + bounds.h) * s) + 34 : over < clear && Math.abs(toolbarX - scene.width * s / 2) < BAR_HALF + half ? clear : over
+  const at = toolbarPlace({ x, y: bounds.y * s, w, h: bounds.h * s }, { w: scene.width * s, h: scene.height * s }, { ...seen, x: seen.x + scroll.x, y: seen.y + scroll.y }, item.kind === 'character' ? 200 : 100, bar + scroll.y)
   return <>
     <span className={`sel-frame${item.hidden ? ' away' : ''}`} style={{ left: x, top: y, width: w, height: h, transform: r.rotation ? "rotate(" + r.rotation + "rad)" : undefined }} />
     {label && <span className="sel-label" style={{ left: bounds.x * s, top: (bounds.y + bounds.h) * s + 6 }}>{tr(label)}</span>}
@@ -262,7 +263,7 @@ function Selection({ item, s, drag, bar }: { item: Item; s: number; drag: Drag; 
       const p = turn((k.includes('w') ? -1 : k.includes('e') ? 1 : 0) * w / 2, (k.includes('n') ? -1 : k.includes('s') ? 1 : 0) * h / 2, r.rotation)
       return <span key={k} className={'handle ' + k} style={{ left: x + w / 2 + p.x, top: y + h / 2 + p.y, transform: r.rotation ? 'rotate(' + r.rotation + 'rad)' : undefined }} onPointerDown={(e) => drag(e, item, k)} />
     })}
-    <Toolbar item={item} style={{ left: toolbarX, top: toolbarY, transform: above ? 'translate(-50%, -100%)' : 'translate(-50%, 0)' }} />
+    <Toolbar item={item} style={{ left: at.x, top: at.y, transform: 'translate(-50%, 0)' }} />
   </>
 }
 
@@ -276,7 +277,7 @@ function Toolbar({ item, style }: { item: Item; style: CSSProperties }) {
         {c.remote ? <span className="remote-control">{tr("朋友控制")}</span> : <select value={controlOf(c)} title={tr("谁来控制")} aria-label={tr("谁来控制")} onChange={(e) => { const control = e.target.value as Control; store.patch(c.id, controlSettings(control)); if (control === 'me') talk.setAs(c.id) }}>
           {CONTROLS.map((mode) => <option key={mode.id} value={mode.id}>{tr(mode.label ?? '')}</option>)}
         </select>}
-        {c.lines === 'ai' && !c.hidden && <button className="icon wide-only" title={tr("让 {0} 接着说", c.name)} onClick={() => talk.nextUp(c.id)}><StepForward size={15} /></button>}
+        {c.lines === 'ai' && <button className="icon wide-only" title={tr("让 {0} 接着说", c.name)} onClick={() => talk.nextUp(c.id)}><StepForward size={15} /></button>}
         <button className={`icon wide-only${c.muted ? ' on' : ''}`} title={c.muted ? tr("取消静音") : tr("静音")} onClick={() => store.patch(c.id, { muted: !c.muted })}>{c.muted ? <VolumeX size={15} /> : <Volume2 size={15} />}</button>
         <button className={`icon${c.hidden ? ' on' : ''}`} title={c.hidden ? tr("显示") : tr("隐藏")} onClick={() => store.patch(c.id, { hidden: !c.hidden })}>{c.hidden ? <EyeOff size={15} /> : <Eye size={15} />}</button>
         <span className="sep" />
