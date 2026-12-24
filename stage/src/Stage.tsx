@@ -289,7 +289,7 @@ function Toolbar({ item, style }: { item: Item; style: CSSProperties }) {
 }
 
 /** a character's name and who gives its lines, at its feet (inside the stage, however low it stands): under the
- *  mouth or selected, and while it thinks or waits for you (the cast below the stage says it all the time) */
+ *  mouth or selected, and while it thinks or waits for you (the bar over the stage says it all the time) */
 function Tag({ c, s, stageH, near }: { c: CharacterItem; s: number; stageH: number; near: boolean }) {
   const conv = useConversation()
   const [, redraw] = useState(0)

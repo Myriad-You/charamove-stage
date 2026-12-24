@@ -9,6 +9,8 @@ import type { CharacterItem } from '../scene'
 const SIZE = 72
 /** cut out once for each model in this window; null: it is being cut out, or gave none */
 const cut = new Map<string, string | null>(), missing = new Set<string>()
+/** the faces shown: told when one has been cut out, as two characters may be of one model */
+const waiting = new Set<() => void>()
 
 async function cutOut(c: CharacterItem, key: string) {
   cut.set(key, null)
@@ -19,7 +21,7 @@ async function cutOut(c: CharacterItem, key: string) {
   const side = Math.min(drawn.width, drawn.height * (whole ? .2 : .5)), to = document.createElement('canvas')
   to.width = to.height = SIZE
   to.getContext('2d')!.drawImage(drawn, x - side / 2, y - side / 2, side, side, 0, 0, SIZE, SIZE)
-  cut.set(key, to.toDataURL('image/webp', .9))
+  cut.set(key, to.toDataURL('image/webp', .9)); waiting.forEach((tell) => tell())
 }
 
 /** close: the picture is a bust, shown closer in for the face to be seen */
@@ -30,10 +32,10 @@ export function useFace(c: CharacterItem): { src: string | null; close: boolean;
   useEffect(() => { setLost(!!own && missing.has(own)) }, [own])
   useEffect(() => {
     if (!needs || cut.get(key)) return
-    let off = () => {}, gone = false
-    const look = () => { const a = actors.get(c.id); if (gone || a?.status !== 'ready' || c.hidden) return; if (!cut.has(key)) void cutOut(c, key).then(() => { if (!gone) again() }); else if (cut.get(key)) again() }
-    off = onActors(look); look()
-    return () => { gone = true; off() }
+    const look = () => { if (cut.has(key) || c.hidden || actors.get(c.id)?.status !== 'ready') return; void cutOut(c, key).catch(() => {}) }
+    // nothing is drawn while the page is out of sight, so it is tried again once it is back
+    const off = onActors(look); waiting.add(again); document.addEventListener('visibilitychange', look); look()
+    return () => { off(); waiting.delete(again); document.removeEventListener('visibilitychange', look) }
   }, [needs, key, c.id, c.hidden])
   return { src: needs ? cut.get(key) ?? null : own, close: !needs, failed: () => { if (own) { missing.add(own); setLost(true) } } }
 }

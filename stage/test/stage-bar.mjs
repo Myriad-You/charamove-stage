@@ -70,6 +70,10 @@ try {
   assert.match(await page.locator('.actor-select').nth(1).getAttribute('aria-label'), /^Alexandrina · 已隐藏 · 静音$/)
   await page.locator('.actor-select').nth(1).click(); await menu.getByRole('button', { name: '显示', exact: true }).click(); await page.locator('.actor-select').first().click(); await page.mouse.click(1080, 680); await menu.waitFor({ state: 'detached' })
 
+  // one thing open at a time: a face closes the card that would lie over its menu, and the other way round
+  await page.locator('.cast-friend').click(); await page.locator('.collab-panel').waitFor(); await page.locator('.actor-select').first().click(); await menu.waitFor(); await page.locator('.collab-panel').waitFor({ state: 'hidden' })
+  await page.locator('[data-tool=add]').click(); await page.locator('.popover.add').waitFor(); assert.equal(await menu.count(), 0); await page.locator('.popover.add [data-close]').click()
+
   // a card stands under its button and inside the window
   for (const width of [1440, 1100]) {
     await page.setViewportSize({ width, height: 760 }); await away()
@@ -93,17 +97,30 @@ try {
 
   // from the keyboard: the focus spreads it, and leaving closes it
   await page.evaluate(() => document.querySelector('.topbar button:last-of-type').focus()); for (let i = 0; i < 40 && !await page.evaluate(() => !!document.activeElement.closest('.stage-bar')); i++) await page.keyboard.press('Tab')
-  await spread(true); await page.evaluate(() => document.activeElement.blur()); await spread(false)
+  await spread(true)
+  // a menu closed from the keyboard gives the focus back to its face
+  await page.locator('.actor-select').first().focus(); await page.keyboard.press('Enter'); await menu.waitFor(); await page.keyboard.press('Tab'); assert.equal(await page.evaluate(() => !!document.activeElement.closest('.sb-popup')), true)
+  await page.keyboard.press('Escape'); await menu.waitFor({ state: 'detached' }); assert.equal(await page.evaluate(() => document.activeElement === document.querySelector('.actor-select')), true)
+  await page.evaluate(() => document.activeElement.blur()); await spread(false)
 
   // a picture that can't be read: said under the bar
   await page.locator('.rail input[type=file]').setInputFiles({ name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') })
   await page.locator('.rail-error').waitFor(); await page.screenshot({ path: join(artifacts, 'picture-error.png') }); await page.locator('.rail-error').click()
 
-  // six of them: three stand in the bar, the rest under 更多, each to be selected, muted and hidden there
+  // six of them: three stand in the bar, the rest under 更多, each to be selected, muted and (a right click) hidden there
   await page.evaluate(() => window.cast(6)); await page.waitForFunction(() => window.__stage.actors.size === 6)
   assert.equal(await page.locator('.sb-at > .actor-select').count(), 3); await page.locator('.sb-more').click(); assert.equal(await menu.locator('.actor-row').count(), 3)
-  await menu.getByRole('button', { name: 'Cy静音' }).click(); assert.equal((await item('c4')).muted, true); await menu.locator('.actor-select', { hasText: 'Di' }).click(); assert.equal((await item('c5')).selected, true)
+  await menu.getByRole('button', { name: 'Cy静音' }).click(); assert.equal((await item('c4')).muted, true); await menu.locator('.actor-select', { hasText: 'Bo' }).click({ button: 'right' }); assert.equal((await item('c3')).hidden, true); await menu.locator('.actor-select', { hasText: 'Di' }).click(); assert.equal((await item('c5')).selected, true)
   await page.screenshot({ path: join(artifacts, 'more.png') }); await page.keyboard.press('Escape')
+
+  // whatever the width and the language, it stays in the window, clear of the panel, and every tool has its name
+  for (const locale of ['zh-Hans', 'en', 'ja']) for (const width of [761, 850, 999, 1000, 1100, 1280]) {
+    await page.evaluate(async (locale) => (await import('/src/i18n.ts')).setLocale(locale), locale); await page.setViewportSize({ width, height: 760 }); await page.mouse.move(300, 740); await spread(false)
+    const at = await icon('[data-tool=add]'); await page.mouse.move(at.x, at.y); await spread(true)
+    const fit = await page.evaluate(() => { const bar = document.querySelector('.sb-card').getBoundingClientRect(); return { left: Math.round(bar.left), clear: Math.round(document.querySelector('.panel').getBoundingClientRect().left - bar.right), names: [...document.querySelectorAll('.rail .tool span')].filter((name) => name.offsetHeight > 10 && name.scrollWidth <= name.offsetWidth).length } })
+    assert.ok(fit.left >= 0 && fit.clear >= 0 && fit.names === 5, locale + width + JSON.stringify(fit)); assert.ok(Math.abs((await icon('[data-tool=add]')).x - at.x) <= 1.5, 'still under the pointer: ' + locale + width)
+  }
+  await page.evaluate(async () => (await import('/src/i18n.ts')).setLocale('zh-Hans')); await page.setViewportSize({ width: 1440, height: 900 })
 
   // an upright stage is narrower than the bar: it stands above, off the picture
   await page.evaluate(async () => { await window.cast(3); window.__stage.store.set({ width: 1080, height: 1920 }) }); await away()

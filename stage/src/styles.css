@@ -281,7 +281,7 @@ canvas.character.shadow { filter: drop-shadow(0 18px 28px rgb(40 30 20 / .16)); 
 .empty-card p { margin: 0 0 16px; }
 .empty-card .link { margin-top: 10px; }
 
-/* ---------------------------------------------------------------- bottom: cast and console */
+/* ---------------------------------------------------------------- the cast's sheet, and the console at the bottom */
 .cast { position: absolute; padding: 0; overflow: visible; }
 .chip { gap: 6px; padding: 3px 10px 3px 8px; background: rgb(255 255 255 / .92); box-shadow: 0 1px 3px rgb(0 0 0 / .06); }
 .chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--who); }
@@ -550,7 +550,7 @@ button.link.get { padding: 0; font-size: 12px; }
 /* the right panel folded: a tab */
 .rail.right { position: absolute; right: 12px; top: 64px; width: 180px; padding: 5px; border-radius: 14px; background: var(--panel); z-index: var(--z-panel); }
 
-/* Streaming workspaces keep controls in fixed side columns; only explicit panel folding changes the canvas room. */
+/* The panel keeps to its own column; only folding it changes the canvas room. */
 .cast header { display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;padding:0 6px 10px }
 .cast-scroll { height:100%;overflow:auto;padding:12px 8px }
 .cast p.hint { padding: 6px; }

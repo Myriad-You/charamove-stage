@@ -115,7 +115,7 @@ try {
     }
     await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.language-select').selectOption('zh-Hans'); await page.locator('.settings-head button[data-close]').click()
     await page.setViewportSize({ width: 1440, height: 900 }); await page.screenshot({ path: join(artifacts, 'packaged-workspace.png') })
-    report.packagedUI = 'actual packaged app and isolated profile; unified left fold, right fold, preview retain all three canvases; one-click demo and four locale layouts'
+    report.packagedUI = 'actual packaged app and isolated profile; the bar over the stage, the panel folded, preview retain all three canvases; one-click demo and four locale layouts'
   }
   assert.deepEqual(errors, []); report.errors = errors; await writeFile(join(artifacts, 'results.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify(report, null, 2))
 } catch (error) { await page?.screenshot({ path: join(artifacts, 'failure.png') }).catch(() => {}); console.error(error); console.error(artifacts); process.exitCode = 1 }

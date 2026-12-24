@@ -1,6 +1,6 @@
 /* The bar over the stage (StageBar.tsx): faces and icons at rest, with names under the pointer. Everything that makes it
    wider runs on the same clock as where it stands, on the page's own layout, so the cell under the pointer holds still. */
-.stage-bar { --move: 220ms cubic-bezier(.3, 0, .2, 1); position: absolute; left: 24px; right: 336px; z-index: calc(var(--z-panel) + 2); display: flex; justify-content: center; pointer-events: none; transition: opacity .12s; }
+.stage-bar { --move: 220ms cubic-bezier(.3, 0, .2, 1); position: absolute; left: 12px; right: 324px; z-index: calc(var(--z-panel) + 2); display: flex; justify-content: center; pointer-events: none; transition: opacity .12s; }
 /* beside the folded panel's tab, still over the middle of the stage */
 .panels-folded .stage-bar { left: 124px; right: 204px; }
 .stage-bar.aside { opacity: 0; }
@@ -56,9 +56,11 @@
 .stage-bar .rail .tool span { height: 0; overflow: hidden; opacity: 0; white-space: nowrap; transition: height var(--move), opacity .12s; }
 .stage-bar.open .rail .tool { height: 48px; }
 .stage-bar.open .rail .tool span { height: 17px; padding-top: 2px; opacity: 1; transition: height var(--move), opacity .16s 70ms; }
-.stage-bar.tight .rail { gap: 0; }
-.stage-bar.tight .rail .tool { min-width: 42px; }
-.stage-bar.tight .rail .tool span { display: none; }
+/* the window is not much wider than a phone's: closer together, so the tools keep their names */
+.stage-bar.tight :is(.rail, .sb-cast) { gap: 0; }
+.stage-bar.tight .rail .tool { min-width: 42px; padding: 0 1px; font-size: 11px; }
+.stage-bar.tight .sb-guide { gap: 5px; padding: 0 8px 0 6px; }
+.stage-bar.tight .sb-guide b { display: none; }
 .stage-bar.still, .stage-bar.still * { transition: none !important; }
 
 .sb-popup { position: absolute; top: calc(100% + 14px); left: 0; z-index: 1; min-width: 196px; max-height: 50vh; padding: 6px; overflow-y: auto; }
@@ -70,6 +72,7 @@
 .sb-popup .actor-row { width: 230px; margin: 0; }
 
 .sb-guide { flex: none; gap: 7px; height: 32px; padding: 0 12px 0 8px; border: 0; border-radius: 999px; background: var(--hover); font-size: 12px; white-space: nowrap; }
+.sb-guide b { font-weight: inherit; }
 .sb-guide i { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle, var(--panel) 44%, transparent 47%), conic-gradient(var(--ok) calc(var(--done) * 100%), #d8d3c9 0); }
 .sb-steps { position: absolute; top: calc(100% + 10px); left: 50%; width: 280px; max-height: calc(100vh - 260px); padding: 4px; overflow-y: auto; transform: translateX(-50%); pointer-events: auto; }
 .sb-steps[hidden] { display: none; }

@@ -9,7 +9,7 @@ import { store, useScene, type CharacterItem } from '../scene'
 import { ActorRow, doing, FriendState } from './Cast'
 import { Rail } from './Rail'
 import { useFace } from './faces'
-import { useUi } from './ui'
+import { ui, useUi } from './ui'
 import { getLocale, tr } from '../i18n'
 import './stage-bar.css'
 
@@ -19,8 +19,9 @@ const OPEN_AFTER = 90, CLOSE_AFTER = 320
 const NAMED = 13
 /** the most characters that stand in the bar; with more, one place is 更多's, where the others are */
 const MOST = 4
-/** a face's cell, with the gap after it */
-const CELL = 48
+/** what stands in it takes this much, and more where it is tight: the tools with their names (the longest language's),
+ *  a face's cell with the gap after it, and the 开播 steps' button */
+const WIDE = { tools: 322, cell: 48, guide: 90 }, TIGHT = { tools: 276, cell: 44, guide: 62 }
 
 type Popup = { of: 'character'; id: string } | { of: 'more' } | null
 const middle = (e: Element) => { const box = e.getBoundingClientRect(); return box.x + box.width / 2 }
@@ -37,10 +38,10 @@ export function StageBar({ top, onFriend, friendOn, guide, onCard }: {
   const [aside, setAside] = useState(false)
   const timer = useRef(0), over = useRef(false), touch = useRef(false)
   // a narrower bar: fewer faces, and no names where they don't fit (a face says its own when the pointer rests on it)
-  const [area, setArea] = useState(1000), tight = area < 640, locale = getLocale()
+  const [area, setArea] = useState(1000), tight = area < 660, locale = getLocale()
   const cast = scene.items.filter((i): i is CharacterItem => i.kind === 'character')
-  const room = Math.floor((area - (tight ? 236 : 322) - (onFriend ? CELL : 0) - (guide ? 90 : 0)) / CELL)
-  const most = Math.max(1, Math.min(MOST, room)), shown = cast.length > most ? cast.slice(0, Math.max(1, most - 1)) : cast, rest = cast.slice(shown.length)
+  const size = tight ? TIGHT : WIDE, places = Math.min(MOST, Math.floor((area - size.tools - (onFriend ? size.cell : 0) - (guide ? size.guide : 0)) / size.cell))
+  const shown = cast.length > places ? cast.slice(0, Math.max(0, places - 1)) : cast, rest = cast.slice(shown.length)
   // a character gone from the bar takes its menu along
   const popup = asked && (asked.of === 'more' ? rest.length > 0 : shown.some((c) => c.id === asked.id)) ? asked : null
   const [names, setNames] = useState<'all' | 'cast' | 'none'>('all')
@@ -110,9 +111,10 @@ export function StageBar({ top, onFriend, friendOn, guide, onCard }: {
     addEventListener('pointerdown', down, true)
     return () => { removeEventListener('pointerdown', down, true); clearTimeout(timer.current) }
   }, [])
+  useEffect(() => { if (asked && !popup) setPopup(null) }, [asked, popup])
   useEffect(() => {
     if (!popup) return
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setPopup(null) } }
+    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); shut() } }
     addEventListener('keydown', key, true)
     return () => removeEventListener('keydown', key, true)
   }, [!!popup])
@@ -132,37 +134,40 @@ export function StageBar({ top, onFriend, friendOn, guide, onCard }: {
     addEventListener('pointermove', move)
     return () => removeEventListener('pointermove', move)
   }, [near])
-  const toggle = (next: NonNullable<Popup>) => setPopup((now) => now && now.of === next.of && (now.of === 'more' || (next.of === 'character' && now.id === next.id)) ? null : next)
+  /** the menu closes; the keyboard goes back to the face it was opened from */
+  const shut = () => { const on = document.activeElement; if (on?.matches('.sb-popup *') && on.matches(':focus-visible')) on.closest('.sb-at')?.querySelector('button')?.focus(); setPopup(null) }
+  // one thing open at a time: a card would lie over the menu
+  const toggle = (next: NonNullable<Popup>) => { if (opened) ui.setPop(null); setPopup((now) => now && now.of === next.of && (now.of === 'more' || (next.of === 'character' && now.id === next.id)) ? null : next) }
   const live = (c: CharacterItem) => conv.speaking?.who === c.id ? 's-speaking' : conv.waiting === c.id ? 's-yours' : conv.thinking === c.id ? 's-thinking' : ''
 
   return <div ref={root} className={`stage-bar names-${names}${open ? ' open' : ''}${tight ? ' tight' : ''}${aside ? ' aside' : ''}`} style={{ top, '--shift': shift + 'px' } as CSSProperties}
     onPointerDown={(e) => { e.stopPropagation(); touch.current = e.pointerType === 'touch' }}
-    onFocus={(e) => { if (e.target.matches(':focus-visible')) spread(e.target) }}
-    onBlur={(e) => { if (!over.current && !e.currentTarget.contains(e.relatedTarget)) setNear(false) }}
+    onFocus={(e) => { if (card.current?.contains(e.target) && e.target.matches(':focus-visible')) spread(e.target) }}
+    onBlur={(e) => { if (e.currentTarget.contains(e.relatedTarget)) return; if (e.relatedTarget) setPopup(null); if (!over.current) setNear(false) }}
     // a finger has no way to rest on it: the first tap spreads it, the next one does what it says
-    onClickCapture={(e) => { if (open || e.detail === 0) return; if (touch.current) { e.preventDefault(); e.stopPropagation() } spread(e.target as Element) }}>
+    onClickCapture={(e) => { if (open || e.detail === 0 || !card.current?.contains(e.target as Node)) return; if (touch.current) { e.preventDefault(); e.stopPropagation() } spread(e.target as Element) }}>
     <div ref={card} className="sb-card" onPointerEnter={(e) => { at.current = { x: e.clientX, y: e.clientY }; enter(e) }} onPointerMove={(e) => { at.current = { x: e.clientX, y: e.clientY } }} onPointerLeave={leave}>
       <div className="sb-cast" role="group" aria-label={tr("角色列表")}>
         {!cast.length && <p className="hint">{tr("还没有角色")}</p>}
         {shown.map((c) => <div className="sb-at" key={c.id}>
           <button className={`sb-cell actor-select${selected === c.id ? ' selected' : ''}${c.hidden ? ' away' : ''}`} aria-expanded={popup?.of === 'character' && popup.id === c.id} title={names === 'none' ? `${c.name} · ${doing(c, conv)}` : undefined} aria-label={`${c.name} · ${doing(c, conv)}${c.muted ? ' · ' + tr("静音") : ''}`}
-            onClick={() => { store.select(c.id); toggle({ of: 'character', id: c.id }) }} onContextMenu={(e) => { e.preventDefault(); setPopup({ of: 'character', id: c.id }) }}>
+            onClick={() => { store.select(c.id); toggle({ of: 'character', id: c.id }) }} onContextMenu={(e) => { e.preventDefault(); if (opened) ui.setPop(null); setPopup({ of: 'character', id: c.id }) }}>
             <Face c={c} live={live(c)} /><Name title={c.name} note={doing(c, conv)} tone={live(c)} />
           </button>
-          {popup?.of === 'character' && popup.id === c.id && <CharacterMenu c={c} state={doing(c, conv)} onDone={() => setPopup(null)} />}
+          {popup?.of === 'character' && popup.id === c.id && <CharacterMenu c={c} state={doing(c, conv)} onDone={shut} />}
         </div>)}
         {rest.length > 0 && <div className="sb-at">
-          <button className="sb-cell sb-more" aria-expanded={popup?.of === 'more'} aria-label={tr('更多')} onClick={() => toggle({ of: 'more' })}>
+          <button className="sb-cell sb-more" aria-expanded={popup?.of === 'more'} aria-label={`${tr('更多')} +${rest.length}`} onClick={() => toggle({ of: 'more' })}>
             <span className={`face ${rest.map(live).find(Boolean) ?? ''}`}><em>+{rest.length}</em></span><Name title={tr('更多')} />
           </button>
           {popup?.of === 'more' && <div className="sb-popup card" id="stage-cast-list">{rest.map((c) => <ActorRow key={c.id} c={c} conv={conv} selected={selected === c.id} />)}</div>}
         </div>}
         {/* 好友联播 is a way onto the stage: a friend's character comes on as one of the cast */}
-        {onFriend && <button className={`sb-cell cast-friend${friendOn ? ' on' : ''}`} aria-label={tr('请朋友上台')} title={names === 'all' ? undefined : tr('请朋友上台')} onClick={() => { setPopup(null); onFriend() }}>
+        {onFriend && <button className={`sb-cell cast-friend${friendOn ? ' on' : ''}`} title={names === 'all' ? undefined : tr('请朋友上台')} onClick={() => { setPopup(null); onFriend() }}>
           <span className="face"><Users size={16} /><FriendState /></span><Name title={tr('请朋友上台')} />
         </button>}
       </div>
-      {guide && <button className={`sb-guide${guideOpen ? ' on' : ''}`} aria-expanded={guideOpen} onClick={() => setGuideOpen(!guideOpen)}><i style={{ '--done': steps / 3 } as CSSProperties} />{tr('开播')} <span className="num">{steps}/3</span></button>}
+      {guide && <button className={`sb-guide${guideOpen ? ' on' : ''}`} aria-expanded={guideOpen} aria-label={`${tr('开播')} ${steps}/3`} onClick={() => setGuideOpen(!guideOpen)}><i style={{ '--done': steps / 3 } as CSSProperties} /><b>{tr('开播')}</b> <span className="num">{steps}/3</span></button>}
       <i className="sb-line" />
       <Rail onUse={() => setPopup(null)} />
     </div>
