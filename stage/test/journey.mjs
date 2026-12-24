@@ -87,10 +87,10 @@ try{
  assert.equal(requests.length,0,'all localized demos use bundled speech only')
  await page.evaluate(async()=>(await import('/src/i18n.ts')).setLocale('zh-Hans'))
  await page.evaluate(()=>{window.journeyCanvases=[...document.querySelectorAll('canvas.character')]})
- await page.locator('.sidebar-toggle.expanded').click();assert.equal(await page.locator('.sidebar-toggle.collapsed svg.lucide-chevron-left').count(),1)
+ await page.locator('.topbar .panel-toggle[aria-expanded=true]').click();await page.locator('.panel').waitFor({state:'detached'})
  assert.equal(await page.locator('canvas.character:visible').count(),3)
  await page.screenshot({path:join(artifacts,'panel-folded.png')})
- await page.locator('.sidebar-toggle.collapsed').click();assert.equal(await page.evaluate(()=>window.journeyCanvases.every((c,i)=>c===document.querySelectorAll('canvas.character')[i])),true)
+ await page.locator('.topbar .panel-toggle[aria-expanded=false]').click();await page.locator('.panel').waitFor();assert.equal(await page.evaluate(()=>window.journeyCanvases.every((c,i)=>c===document.querySelectorAll('canvas.character')[i])),true)
  // the persona is out of the way: the card opens on 谁来演, the persona on its own page
  assert.equal(await page.locator('.panel .card-pages [aria-selected="true"]').innerText(),'谁来演');assert.equal(await page.locator('.panel').getByText('人设与风格',{exact:true}).count(),0)
  const motion=page.locator('.tracking-adjustments');await motion.locator(':scope > summary').click();await motion.locator('.tracking-mapping > summary').click()
