@@ -37,7 +37,7 @@ export function StageBar({ top, guide, onCard }: {
   const [near, setNear] = useState(false), [shift, setShift] = useState(0), [asked, setPopup] = useState<Popup>(null)
   const [guideOpen, setGuideOpen] = useState(true), [steps, setSteps] = useState(0)
   const [aside, setAside] = useState(false)
-  const timer = useRef(0), over = useRef(false), touch = useRef(false)
+  const timer = useRef(0), over = useRef(false), keyed = useRef(false), touch = useRef(false)
   // a narrower bar: fewer faces, and no names where they don't fit (a face says its own when the pointer rests on it)
   const [area, setArea] = useState(1000), tight = area < 660, locale = getLocale()
   const cast = scene.items.filter((i): i is CharacterItem => i.kind === 'character')
@@ -125,7 +125,8 @@ export function StageBar({ top, guide, onCard }: {
     over.current = true; clearTimeout(timer.current)
     if (!e.buttons) timer.current = window.setTimeout(() => spread(document.elementFromPoint(at.current.x, at.current.y)), OPEN_AFTER)
   }
-  const left = () => { over.current = false; clearTimeout(timer.current); timer.current = window.setTimeout(() => setNear(false), CLOSE_AFTER) }
+  // the pointer going doesn't close it on the keyboard that came to it by itself: that one's own leaving does (onBlur)
+  const left = () => { over.current = false; clearTimeout(timer.current); timer.current = window.setTimeout(() => { if (!keyed.current || !card.current?.contains(document.activeElement)) setNear(false) }, CLOSE_AFTER) }
   const leave = (e: RPointerEvent) => { if (e.pointerType !== 'touch') left() }
   // a menu that goes away under the pointer takes the news of its leaving with it: the next move tells
   useEffect(() => {
@@ -141,8 +142,8 @@ export function StageBar({ top, guide, onCard }: {
   const live = (c: CharacterItem) => conv.speaking?.who === c.id ? 's-speaking' : conv.waiting === c.id ? 's-yours' : conv.thinking === c.id ? 's-thinking' : ''
 
   return <div ref={root} className={`stage-bar${named ? ' named' : ''}${open ? ' open' : ''}${tight ? ' tight' : ''}${aside ? ' aside' : ''}`} style={{ top, '--shift': shift + 'px' } as CSSProperties}
-    onPointerDown={(e) => { e.stopPropagation(); touch.current = e.pointerType === 'touch' }}
-    onFocus={(e) => { if (card.current?.contains(e.target) && e.target.matches(':focus-visible')) spread(e.target) }}
+    onPointerDown={(e) => { e.stopPropagation(); keyed.current = false; touch.current = e.pointerType === 'touch' }}
+    onFocus={(e) => { if (card.current?.contains(e.target) && e.target.matches(':focus-visible')) { keyed.current = !over.current; spread(e.target) } }}
     onBlur={(e) => { if (e.currentTarget.contains(e.relatedTarget)) return; if (e.relatedTarget) setPopup(null); if (!over.current) setNear(false) }}
     // a finger has no way to rest on it: the first tap spreads it, the next one does what it says
     onClickCapture={(e) => { if (open || e.detail === 0 || !card.current?.contains(e.target as Node)) return; if (touch.current) { e.preventDefault(); e.stopPropagation() } spread(e.target as Element) }}>

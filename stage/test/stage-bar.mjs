@@ -115,9 +115,13 @@ try {
   // from the keyboard: the focus spreads it, and leaving closes it
   await page.evaluate(() => document.querySelector('.topbar button:last-of-type').focus()); for (let i = 0; i < 40 && !await page.evaluate(() => !!document.activeElement.closest('.stage-bar')); i++) await page.keyboard.press('Tab')
   await spread(true)
+  // the pointer passing over it and off again doesn't close it on the keyboard
+  await page.mouse.move(700, rest.top + 25); await page.mouse.move(600, 860); await page.waitForTimeout(700); await spread(true)
   // a menu closed from the keyboard gives the focus back to its face
   await page.locator('.actor-select').first().focus(); await page.keyboard.press('Enter'); await menu.waitFor(); await page.keyboard.press('Tab'); assert.equal(await page.evaluate(() => !!document.activeElement.closest('.sb-popup')), true)
   await page.keyboard.press('Escape'); await menu.waitFor({ state: 'detached' }); assert.equal(await page.evaluate(() => document.activeElement === document.querySelector('.actor-select')), true)
+  // and once the pointer has pressed something there, its going closes it again
+  const face = await icon('.actor-select'); await page.mouse.click(face.x, face.y); await menu.waitFor(); await page.mouse.click(face.x, face.y); await menu.waitFor({ state: 'detached' }); await away()
   await page.evaluate(() => document.activeElement.blur()); await spread(false)
 
   // a picture that can't be read: said under the bar
