@@ -87,6 +87,8 @@ try {
   await page.screenshot({ path: join(artifacts, 'friends.png') })
   await page.getByLabel('你的名字', { exact: true }).fill('小林'); await onto('add').click(); await page.locator('.popover.add').waitFor(); await friends.waitFor({ state: 'hidden' }); await page.getByLabel('搜索角色').fill('Kai'); assert.equal(await page.evaluate(() => document.querySelectorAll('.popover.add .pick').length), 1); await onto('collab').click(); assert.equal(await page.getByLabel('你的名字', { exact: true }).inputValue(), '小林')
   await page.waitForFunction(() => document.activeElement.matches('.collab-panel [data-page=collab]')); await page.keyboard.press('ArrowLeft'); await page.waitForFunction(() => document.activeElement.matches('.popover.add [data-page=add]')); assert.equal(await page.getByLabel('搜索角色').inputValue(), 'Kai'); await page.keyboard.press('ArrowRight'); await page.waitForFunction(() => document.activeElement.matches('.collab-panel [data-page=collab]'))
+  // until one is picked, the character to share is the selected one, though the page was ready before
+  await onto('add').click(); await page.evaluate(() => window.__stage.store.select('c1')); await onto('collab').click(); assert.equal(await friends.locator('select').first().inputValue(), 'c1')
   await page.locator('[data-tool=add]').click(); await friends.waitFor({ state: 'hidden' }); assert.equal(await page.locator('.popover.add').count(), 0)
 
   // a card stands under its button and inside the window
@@ -145,6 +147,12 @@ try {
   // a narrow window has the cast as a sheet instead
   await page.setViewportSize({ width: 600, height: 800 }); await page.locator('.app.narrow').waitFor(); assert.equal(await page.locator('.stage-bar').count(), 0)
   await page.locator('.narrow-menu > button').click(); await page.locator('.narrow-menu .item', { hasText: '角色列表' }).click(); assert.equal(await page.locator('.cast .actor-row').count(), 3)
+  await page.context().close()
+
+  // straight to the friends' page from a narrow window's menu: what is filled in stays when the page is turned
+  page = await open({ viewport: { width: 420, height: 800 } }); await page.getByRole('button', { name: '更多', exact: true }).click(); await page.locator('.narrow-menu .item', { hasText: '请朋友上台' }).click()
+  await page.getByLabel('你的名字', { exact: true }).fill('小林'); await page.locator('.card-pages [data-page=add]:visible').click(); await page.locator('.popover.add').waitFor(); await page.waitForTimeout(300)
+  await page.locator('.card-pages [data-page=collab]:visible').click(); assert.equal(await page.getByLabel('你的名字', { exact: true }).inputValue(), '小林')
   await page.context().close()
 
   // a finger: the first tap spreads it, the second does what it says

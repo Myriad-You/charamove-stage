@@ -319,7 +319,7 @@ export default function App() {
         {pop === 'start-options' && <StartOptionsCard goal={goal} partner={partner} onClose={() => ui.setPop(detourBack)} />}
         {kept('mixer') && <Kept on={pop === 'mixer'}><Suspense fallback={null}><MixerPanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('speech', false, 'mixer')} /></Suspense></Kept>}
         {/* 角色's two pages: the friends' is ready behind the other, so turning to it doesn't blink */}
-        {features.collab && (kept('collab') || (friendsReady && pop === 'add')) && <Kept on={pop === 'collab'}><Suspense fallback={null}><CollabPanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('speech', false, 'collab')} /></Suspense></Kept>}
+        {features.collab && (kept('collab') || ((beside || friendsReady) && pop === 'add')) && <Kept on={pop === 'collab'}><Suspense fallback={null}><CollabPanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('speech', false, 'collab')} /></Suspense></Kept>}
         {kept('live') && <Kept on={pop === 'live'}><Suspense fallback={null}><LivePanel goal={goal} partner={partner} onClose={() => ui.setPop(detourBack)} /></Suspense></Kept>}
         {pop === 'realtime' && <Suspense fallback={null}><RealtimePanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('realtime', false, 'realtime')} /></Suspense>}
         {log && <Suspense fallback={null}><Transcript view={logView} setView={(view) => ui.set({ logView: view })} onClose={() => ui.set({ log: false })} right={bare ? 80 : 324} /></Suspense>}

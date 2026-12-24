@@ -22,7 +22,9 @@ export function CollabPanel({ onClose, onSettings }: { onClose: () => void; onSe
   const cast = participants(scene).filter((character) => !character.remote)
   const [tab, setTab] = useState<'create' | 'join'>('create')
   const [name, setName] = useState(() => localStorage.getItem('livliv-stage:person') || '')
-  const [characterId, setCharacter] = useState(() => cast.some((character) => character.id === selected) ? selected! : cast[0]?.id || '')
+  // until one is picked here, the selected one: this page is ready before it shows, and the stage may change meanwhile
+  const [picked, setCharacter] = useState('')
+  const characterId = [picked, selected].find((id) => cast.some((character) => character.id === id)) || cast[0]?.id || ''
   const [microphone, setMicrophone] = useState(true)
   const [server, setServer] = useState(() => localStorage.getItem('livliv-stage:relay') || 'ws://127.0.0.1:5234/room')
   const [invite, setInvite] = useState(''), [copied, setCopied] = useState(false), [copyError, setCopyError] = useState('')
