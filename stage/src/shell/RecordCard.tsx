@@ -33,7 +33,7 @@ export function RecordButton({ on, toggle }: { on: boolean; toggle: () => void }
     return <><button className="rec live" title={tr("停止录制，做成视频")} onClick={() => { void rec.stop(); if (!on) toggle() }}><i className="rec-dot" /><Clock from={r.started} />{tr("停止")}</button>{r.error && <button className="icon danger" aria-label={tr("检查录音声音")} title={r.error} onClick={toggle}><CircleAlert size={16} /></button>}</>
   }
   return (
-    <button className={`rec${on ? ' on' : ''}`} title={tr("把整张舞台录成视频")} onClick={toggle}>
+    <button className={`rec${r.phase === 'making' || r.phase === 'done' ? ' news' : ''}${on ? ' on' : ''}`} title={tr("把整张舞台录成视频")} onClick={toggle}>
       <i className="rec-dot" />
       {r.phase === 'making' ? <span className="num">{tr("做视频")} {Math.round(r.progress * 100)}%</span> : r.phase === 'done' ? tr("视频好了") : tr("录制")}
     </button>

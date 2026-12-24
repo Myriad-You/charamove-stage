@@ -15,9 +15,9 @@ import { downloadProject, openProject, projectFile } from '../project'
 import { ScenesMenu } from '../ScenesMenu'
 import { tr } from '../i18n'
 import { features } from '../core/platform'
-import { desktop } from '../desktopBridge'
 import { ui, useUi } from './ui'
 import { useNarrow } from './hooks'
+import { useFold } from './fold'
 import { FriendState } from './OntoStage'
 import { RecordButton } from './RecordCard'
 import { throwsName } from '../throws'
@@ -26,7 +26,8 @@ export function TopBar({ onTemplate, onGoal }: { onTemplate: (id: TemplateId) =>
   const { pop, castOpen } = useUi(), toggle = ui.toggle, say = ui.say
   const onStartPage = () => ui.setPop('start'), onCast = () => ui.set((now) => ({ castOpen: !now.castOpen }))
   const { scene, canUndo, canRedo } = useScene()
-  const narrow = useNarrow()
+  const narrow = useNarrow(), bar = useRef<HTMLElement>(null)
+  useFold(bar, !narrow)
   const openRoom = () => toggle('live')
   const file = useRef<HTMLInputElement>(null)
   const [io, setIO] = useState<'save' | 'open' | null>(null), [progress, setProgress] = useState(0)
@@ -51,7 +52,7 @@ export function TopBar({ onTemplate, onGoal }: { onTemplate: (id: TemplateId) =>
     finally { if (task.current === ctrl) { task.current = null; setIO(null) } }
   }
   return (
-    <header className="topbar" onPointerDown={(e) => e.stopPropagation()}>
+    <header className="topbar" ref={bar} onPointerDown={(e) => e.stopPropagation()}>
       <div className="left">
         <button className="brand-home" title={tr("开始页")} aria-label={tr("开始页")} onClick={onStartPage}><img className="mark" src={`${import.meta.env.BASE_URL}${PRODUCT.mark}`} alt={PRODUCT.name} /></button>
         <div className="menu-anchor scene-switcher"><span className="scene-tag" aria-hidden="true" onClick={() => toggle('scenes')}>{tr('镜头')}</span><input className="name" value={scene.name} aria-label={tr("舞台名字")} onChange={(e) => store.set({ name: e.target.value })} /><button className={pop === "scenes" ? "icon on" : "icon"} title={tr("切换镜头")} aria-expanded={pop === "scenes"} onClick={() => toggle("scenes")}><ChevronDown size={15} /></button>{pop === "scenes" && <ScenesMenu close={() => toggle(null)} onStartPage={() => { toggle(null); onStartPage() }} />}</div>
@@ -65,7 +66,7 @@ export function TopBar({ onTemplate, onGoal }: { onTemplate: (id: TemplateId) =>
         <button className="icon" title={tr("重做（⇧⌘Z）")} disabled={!canRedo} onClick={store.redo}><Redo2 size={16} /></button>
         <span className="sep" />
         <div className="menu-anchor">
-          <button className={`templates-button${pop === 'templates' ? ' on' : ''}`} title={desktop?.titleBar ? tr("模板") : undefined} onClick={() => toggle('templates')}><LayoutTemplate size={15} />{tr("模板")}<ChevronDown size={13} /></button>
+          <button className={`templates-button${pop === 'templates' ? ' on' : ''}`} title={tr("模板")} onClick={() => toggle('templates')}><LayoutTemplate size={15} />{tr("模板")}<ChevronDown size={13} /></button>
           {pop === 'templates' && (
             <div className="card dropdown">
               {/* what the start page offers, by the same names: the goals, then the other templates */}

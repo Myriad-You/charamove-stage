@@ -187,6 +187,16 @@ try {
     assert.equal(await panel.evaluate((e) => e.scrollWidth > e.clientWidth), false)
     const spacing = await page.evaluate(() => ({ arrow: document.querySelector('.scene-switcher > button').getBoundingClientRect().right, modeLeft: document.querySelector('.seg.mode').getBoundingClientRect().left, modeRight: document.querySelector('.seg.mode').getBoundingClientRect().right, right: document.querySelector('.topbar .right').getBoundingClientRect().left }))
     assert.ok(spacing.arrow + 3 < spacing.modeLeft, JSON.stringify(spacing)); assert.ok(spacing.modeRight + 3 < spacing.right, JSON.stringify(spacing))
+    // however narrow, the bar's sides keep apart, and a button without its name is as high as those with theirs, and round
+    for (const width of [1240, 1024, 900, 780, 765]) {
+      // the narrowest with 录制 as wide as while it runs
+      if (width === 765) await page.evaluate(() => { const rec = document.querySelector('.topbar .rec'); rec.classList.add('live'); rec.style.minWidth = '110px' })
+      await page.setViewportSize({ width, height: 700 })
+      const look = () => page.evaluate(() => { const rect = (e) => e.getBoundingClientRect(), of = (sel) => rect(document.querySelector('.topbar ' + sel)); return { gap: of('.seg.mode').left - of('.scene-switcher > button').right, pills: ['.templates-button', '.live-room-button', '.rec', '.output-button'].map((sel) => { const r = of(sel); return [r.width, r.height] }) } })
+      let at; for (let n = 0; n < 40; n++) { at = await look(); if (at.gap >= 9 && at.pills.every(([w, h]) => h === 32 && w >= 32)) break; await page.waitForTimeout(100) }
+      assert.ok(at.gap >= 9 && at.pills.every(([w, h]) => h === 32 && w >= 32), JSON.stringify([locale, width, at]))
+    }
+    await page.evaluate(() => { const rec = document.querySelector('.topbar .rec'); rec.classList.remove('live'); rec.style.minWidth = '' }); await page.setViewportSize({ width: 1100, height: 700 })
     assert.equal(await panel.locator('input[type=range]').first().evaluate((e) => getComputedStyle(e).getPropertyValue('--p').trim()), '42%')
 
   }
