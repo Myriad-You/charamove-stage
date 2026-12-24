@@ -20,7 +20,7 @@ const OPEN_AFTER = 90, CLOSE_AFTER = 320
 const MOST = 4
 /** what stands in it takes this much, and less where it is tight: the tools and 角色, and a face's cell with the gap after it,
  *  with room on either side for what their names add (the longest language's), and the 开播 steps' button */
-const WIDE = { tools: 352, cell: 55, guide: 122 }, TIGHT = { tools: 295, cell: 40, guide: 60 }
+const WIDE = { tools: 352, cell: 59, guide: 122 }, TIGHT = { tools: 295, cell: 40, guide: 60 }
 
 type Popup = { of: 'character'; id: string } | { of: 'more' } | null
 const middle = (e: Element) => { const box = e.getBoundingClientRect(); return box.x + box.width / 2 }

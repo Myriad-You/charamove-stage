@@ -62,6 +62,8 @@ try {
     // the names come under the faces and the icons: it grows little, and so about its middle
     assert.ok(wide.height > rest.height && wide.width < rest.width + 40 && Math.abs(wide.left + wide.right - rest.left - rest.right) <= 40, 'with the names: ' + JSON.stringify([rest, wide]))
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.sb-cast .sb-name')].map((name) => name.offsetHeight > 10 && name.textContent)), ['小雨', 'Alexandrina', '阿光'])
+    // one too long for its place ends in an ellipsis
+    assert.deepEqual(await page.evaluate(() => { const name = document.querySelectorAll('.sb-cast .sb-name')[1], style = getComputedStyle(name); return [style.display, style.textOverflow, name.scrollWidth > name.clientWidth] }), ['block', 'ellipsis', true])
     await away(); const off = await page.evaluate((x) => { cancelAnimationFrame(window.looking); return Math.max(...window.seen.map((one) => Math.abs(one - x))) }, at.x)
     assert.ok(off <= 1.5, `${sel} ${n} moved ${off}`); report.held[sel + n] = off
   }

@@ -5,7 +5,7 @@ import { actors, faceOf, onActors } from '../actors'
 import { nextPicture } from '../output/pictures'
 import type { CharacterItem } from '../scene'
 
-/** twice the size it is shown at */
+/** at least twice the size it is shown at */
 const SIZE = 72
 /** cut out once for each model in this window; null: it is being cut out, or gave none */
 const cut = new Map<string, string | null>(), missing = new Set<string>()

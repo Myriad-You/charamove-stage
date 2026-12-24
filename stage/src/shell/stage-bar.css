@@ -16,12 +16,12 @@
 .stage-bar .sb-cell { position: static; flex: none; flex-direction: column; justify-content: center; gap: 0; width: 40px; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: 20px; background: none; color: var(--fg); transition: width var(--move), border-radius var(--move), height var(--move); }
 .stage-bar .sb-cell:hover { background: var(--hover); }
 .stage-bar .sb-cell.selected { background: var(--accent-soft); }
-.stage-bar.open .sb-cell { width: 46px; height: 48px; border-radius: 10px; }
+.stage-bar.open .sb-cell { width: 48px; height: 48px; border-radius: 10px; }
 .stage-bar.tight.open .sb-cell { width: 40px; }
 /* under the face; one too long for it is said whole by the face's title and its menu */
-.stage-bar .sb-name { flex: none; width: 100%; height: 0; overflow: hidden; opacity: 0; font-size: 12px; line-height: 15px; color: var(--fg-2); text-align: center; text-overflow: ellipsis; white-space: nowrap; transition: height var(--move), opacity .12s; }
+.stage-bar .sb-name { display: block; flex: none; width: 100%; height: 0; overflow: hidden; opacity: 0; font-size: 12px; line-height: 15px; color: var(--fg-2); text-align: center; text-overflow: ellipsis; white-space: nowrap; transition: height var(--move), padding var(--move), opacity .12s; }
 .stage-bar.tight .sb-name { font-size: 11px; }
-.stage-bar.open .sb-name { height: 18px; padding-top: 3px; opacity: 1; transition: height var(--move), opacity .16s 70ms; }
+.stage-bar.open .sb-name { height: 18px; padding-top: 3px; opacity: 1; transition: height var(--move), padding var(--move), opacity .16s 70ms; }
 
 .stage-bar .face { position: relative; flex: none; display: grid; width: 34px; height: 34px; border-radius: 50%; transition: width var(--move), height var(--move); }
 .stage-bar.open .face { width: 26px; height: 26px; }
@@ -38,7 +38,7 @@
 .stage-bar.open .face.s-yours > :first-child { box-shadow: 0 0 0 1px #fff, 0 0 0 3px var(--wait); }
 .stage-bar.open .mark { right: -6px; bottom: 0; }
 .sb-cell.away .face > :first-child { opacity: .4; filter: grayscale(1); }
-.stage-bar .mark { position: absolute; right: -3px; bottom: -3px; display: flex; align-items: center; justify-content: center; gap: 1.5px; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px; background: #6d675d; color: #fff; box-shadow: 0 0 0 2px #fff; }
+.stage-bar .mark { position: absolute; right: -3px; bottom: -3px; display: flex; align-items: center; justify-content: center; gap: 1.5px; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px; background: #6d675d; color: #fff; box-shadow: 0 0 0 2px #fff; transition: right var(--move), bottom var(--move); }
 .stage-bar .mark.s-speaking { background: var(--ok); }
 .stage-bar .mark b { width: 2.5px; height: 2.5px; border-radius: 50%; background: #fff; }
 .stage-bar .mark.s-speaking b { width: 2px; height: 7px; border-radius: 1px; }
@@ -52,11 +52,11 @@
 .stage-bar .friend-state:has(.room-count) .live-dot { display: none; }
 .stage-bar .tool:hover { background: var(--hover); color: var(--fg); }
 .stage-bar .tool.on { background: var(--accent-soft); color: var(--accent); }
-.stage-bar .tool > span:last-child { min-width: max-content; height: 0; overflow: hidden; opacity: 0; white-space: nowrap; transition: height var(--move), opacity .12s; }
+.stage-bar .tool > span:last-child { min-width: max-content; height: 0; overflow: hidden; opacity: 0; white-space: nowrap; transition: height var(--move), padding var(--move), opacity .12s; }
 /* as wide as its icon at rest, and spread, as its name (--w, StageBar.tsx) */
 .stage-bar.open .tool { width: max(44px, var(--w) + 6px); height: 48px; padding-top: 4px; }
 /* in line with the names under the faces */
-.stage-bar.open .tool > span:last-child { height: 22px; padding-top: 7px; opacity: 1; transition: height var(--move), opacity .16s 70ms; }
+.stage-bar.open .tool > span:last-child { height: 22px; padding-top: 7px; opacity: 1; transition: height var(--move), padding var(--move), opacity .16s 70ms; }
 /* the window is not much wider than a phone's: closer together, so the tools keep their names */
 .stage-bar.tight :is(.rail, .sb-cast) { gap: 0; }
 .stage-bar.tight .tool { font-size: 11px; }
