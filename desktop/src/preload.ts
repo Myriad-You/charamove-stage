@@ -44,6 +44,12 @@ const info = ipcRenderer.sendSync('livliv:info') as DesktopInfo | null
 if (info) {
   const invoke = (channel: string, ...args: unknown[]) => ipcRenderer.invoke(channel, ...args)
   const win = (op: string, arg?: unknown) => invoke('livliv:window', op, arg)
+  /** what the shell says about the window, until the page stops listening */
+  const told = (channel: string, callback: (on: boolean) => void) => {
+    const listener = (_event: IpcRendererEvent, on: boolean) => callback(on)
+    ipcRenderer.on(channel, listener)
+    return () => { ipcRenderer.removeListener(channel, listener) }
+  }
   const api = {
     ...info,
     ...(info.stageEditor ? {
@@ -202,12 +208,9 @@ if (info) {
       openStage: (path: unknown) => win('openStage', path),
       ...(info.titleBar ? {
         titleBar: (show: unknown) => win('titleBar', show),
-        onFullScreen: (callback: (on: boolean) => void) => {
-          const listener = (_event: IpcRendererEvent, on: boolean) => callback(on)
-          ipcRenderer.on('livliv:full-screen', listener)
-          return () => { ipcRenderer.removeListener('livliv:full-screen', listener) }
-        },
+        onFullScreen: (callback: (on: boolean) => void) => told('livliv:full-screen', callback),
       } : {}),
+      ...(info.stageEditor ? { onMinimized: (callback: (on: boolean) => void) => told('livliv:minimized', callback) } : {}),
     },
     onCommand: (cb: (cmd: CmdBody) => void) => {
       if (typeof cb !== 'function') return () => {}

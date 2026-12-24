@@ -52,6 +52,16 @@ try {
   await page.reload(); await page.locator('.topbar').waitFor(); await page.waitForFunction(() => document.documentElement.classList.contains('full-screen'))
   await full(false); assert.ok((await look()).left > 80); await buttonsAt(21)
 
+  // minimised with nothing on, the characters are drawn as seldom as hidden ones; a recording has them in full again
+  await page.evaluate(() => { const { store } = window.__stage; store.setMode('edit') })
+  if (!await page.evaluate(() => window.__stage.actors.size)) await page.locator('.start-page .goal-tile').first().locator('.goal-main').click()
+  await page.waitForFunction(() => [...window.__stage.actors.values()].some((a) => a.status === 'ready'))
+  const minimised = (on) => app.evaluate(({ BrowserWindow }, on) => { BrowserWindow.getAllWindows()[0].emit(on ? 'minimize' : 'restore') }, on), rate = (seldom) => page.waitForFunction((seldom) => [...window.__stage.actors.values()].every((a) => (a.player.maxFrameRate === 16) === seldom), seldom)
+  await minimised(true); await rate(true)
+  await page.evaluate(() => window.__stage.rec.start({ mic: false, talk: false })); await rate(false)
+  await page.evaluate(() => window.__stage.rec.stop()); await rate(true)
+  await minimised(false); await rate(false)
+
   // zoomed: a taller bar, its buttons in its middle
   const zoom = (factor) => app.evaluate(({ BrowserWindow }, factor) => BrowserWindow.getAllWindows()[0].webContents.setZoomFactor(factor), factor)
   await zoom(1.25); await buttonsAt(28); await zoom(1); await buttonsAt(21)

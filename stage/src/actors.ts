@@ -3,7 +3,7 @@ import { LivLivError, type PlaybackPose } from '@livliv-dev/player'
 import { refused } from './modelCheck'
 import { startFaceTracking, type FaceTracking } from '@livliv-dev/player/tracking'
 import { createSpeech, startLipSync, type LipSync, type LipSyncOptions, type Speech } from '@livliv-dev/player/voice'
-import { characterRate, onQuality, pixelRatio } from './quality'
+import { characterRate, characterRatio, onQuality } from './quality'
 import { can, formatOf, makePlayer, setPixelated, sourceOf, type Format, type StagePlayer } from './bodies'
 import { busGain, onMixer } from './mixer'
 import { startInputTracking, type InputTracking } from './inputTracking'
@@ -107,8 +107,8 @@ export class Actor {
     this.format = formatOf(item.model)
     this.player = makePlayer(canvas, this.format, { renderWhenHidden: !isOutput && !item.remote, autoplay: !isOutput && !item.remote, idle: !isOutput && !item.remote && (item.driver === 'pointer' || item.tuning.idle) })
     if (!isOutput && !item.remote) this.player.parameterProfile = item.tuning.tracking
-    this.player.maxPixelRatio = pixelRatio()
-    this.offQuality = onQuality(() => { this.player.maxPixelRatio = pixelRatio(); this.player.maxFrameRate = characterRate(!!this.item.hidden) })
+    this.player.maxPixelRatio = characterRatio(!!item.hidden)
+    this.offQuality = onQuality(() => { this.player.maxPixelRatio = characterRatio(!!this.item.hidden); this.player.maxFrameRate = characterRate(!!this.item.hidden) })
     this.lastPose = this.player.getPose()
     this.voice = createSpeech(this.player, this.speechOptions)
     this.reactions = new ReactionDirector({
@@ -336,6 +336,8 @@ export class Actor {
     if (item.reactions?.enabled === false || item.reactions?.intensity === 0 || !['auto', 'mic'].includes(item.driver)) this.reactions.stop()
     if (this.listening && item.reactions?.listen === false) this.reactions.stop()
     this.player.maxFrameRate = characterRate(!!item.hidden)
+    const ratio = characterRatio(!!item.hidden), larger = ratio > this.player.maxPixelRatio
+    this.player.maxPixelRatio = ratio
     this.player.bodyMotion = item.tuning.bodyMotion
     setPixelated(this.player, item.tuning.pixelated)
     if (!isOutput && !item.remote) Object.assign(this.player.view, item.tuning.view)
@@ -349,6 +351,8 @@ export class Actor {
     if (mutedChanged && item.muted && item.voice.source === 'system') this.silence()
     if (gazeChanged) this.rest()
     const key = JSON.stringify(item.model)
+    // shown again, it is drawn at its size at once, before the page or the output window shows its small picture
+    if (larger && key === this.model && this.status === 'ready') this.player.resize()
     if (key !== this.model) { this.model = key; await this.load(item.model) }
     if (!this.disposed && !isOutput && !this.item.remote) await this.drive()
   }

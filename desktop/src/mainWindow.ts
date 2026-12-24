@@ -49,6 +49,7 @@ export function openMain(): BrowserWindow {
   })
   main = win
   if (own) watchFullScreen(win)
+  if (stage) for (const event of ['minimize', 'restore'] as const) win.on(event as 'minimize', () => win.webContents.send('livliv:minimized', event === 'minimize'))
   if (DEV && process.argv.includes('--mute')) win.webContents.setAudioMuted(true)  // tests with real voices, on someone's computer
   guard(win.webContents, 'main', (r) => openStage(r.url, r.id))
   const home = withChannel(new URL('/', APP_ORIGIN)).toString()

@@ -25,6 +25,7 @@ import { connectThrows } from './throws'
 import { connectWidgets } from './widgetFeed'
 import { tr, useLocale } from './i18n'
 import { watchScreen } from './quality'
+import { watchMinimized } from './outOfSight'
 import { features } from './core/platform'
 import { linkedAs, linkedId, openLinked } from './entry'
 import { PhoneIntro } from './SiteIntro'
@@ -139,6 +140,7 @@ export default function App() {
   useEffect(() => { if (firstVisit) ui.setPop('start') }, [])  // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(connectDesktop, [])
   useEffect(watchScreen, [])  // no more frames than its screen needs (quality.ts)
+  useEffect(watchMinimized, [])  // nor while its window is minimised and nothing shows it, the desktop app only
   // the desktop app asks before it closes or reloads mid-recording, mid-video or live (leaving.ts)
   useEffect(() => features.host === 'desktop' ? askBeforeLeaving(() => wouldLose(recording().phase, conversation())) : undefined, [])
   useEffect(() => watchObs(), [])  // OBS beside the stage, the desktop app only (obs.ts)

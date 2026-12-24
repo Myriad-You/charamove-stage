@@ -83,8 +83,14 @@ try {
   // a hidden character is drawn only as often as a player draws at least, and in full again once shown (src/quality.ts)
   const rate = (value) => page.waitForFunction((value) => window.__stage.actors.get('c2').player.maxFrameRate === value, value)
   await rate(16)
+  // its canvas is next to nothing meanwhile, and as large as before in the first frame that shows it, in both windows
+  const full = await page.evaluate(() => window.__stage.actors.get('c1').player.canvas.width)
+  await pose(2, {}); assert.ok(await page.evaluate(() => window.__stage.actors.get('c2').player.canvas.width) < 40)
+  const small = (frames) => { const at = Date.now(); let least = Infinity; return new Promise((done) => { const look = () => { for (const c of document.querySelectorAll('canvas.character')) if (getComputedStyle(c).visibility !== 'hidden') least = Math.min(least, c.width); if (--frames > 0 && Date.now() - at < 5000) requestAnimationFrame(look); else done(least) }; requestAnimationFrame(look) }) }
+  const watched = [page, ...(output ? [output] : [])].map((p) => p.evaluate(small, 90))
   await page.evaluate(() => window.__stage.store.patch('c2', { hidden: false }))
   await rate(Infinity)
+  for (const least of await Promise.all(watched)) assert.ok(least >= full * .9, `shown again at ${least} of ${full} pixels`)
   const beforeShape = await geometry()
   await page.evaluate(async () => { const s = window.__stage.store, scene = s.get(), { reshape } = await import('/src/scene.ts'); s.set({ width: 1600, height: 900, items: reshape(scene.items, 800, 450, 1600, 900) }) })
   await page.waitForTimeout(150); const afterShape = await geometry(); near(afterShape.w, beforeShape.w * 2, 1)

@@ -119,6 +119,8 @@ export type DesktopApi = DesktopInfo & {
      *  window is full screen, and when that changes */
     titleBar?(show: unknown): Promise<unknown>
     onFullScreen?(callback: (on: boolean) => void): () => void
+    /** the Stage editor's window was minimised (true) or is back (false) */
+    onMinimized?(callback: (on: boolean) => void): () => void
   }
   /** a stage's commands (hotkeys, the local endpoint) -> unsubscribe */
   onCommand(callback: (cmd: CmdBody) => void): () => void

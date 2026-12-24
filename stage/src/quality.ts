@@ -23,11 +23,16 @@ function even(fps: number, hz: number) {
   return each > 1 ? hz / each : fps < 60 ? fps : Infinity
 }
 /** most frames a second for a character: about 60, as streams and recordings show no more */
-export function frameRate({ hidden, fps = 60, making, hz }: { hidden: boolean; fps?: number; making: boolean; hz: number }) {
-  return hidden || making ? HIDDEN_FPS : even(fps, hz)
+export function frameRate({ hidden, fps = 60, making, unseen, hz }: { hidden: boolean; fps?: number; making: boolean; unseen?: boolean; hz: number }) {
+  return hidden || making || unseen ? HIDDEN_FPS : even(fps, hz)
 }
-let hz = 60, making = false
-export const characterRate = (hidden: boolean) => frameRate({ hidden, fps: QUALITIES.find((q) => q.id === quality)!.fps, making, hz })
+let hz = 60, making = false, unseen = false
+export const characterRate = (hidden: boolean) => frameRate({ hidden, fps: QUALITIES.find((q) => q.id === quality)!.fps, making, unseen, hz })
+/** a hidden character's canvas is next to nothing: at its full size it takes tens of megabytes of the graphics card's
+ *  memory for a picture no one sees */
+export const characterRatio = (hidden: boolean) => hidden ? .02 : pixelRatio()
+/** the window is minimised, and nothing shows or keeps what is on the stage (outOfSight.ts) */
+export function outOfSight(on: boolean) { if (unseen !== on) { unseen = on; listeners.forEach((listener) => listener()) } }
 /** a video is being made and nothing is on air: the stage's characters would take twice what the video's do, and it
  *  would be made half as fast */
 export function makingVideo(on: boolean) { if (making !== on) { making = on; listeners.forEach((listener) => listener()) } }
