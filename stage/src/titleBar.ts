@@ -5,8 +5,8 @@ import { store } from './scene'
 
 /** starts it, once, before the page is drawn (main.tsx) */
 export function startTitleBar() {
-  const set = desktop?.window.titleBar
-  if (!desktop?.titleBar || !set) return
+  const set = desktop?.titleBar ? desktop.window.titleBar : undefined
+  if (!desktop || !set) return
   const page = document.documentElement.classList, full = (on: boolean) => page.toggle('full-screen', on)
   page.add('title-bar')
   // the window's buttons are the system's: they are told when the preview takes the bar away, and when a zoom makes it taller
