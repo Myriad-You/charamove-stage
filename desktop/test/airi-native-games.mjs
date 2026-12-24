@@ -152,13 +152,13 @@ try {
   const liveButton = page.locator('.console .room-tag')
   await page.locator('.popover.checklist .check', { hasText: '游戏' }).getByRole('button', { name: '去设置', exact: true }).click()
   const panel = page.locator('.desktop-live-settings')
-  await page.locator('.status-line .st-tag', { hasText: 'AIRI' }).waitFor()
   await panel.getByLabel('游戏连接').selectOption('minecraft')
   await panel.getByText('发送 Minecraft 画面给模型', { exact: true }).click()
   await page.screenshot({ path: join(out, 'airi-entry.png') })
   await page.locator('.console .start-button', { hasText: '开播' }).click()
   await liveButton.click()
   await page.getByText('游戏已连接', { exact: true }).waitFor()
+  assert.equal(await page.evaluate(() => window.__stage.conversation().engine), 'airi')
   await page.screenshot({ path: join(out, 'airi-connected.png') })
   await panel.getByLabel('游戏指令').fill('Use Airicraft to bring the inventory up to ' + count + ' wood logs.')
   if (twitch) {
@@ -166,7 +166,7 @@ try {
     await panel.getByRole('button', { name: '连接', exact: true }).click()
     await panel.locator('.chat li').first().waitFor({ timeout: 60_000 })
   } else {
-    await panel.locator('.test-chat summary').click()
+    // its test message is open already while no 直播间 is connected
     await panel.getByLabel('模拟一条弹幕').fill('Describe the Minecraft scene in English.')
     await panel.locator('.test-chat').getByRole('button', { name: '发送', exact: true }).click()
   }
