@@ -18,7 +18,7 @@
 .stage-bar .sb-cell.selected { background: var(--accent-soft); }
 .stage-bar.open .sb-cell { width: 48px; height: 48px; border-radius: 10px; }
 .stage-bar.tight.open .sb-cell { width: 40px; }
-/* under the face; one too long for it is said whole by the face's title and its menu */
+/* under the face; one too long for it is said whole by the face's title, and by its tag on the stage once selected */
 .stage-bar .sb-name { display: block; flex: none; width: 100%; height: 0; overflow: hidden; opacity: 0; font-size: 12px; line-height: 15px; color: var(--fg-2); text-align: center; text-overflow: ellipsis; white-space: nowrap; transition: height var(--move), padding var(--move), opacity .12s; }
 .stage-bar.tight .sb-name { font-size: 11px; }
 .stage-bar.open .sb-name { height: 18px; padding-top: 3px; opacity: 1; transition: height var(--move), padding var(--move), opacity .16s 70ms; }
@@ -66,11 +66,6 @@
 .stage-bar.still, .stage-bar.still * { transition: none !important; }
 
 .sb-popup { position: absolute; top: calc(100% + 14px); left: 0; z-index: 1; min-width: 196px; max-height: 50vh; padding: 6px; overflow-y: auto; }
-.sb-popup header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; padding: 6px 9px 7px; font-size: 13px; }
-.sb-popup header b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.sb-popup header small { flex: none; font-size: 12px; color: var(--fg-3); }
-.sb-popup .item { width: 100%; justify-content: flex-start; gap: 9px; padding: 8px 9px; border: 0; border-radius: 9px; background: none; font-size: 13px; white-space: nowrap; }
-.sb-popup .item:hover { background: var(--hover); }
 .sb-popup .actor-row { width: 230px; margin: 0; }
 
 .sb-guide { flex: none; gap: 7px; height: 32px; padding: 0 12px 0 8px; border: 0; border-radius: 999px; background: var(--hover); font-size: 12px; white-space: nowrap; }

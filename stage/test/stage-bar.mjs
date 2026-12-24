@@ -68,20 +68,20 @@ try {
     assert.ok(off <= 1.5, `${sel} ${n} moved ${off}`); report.held[sel + n] = off
   }
 
-  // a face: selects, and opens what can be done with the character; Esc closes that alone
-  await page.locator('.actor-select').first().click(); const menu = page.locator('.sb-popup')
-  assert.equal((await item('c0')).selected, true); await menu.getByRole('button', { name: '让 小雨 接着说' }).waitFor()
-  await page.screenshot({ path: join(artifacts, 'menu.png') }); await page.keyboard.press('Escape'); await menu.waitFor({ state: 'detached' }); assert.equal((await item('c0')).selected, true)
-  await page.locator('.actor-select').nth(1).click(); assert.equal(await menu.getByRole('button', { name: /接着说/ }).count(), 0)
-  await menu.getByRole('button', { name: '静音', exact: true }).click(); assert.equal((await item('c1')).muted, true); await menu.waitFor({ state: 'detached' })
-  await page.locator('.actor-select').nth(1).click(); await menu.getByRole('button', { name: '隐藏', exact: true }).click(); assert.equal((await item('c1')).hidden, true)
-  assert.match(await page.locator('.actor-select').nth(1).getAttribute('aria-label'), /^Alexandrina · 已隐藏 · 静音$/)
-  await page.locator('.actor-select').nth(1).click(); await menu.getByRole('button', { name: '显示', exact: true }).click(); await page.locator('.actor-select').first().click(); await page.mouse.click(1080, 680); await menu.waitFor({ state: 'detached' })
+  // a face selects, and no more; what can be done with the character is on the toolbar over its frame on the stage
+  const menu = page.locator('.sb-popup'), tool = (name) => page.locator('.mini').getByTitle(name, { exact: true }), face = (n) => page.locator('.actor-select').nth(n)
+  await face(0).click(); assert.equal((await item('c0')).selected, true); assert.equal(await menu.count(), 0); assert.equal(await face(0).getAttribute('aria-pressed'), 'true'); await tool('让 小雨 接着说').waitFor()
+  await page.screenshot({ path: join(artifacts, 'selected.png') }); await face(0).click(); assert.equal((await item('c0')).selected, true, 'pressed again it stays selected')
+  await face(1).click(); await page.locator('.mini').waitFor(); assert.equal(await page.locator('.mini').getByTitle(/接着说/).count(), 0); await tool('静音').click(); assert.equal((await item('c1')).muted, true); await tool('取消静音').waitFor()
+  // a hidden one keeps a frame, without its handles, and is brought back there; its face selects it too
+  await tool('隐藏').click(); assert.equal((await item('c1')).hidden, true); assert.match(await face(1).getAttribute('aria-label'), /^Alexandrina · 已隐藏 · 静音$/)
+  await face(0).click(); assert.equal(await page.locator('.sel-frame.away').count(), 0); await face(1).click(); await page.locator('.sel-frame.away').waitFor(); assert.equal(await page.locator('.handle').count(), 0)
+  await page.screenshot({ path: join(artifacts, 'hidden.png') }); await tool('显示').click(); assert.equal((await item('c1')).hidden, false); await page.locator('.handle').first().waitFor(); assert.equal(await page.locator('.sel-frame.away').count(), 0)
+  await face(1).click(); await page.waitForTimeout(400); { const mini = await box('.mini'); assert.ok(mini.left >= 0 && mini.right <= (await box('.panel')).left, 'the toolbar inside the stage\'s room') }
 
-  // one thing open at a time: a face closes the card that would lie over its menu, and the other way round
+  // a face closes the card that would lie over the toolbar
   const friends = page.locator('.collab-panel'), onto = (id) => page.locator(`.card-pages [data-page=${id}]:visible`)
-  await page.locator('[data-tool=add]').click(); await onto('collab').click(); await friends.waitFor(); await page.locator('.actor-select').first().click(); await menu.waitFor(); await friends.waitFor({ state: 'hidden' })
-  await page.locator('[data-tool=add]').click(); await page.locator('.popover.add').waitFor(); assert.equal(await menu.count(), 0); await page.locator('.popover.add [data-close]').click()
+  await page.locator('[data-tool=add]').click(); await onto('collab').click(); await friends.waitFor(); await face(0).click(); await friends.waitFor({ state: 'hidden' })
 
   // 角色 stands with the cast, after the last of them; the four that add things are on the other side of the line
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.sb-card button, .sb-card .sb-line')].map((e) => e.dataset.tool ?? (e.matches('.sb-line') ? '|' : 'face'))), ['face', 'face', 'face', 'add', '|', 'caption', 'text', 'widgets', 'picture'])
@@ -125,11 +125,10 @@ try {
   await spread(true)
   // the pointer passing over it and off again doesn't close it on the keyboard
   await page.mouse.move(700, rest.top + 25); await page.mouse.move(600, 860); await page.waitForTimeout(700); await spread(true)
-  // a menu closed from the keyboard gives the focus back to its face
-  await page.locator('.actor-select').first().focus(); await page.keyboard.press('Enter'); await menu.waitFor(); await page.keyboard.press('Tab'); assert.equal(await page.evaluate(() => !!document.activeElement.closest('.sb-popup')), true)
-  await page.keyboard.press('Escape'); await menu.waitFor({ state: 'detached' }); assert.equal(await page.evaluate(() => document.activeElement === document.querySelector('.actor-select')), true)
+  // the keyboard selects from a face as the pointer does
+  await face(2).focus(); await page.keyboard.press('Enter'); assert.equal((await item('c2')).selected, true); assert.equal(await page.evaluate(() => document.activeElement === document.querySelectorAll('.actor-select')[2]), true)
   // and once the pointer has pressed something there, its going closes it again
-  const face = await icon('.actor-select'); await page.mouse.click(face.x, face.y); await menu.waitFor(); await page.mouse.click(face.x, face.y); await menu.waitFor({ state: 'detached' }); await away()
+  const first = await icon('.actor-select'); await page.mouse.click(first.x, first.y); await away()
   await page.evaluate(() => document.activeElement.blur()); await spread(false)
 
   // a picture that can't be read: said under the bar
@@ -140,7 +139,11 @@ try {
   await page.evaluate(() => window.cast(6)); await page.waitForFunction(() => window.__stage.actors.size === 6)
   assert.equal(await page.locator('.sb-at > .actor-select').count(), 3); await page.locator('.sb-more').click(); assert.equal(await menu.locator('.actor-row').count(), 3)
   await menu.getByRole('button', { name: 'Cy静音' }).click(); assert.equal((await item('c4')).muted, true); await menu.locator('.actor-select', { hasText: 'Bo' }).click({ button: 'right' }); assert.equal((await item('c3')).hidden, true); await menu.locator('.actor-select', { hasText: 'Di' }).click(); assert.equal((await item('c5')).selected, true)
-  await page.screenshot({ path: join(artifacts, 'more.png') }); await page.keyboard.press('Escape')
+  await page.screenshot({ path: join(artifacts, 'more.png') })
+  // the list goes when its button is pressed again, when a card opens, and on Esc, which gives the focus back to its button
+  await page.locator('.sb-more').click(); await menu.waitFor({ state: 'detached' }); await page.locator('.sb-more').click(); await menu.waitFor(); await page.locator('[data-tool=add]').click(); await page.locator('.popover.add').waitFor(); assert.equal(await menu.count(), 0); await page.locator('.popover.add [data-close]').click()
+  await page.locator('.sb-more').focus(); await page.keyboard.press('Enter'); await menu.waitFor(); await page.keyboard.press('Tab'); assert.equal(await page.evaluate(() => !!document.activeElement.closest('.sb-popup')), true)
+  await page.keyboard.press('Escape'); await menu.waitFor({ state: 'detached' }); assert.equal(await page.evaluate(() => document.activeElement.matches('.sb-more')), true); await page.evaluate(() => document.activeElement.blur())
 
   // whatever the width and the language, it stays in the window, clear of the panel, and every tool has its name
   for (const locale of ['zh-Hans', 'en', 'ja']) for (const width of [761, 850, 999, 1000, 1100, 1280]) {

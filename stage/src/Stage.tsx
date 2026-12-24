@@ -8,7 +8,7 @@ import { tr } from './i18n'
 //    all its handles
 // Under the stage: its size and the zoom. In show mode only the stage: the picture as it goes out.
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
-import { Copy, FlipHorizontal2, Lock, LockOpen, Minus, Plus, Trash, EyeOff } from 'lucide-react'
+import { Copy, FlipHorizontal2, Lock, LockOpen, Minus, Plus, Trash, Eye, EyeOff, StepForward, Volume2, VolumeX } from 'lucide-react'
 import { Backward, Forward } from './layerIcons'
 import { AssetImage, imageBackground, usePicture } from './assets'
 import { can, formatOf } from './bodies'
@@ -70,7 +70,8 @@ export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false, bar 
 
   const deselect = (e: RPointerEvent) => { if (e.target === e.currentTarget) store.select(null) }
   const drag = useDrag(s, setGuides)
-  const sel = edit ? scene.items.find((i) => i.id === selected && !i.hidden) : undefined
+  // a hidden character has its frame too: its toolbar is where it is brought back
+  const sel = edit ? scene.items.find((i) => i.id === selected && (!i.hidden || i.kind === 'character')) : undefined
   const background = usePicture(scene.backgroundAsset), backgroundValue = scene.backgroundAsset ? background.url ? imageBackground(background.url) : '#f7f4ef' : scene.background
   const checker = 16 / s  // 8 screen pixels a square, whatever the zoom
   const bg: CSSProperties = backgroundValue === 'transparent'
@@ -249,15 +250,15 @@ function Selection({ item, s, drag, bar }: { item: Item; s: number; drag: Drag; 
   const small = item.kind === 'image' ? w < 24 || h < 12 : w < 40 || h < 40
   const label = item.kind === 'character' ? null : item.kind === 'subtitle' ? tr("字幕 · {0}", subtitleOf(item, scene.items)) : tr(item.kind === 'widget' ? WIDGET_LABEL[item.type] : KIND_LABEL[item.kind])
   // the toolbar above, or under the item when there is no room above it
-  const above = bounds.y * s > 52, half = item.kind === 'character' ? 160 : 100
+  const above = bounds.y * s > 52, half = item.kind === 'character' ? 200 : 100
   const toolbarX = Math.max(Math.min(half, scene.width * s / 2), Math.min(scene.width * s - half, x + w / 2))
   const over = Math.min(scene.height * s, bounds.y * s) - 10, clear = bar + 44
   // where the bar over the stage would cover it, just under the bar
   const toolbarY = !above ? Math.max(0, (bounds.y + bounds.h) * s) + 34 : over < clear && Math.abs(toolbarX - scene.width * s / 2) < BAR_HALF + half ? clear : over
   return <>
-    <span className="sel-frame" style={{ left: x, top: y, width: w, height: h, transform: r.rotation ? "rotate(" + r.rotation + "rad)" : undefined }} />
+    <span className={`sel-frame${item.hidden ? ' away' : ''}`} style={{ left: x, top: y, width: w, height: h, transform: r.rotation ? "rotate(" + r.rotation + "rad)" : undefined }} />
     {label && <span className="sel-label" style={{ left: bounds.x * s, top: (bounds.y + bounds.h) * s + 6 }}>{tr(label)}</span>}
-    {!item.locked && !small && handles.map((k) => {
+    {!item.locked && !item.hidden && !small && handles.map((k) => {
       const p = turn((k.includes('w') ? -1 : k.includes('e') ? 1 : 0) * w / 2, (k.includes('n') ? -1 : k.includes('s') ? 1 : 0) * h / 2, r.rotation)
       return <span key={k} className={'handle ' + k} style={{ left: x + w / 2 + p.x, top: y + h / 2 + p.y, transform: r.rotation ? 'rotate(' + r.rotation + 'rad)' : undefined }} onPointerDown={(e) => drag(e, item, k)} />
     })}
@@ -265,7 +266,8 @@ function Selection({ item, s, drag, bar }: { item: Item; s: number; drag: Drag; 
   </>
 }
 
-/** the few things one changes most, next to the selection */
+/** the few things one changes most, next to the selection; a character's are also what it does now: speaking next, its
+ *  sound, being seen (a narrow window has the first two in its cast's sheet) */
 function Toolbar({ item, style }: { item: Item; style: CSSProperties }) {
   const c = item.kind === 'character' ? item : null
   return (
@@ -274,8 +276,11 @@ function Toolbar({ item, style }: { item: Item; style: CSSProperties }) {
         {c.remote ? <span className="remote-control">{tr("朋友控制")}</span> : <select value={controlOf(c)} title={tr("谁来控制")} aria-label={tr("谁来控制")} onChange={(e) => { const control = e.target.value as Control; store.patch(c.id, controlSettings(control)); if (control === 'me') talk.setAs(c.id) }}>
           {CONTROLS.map((mode) => <option key={mode.id} value={mode.id}>{tr(mode.label ?? '')}</option>)}
         </select>}
-        <button className={`icon${c.mirror ? ' on' : ''}`} title={tr("左右翻转")} onClick={() => store.patch(c.id, { mirror: !c.mirror })}><FlipHorizontal2 size={15} /></button>
+        {c.lines === 'ai' && !c.hidden && <button className="icon wide-only" title={tr("让 {0} 接着说", c.name)} onClick={() => talk.nextUp(c.id)}><StepForward size={15} /></button>}
+        <button className={`icon wide-only${c.muted ? ' on' : ''}`} title={c.muted ? tr("取消静音") : tr("静音")} onClick={() => store.patch(c.id, { muted: !c.muted })}>{c.muted ? <VolumeX size={15} /> : <Volume2 size={15} />}</button>
+        <button className={`icon${c.hidden ? ' on' : ''}`} title={c.hidden ? tr("显示") : tr("隐藏")} onClick={() => store.patch(c.id, { hidden: !c.hidden })}>{c.hidden ? <EyeOff size={15} /> : <Eye size={15} />}</button>
         <span className="sep" />
+        <button className={`icon${c.mirror ? ' on' : ''}`} title={tr("左右翻转")} onClick={() => store.patch(c.id, { mirror: !c.mirror })}><FlipHorizontal2 size={15} /></button>
       </>}
       <button className="icon" title={tr("往前一层")} onClick={() => store.restack(item.id, 1)}><Forward /></button>
       <button className="icon" title={tr("往后一层")} onClick={() => store.restack(item.id, -1)}><Backward /></button>
@@ -283,7 +288,7 @@ function Toolbar({ item, style }: { item: Item; style: CSSProperties }) {
       <button className={`icon${item.locked ? ' on' : ''}`} title={item.locked ? tr("解锁") : tr("锁定（不能拖动）")} onClick={() => store.patch(item.id, { locked: !item.locked })}>
         {item.locked ? <Lock size={15} /> : <LockOpen size={15} />}
       </button>
-      <button className="icon danger" title={c?.remote ? tr("隐藏朋友角色") : tr("删除（Delete）")} onClick={() => store.remove(item.id)}>{c?.remote ? <EyeOff size={15} /> : <Trash size={15} />}</button>
+      {!c?.remote && <button className="icon danger" title={tr("删除（Delete）")} onClick={() => store.remove(item.id)}><Trash size={15} /></button>}
     </div>
   )
 }
