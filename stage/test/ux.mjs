@@ -263,7 +263,7 @@ try {
   await page.evaluate((id) => { window.__stage.store.remove(id); window.__stage.store.select(null) }, added.id); await page.evaluate((was) => window.__stage.store.set(was), shape.was); await page.getByRole('button', { name: '用一张图片', exact: true }).waitFor()
   const [ground] = await grids(); assert.equal(ground.length, 2, 'the background: two rows'); assert.equal(ground[0], 6)
   await page.evaluate((id) => window.__stage.store.select(id), shape.chosen)
-  await page.getByRole('button', { name: '设置', exact: true }).click()
+  await page.locator('.topbar .more-button').click(); await page.getByRole('button', { name: '设置', exact: true }).click()
   const neuro = page.locator('.neuro-panel')
   assert.equal(await neuro.getByRole('button', { name: '开始游戏互动', exact: true }).isVisible(), false)
   await neuro.locator('details > summary').first().click()

@@ -54,7 +54,7 @@ try {
       saveBrainConfig({ kind: 'openai', provider: 'custom', base: 'https://never-call.test/v1', key: 'test-only-never-export-this-key', model: 'fixture' })
       const own = s.get().items.find((i) => i.kind === 'character'); s.setRemote({ ...own, id: 'friend-only', remote: { peer: 'friend-peer', person: 'Friend' } })
     })
-    const downloads = page.waitForEvent('download'); await page.getByRole('button', { name: '保存项目', exact: true }).click(); const download = await downloads
+    const downloads = page.waitForEvent('download'); await page.locator('.topbar .more-button').click(); await page.getByRole('button', { name: '保存项目', exact: true }).click(); const download = await downloads
     const bytes = await readFile(await download.path()), archive = unzipSync(bytes), manifest = JSON.parse(new TextDecoder().decode(archive['project.json']))
     await writeFile(join(artifacts, download.suggestedFilename()), bytes)
     assert.equal(manifest.scenes.length, 2); assert.equal(manifest.models.length, 4); assert.equal(manifest.pictures.length, 2)
@@ -102,7 +102,7 @@ try {
     assert.deepEqual(await state(page), checkpoint)
     assert.deepEqual(await page.evaluate(async () => (await (await import('/src/vault.ts')).kept()).map((m) => m.key).sort()), libraryBefore)
     let cancelledDownloads = 0; page.on('download', () => cancelledDownloads++)
-    await page.getByRole('button', { name: '保存项目', exact: true }).click(); await page.locator('.project-progress button').waitFor(); await page.keyboard.press('Escape')
+    await page.locator('.topbar .more-button').click(); await page.getByRole('button', { name: '保存项目', exact: true }).click(); await page.locator('.project-progress button').waitFor(); await page.keyboard.press('Escape')
     await page.locator('.project-progress').waitFor({ state: 'hidden' }); await page.waitForTimeout(200); assert.equal(cancelledDownloads, 0)
     report.failure = 'missing-resource and cancelled imports preserve the project/library; cancelled exports do not download'
 

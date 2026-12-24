@@ -63,7 +63,7 @@ try {
   for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja']) {
     await host.setViewportSize({ width: 1440, height: 900 })
     await host.locator('.collab-panel button[data-close]').click()
-    await host.locator('.topbar button:has(svg.lucide-settings)').click()
+    await host.locator('.topbar .more-button').click(); await host.locator('.topbar button:has(svg.lucide-settings)').click()
     await host.locator('.general-language .language-select').selectOption(locale)
     await host.locator('.settings-head button[data-close]').click(); await openFriends(host)
     await host.setViewportSize({ width: 390, height: 844 })
@@ -73,7 +73,7 @@ try {
     await host.screenshot({ path: join(artifacts, 'service-' + locale + '-390.png') })
   }
   await host.setViewportSize({ width: 1440, height: 900 })
-  await host.locator('.collab-panel button[data-close]').click(); await host.locator('.topbar button:has(svg.lucide-settings)').click()
+  await host.locator('.collab-panel button[data-close]').click(); await host.locator('.topbar .more-button').click(); await host.locator('.topbar button:has(svg.lucide-settings)').click()
   await host.locator('.general-language .language-select').selectOption('zh-Hans'); await host.locator('.settings-head button[data-close]').click(); await openFriends(host)
   await host.getByLabel('你的名字', { exact: true }).fill('Host')
   if (await host.getByLabel('分享麦克风', { exact: true }).isChecked()) await host.locator('.collab-microphone').click()

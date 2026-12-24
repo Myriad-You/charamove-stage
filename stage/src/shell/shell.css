@@ -191,16 +191,25 @@
 .narrow-menu .icon .friend-state { position: absolute; top: -4px; right: -4px; }
 .narrow-menu .dropdown { right: 0; left: auto; min-width: 200px; }
 .narrow-menu .item b { display: flex; align-items: center; gap: 6px; }
+/* 更多 in a wide window */
+.more-menu .dropdown { width: 208px; }
+.more-menu .more-button { padding: 0; width: 32px; height: 32px; }
+.topbar .more-menu .item { flex-direction: row; align-items: center; gap: 10px; }
+.more-menu .item svg { flex: none; color: var(--fg-2); }
+.more-menu hr { margin: 4px 10px; border: 0; border-top: 1px solid var(--line); }
 .app.narrow .cast { display: none; }
 .app.narrow.cast-open .cast { display: flex; left: 8px; right: 8px; top: 60px; bottom: calc(var(--console-h, 130px) + 22px); width: auto; z-index: var(--z-pop); }
 .app.narrow .scene-tag { display: none; }
 .app.narrow .topbar .name { width: 88px; min-width: 0; flex: none; field-sizing: fixed; }
 .app.narrow .topbar .scene-switcher > button { flex: none; }
 /* 录制 keeps its dot and its title; the word gives its room to the stage name */
-.app.narrow .topbar .rec:not(.live) { font-size: 0; gap: 0; padding: 0; width: 32px; justify-content: center; }
+.app.narrow .topbar .rec:not(.live) { font-size: 0; gap: 0; padding: 0; width: 32px; height: 32px; }
 .app.narrow .topbar .output-button { padding-inline: 10px; }
-/* 直播间 in the top bar: its icon alone when the window is too narrow for its name (the title still says it) */
-@media (max-width: 1023px) { .topbar .live-room-button { font-size: 0; gap: 0; padding: 0; width: 32px; justify-content: center; } }
+/* where the bar is too long for its names, buttons go by their icons (fold.ts); each title says the name. 录制 keeps its words while they tell how it goes, as long as there is room */
+.topbar[data-fold~=live] .live-room-button, .topbar[data-fold~=rec] .rec:not(.live, .news), .topbar[data-fold~=news] .rec.news, .topbar[data-fold~=output] .output-button { font-size: 0; gap: 0; padding: 0; width: 32px; height: 32px; }
+.topbar[data-fold~=mark] .mark { height: auto; width: 74px; }
+.topbar[data-fold~=mark] .right > .sep { display: none; }
+.topbar[data-fold~=templates] .templates-button { font-size: 0; gap: 2px; padding-inline: 9px; min-height: 32px; }
 .app.narrow .console { left: 8px; right: 8px; }
 .app.narrow .popover.settings { left: 8px; right: 8px; top: 56px; width: auto; max-width: none; max-height: calc(100dvh - 64px); transform: none; translate: none; }
 .app.narrow .start-overlay { inset: 56px 0 0; background: var(--bg); }

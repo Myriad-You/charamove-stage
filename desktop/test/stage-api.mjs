@@ -25,7 +25,7 @@ try {
   await launch()
   const initial = await page.evaluate(() => window.livlivDesktop.stageApi.get())
   assert.equal(initial.enabled, false); assert.equal(initial.port, null); report.default = 'fresh or malformed settings keep Stage API off'
-  await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.stage-api .switch').click()
+  await page.locator('.topbar .more-button').click(); await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.stage-api .switch').click()
   let credentials = await wait(() => page.evaluate(() => window.livlivDesktop.stageApi.get()), (value) => value.enabled && value.port, 'API did not start')
   let address = `http://127.0.0.1:${credentials.port}`
   const state = async () => { const response = await fetch(address + '/api/stage/state', { headers: { Authorization: 'Bearer ' + credentials.token } }); assert.equal(response.status, 200); return (await response.json()).state }
@@ -82,7 +82,7 @@ try {
   assert.deepEqual(access, { local: null, get: true, set: true, rotate: true, hotkeys: true }); report.output = 'read-only output cannot acquire tokens or change API/hotkey settings'; await output.close(); await page.locator('.output-settings button[data-close]').click()
   await application.evaluate(({ BrowserWindow }, id) => { BrowserWindow.getAllWindows()[0].webContents.send('livliv:control', { id: 'expired-fixture', expires: Date.now() - 1000, command: { do: 'expr', id, character: undefined } }) }, expressions[0].id)
   await new Promise((r) => setTimeout(r, 80)); assert.equal((await state()).characters[0].expression, null)
-  await page.locator('.topbar button:has(svg.lucide-settings)').click()
+  await page.locator('.topbar .more-button').click(); await page.locator('.topbar button:has(svg.lucide-settings)').click()
   const oldToken = credentials.token; await page.getByRole('button', { name: '更换令牌', exact: true }).click(); credentials = await wait(() => page.evaluate(() => window.livlivDesktop.stageApi.get()), (s) => s.token !== oldToken, 'token did not rotate')
   assert.equal((await fetch(address + '/api/stage/state', { headers: { Authorization: 'Bearer ' + oldToken } })).status, 403); assert.equal((await state()).characters.length, 3)
   await page.screenshot({ path: join(artifacts, 'native-api.png') })
@@ -108,12 +108,12 @@ try {
     await page.keyboard.press('Escape'); await page.locator('.app.edit').waitFor()
     assert.equal(await page.evaluate(() => window.packagedCanvas === document.querySelector('canvas.character')), true)
     for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja']) {
-      await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.language-select').selectOption(locale); await page.locator('.settings-head button[data-close]').click()
+      await page.locator('.topbar .more-button').click(); await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.language-select').selectOption(locale); await page.locator('.settings-head button[data-close]').click()
       await page.setViewportSize({ width: 1100, height: 760 }); await page.locator('.scene-switcher > button').click(); await page.locator('.shot-start').click(); await page.locator('.start-page .welcome-demo').waitFor()
       assert.equal(await page.locator('.start-page').evaluate((e) => e.scrollWidth > e.clientWidth), false)
       await page.screenshot({ path: join(artifacts, 'demo-' + locale + '.png') }); await page.locator('.start-page button[data-close]').click()
     }
-    await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.language-select').selectOption('zh-Hans'); await page.locator('.settings-head button[data-close]').click()
+    await page.locator('.topbar .more-button').click(); await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.language-select').selectOption('zh-Hans'); await page.locator('.settings-head button[data-close]').click()
     await page.setViewportSize({ width: 1440, height: 900 }); await page.screenshot({ path: join(artifacts, 'packaged-workspace.png') })
     report.packagedUI = 'actual packaged app and isolated profile; the bar over the stage, the panel folded, preview retain all three canvases; one-click demo and four locale layouts'
   }
