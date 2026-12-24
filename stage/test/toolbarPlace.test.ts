@@ -16,8 +16,8 @@ test('under it where there is no room above', () => {
   assert.equal(place({ x: 320, y: 10, w: 230, h: 200 }).y, 210 + 34)
 })
 
-test('a character that reaches from the top to below the window keeps it in sight, over its name', () => {
-  assert.equal(place({ x: 200, y: 20, w: 460, h: 680 }).y, 490 - 44 - HIGH)
+test('a character that reaches from the top to below the window keeps it in sight, clear of the stage', () => {
+  assert.equal(place({ x: 200, y: 20, w: 460, h: 680 }).y, 550 - 6 - HIGH)
 })
 
 test('off the stage on any side, or scrolled out of sight, it stays where it can be pressed', () => {

@@ -20,7 +20,7 @@ const OPEN_AFTER = 90, CLOSE_AFTER = 320
 const MOST = 4
 /** what stands in it takes this much, and less where it is tight: the tools and 角色, and a face's cell with the gap after it,
  *  with room on either side for what their names add (the longest language's), and the 开播 steps' button */
-const WIDE = { tools: 352, cell: 59, guide: 122 }, TIGHT = { tools: 295, cell: 40, guide: 60 }
+const WIDE = { tools: 354, cell: 59, guide: 122 }, TIGHT = { tools: 297, cell: 40, guide: 60 }
 
 const middle = (e: Element) => { const box = e.getBoundingClientRect(); return box.x + box.width / 2 }
 
@@ -74,9 +74,9 @@ export function StageBar({ top, guide, onCard }: {
     const seen = new ResizeObserver(measure); seen.observe(el)
     return () => seen.disconnect()
   }, [])
-  // the room each tool's name takes, for the transition
+  // the room the tools' and 角色's names take, for the transition
   useLayoutEffect(() => {
-    for (const name of root.current!.querySelectorAll<HTMLElement>('.tool > span:last-child')) name.parentElement!.style.setProperty('--w', name.offsetWidth + 'px')
+    for (const name of root.current!.querySelectorAll<HTMLElement>('.tool > span:last-child, .sb-add > .sb-name')) name.parentElement!.style.setProperty('--w', name.offsetWidth + 'px')
   }, [tight, locale, fonts])
   useEffect(() => setShift(0), [area])
   // a card opened from the bar, or from anywhere else, stands under its button

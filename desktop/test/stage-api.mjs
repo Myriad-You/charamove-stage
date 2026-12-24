@@ -98,7 +98,7 @@ try {
     assert.equal(await page.evaluate(() => typeof window.__stage), 'undefined')
     await page.evaluate(() => { window.packagedCanvas = document.querySelector('canvas.character') })
     assert.equal(await page.locator('.stage-bar .actor-select').count(), 3)
-    assert.equal(await page.locator('.stage-bar .tool').count(), 5)
+    assert.equal(await page.locator('.stage-bar .tool').count(), 4)
     assert.equal(await page.locator('canvas.character:visible').count(), 3)
     await page.keyboard.press('Meta+Backslash'); assert.equal(await page.locator('.panel').count(), 0)
     assert.equal(await page.locator('canvas.character:visible').count(), 3)

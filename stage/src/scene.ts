@@ -542,7 +542,7 @@ export const store = {
     finishEditing(); remember('add-scene')
     const next: Scene = { ...scene, id: uid(), name: tr('镜头 {0}', scenes.length + 1), items: blank ? scene.items.filter((i) => i.kind === 'character').map((i) => ({ ...i, hidden: true })) : scene.items.map((i) => i.kind === 'character' ? i : { ...i, id: uid() }) }
     scenes = [...project().scenes, next]; scene = next
-    if (blank || !exists(selected)) selected = null
+    if (!exists(selected)) selected = null
     emit(); return next.id
   },
   /** more scenes after the ones there, in one undo step, made from the project once the words being typed on the stage

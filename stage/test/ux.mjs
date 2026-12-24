@@ -215,16 +215,16 @@ try {
     assert.equal(await page.locator('.settings').evaluate((element) => element.scrollWidth > element.clientWidth), false)
     await page.screenshot({ path: join(artifacts, 'models-390-' + locale + '.png') })
   }
-  // the bar over the stage, spread: its five tools in a row, each name whole and clear of the next in every language
+  // the bar over the stage, spread: 角色 and the four tools in a row, each name whole and clear of the next in every language
   await page.setViewportSize({ width: 1440, height: 900 })
   for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja']) {
     await page.evaluate(async (locale) => (await import('/src/i18n.ts')).setLocale(locale), locale)
     await page.evaluate(() => document.querySelector('.stage-bar').classList.add('still', 'open'))
     const bar = await page.evaluate(() => {
       const box = (element) => { const { left, right, top, bottom } = element.getBoundingClientRect(); return { left, right, top, bottom } }
-      return { lang: document.documentElement.lang, card: box(document.querySelector('.sb-card')), names: [...document.querySelectorAll('.stage-bar .tool > span:last-child')].map((name) => { const range = document.createRange(); range.selectNodeContents(name); return box(range) }) }
+      return { lang: document.documentElement.lang, card: box(document.querySelector('.sb-card')), names: [...document.querySelectorAll('.sb-add > .sb-name, .stage-bar .tool > span:last-child')].map((name) => { const range = document.createRange(); range.selectNodeContents(name); return box(range) }) }
     })
-    assert.equal(bar.lang, locale); assert.equal(bar.names.length, 5, 'five tools: ' + locale)
+    assert.equal(bar.lang, locale); assert.equal(bar.names.length, 5, '角色 and four tools: ' + locale)
     assert.ok(bar.names.every((name) => name.right - name.left > 0 && name.left >= bar.card.left && name.right <= bar.card.right && name.bottom <= bar.card.bottom), 'tool names stay in the bar: ' + locale)
     assert.ok(bar.names.every((name, i) => !i || (name.left >= bar.names[i - 1].right && Math.abs(name.top - bar.names[0].top) < 1)), 'in a row, clear of each other: ' + locale)
     await page.evaluate(() => document.querySelector('.stage-bar').classList.remove('still', 'open'))

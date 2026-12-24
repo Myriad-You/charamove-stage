@@ -300,7 +300,7 @@ export default function App() {
   return (
     <div className={`app ${mode}${bare ? ' panels-folded' : ''}${hasAI ? '' : ' solo-mode'} next${narrow ? ' narrow' : ''}${narrow && castOpen ? ' cast-open' : ''}${store.selected() ? ' selected' : ''}`} style={{ '--bar-foot': bar.foot + 'px', '--card-at': cardAt + 'px' } as CSSProperties}
       onPointerDown={() => setMenu(null)} onDragEnter={onDragEnter} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
-      <Stage insets={insets} bar={bar.covers ? bar.foot : 0} onMenu={setMenu} zoom={zoom} setZoom={setZoom} empty={narrow || blankScene === scene.id ? null : <StartPage onGoal={(g, p) => void pickGoal(g, p)} onTemplate={template} onAdd={() => ui.setPop('add')} />} />
+      <Stage insets={insets} bar={bar.foot} onMenu={setMenu} zoom={zoom} setZoom={setZoom} empty={narrow || blankScene === scene.id ? null : <StartPage onGoal={(g, p) => void pickGoal(g, p)} onTemplate={template} onAdd={() => ui.setPop('add')} />} />
       {show ? (phone ? <PhoneIntro onDemo={() => beginDemo()} /> : <ShowControls goal={goal} partner={partner} onStart={startNow} />) : <>
         <TopBar onTemplate={template} onGoal={(g) => void pickGoal(g, false, true)} />
         <CrowdNotice insets={insets} />

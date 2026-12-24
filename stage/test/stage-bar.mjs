@@ -52,7 +52,9 @@ try {
   assert.equal(await page.evaluate(() => [...document.querySelectorAll('.sb-name')].every((name) => name.offsetHeight === 0)), true)
   // at rest a tool is about as wide as its icon, all of them alike: their names' room is not kept
   const widths = () => page.evaluate(() => [...document.querySelectorAll('.stage-bar .tool')].map((tool) => tool.offsetWidth)); report.tools = await widths()
-  assert.equal(report.tools.length, 5); assert.ok(report.tools.every((w) => w === report.tools[0] && w <= 44), 'tools at rest ' + report.tools)
+  assert.equal(report.tools.length, 4); assert.ok(report.tools.every((w) => w === report.tools[0] && w <= 44), 'tools at rest ' + report.tools)
+  // 角色 is a round + as large as the faces beside it
+  assert.deepEqual(await page.evaluate(() => { const [face, add] = ['.actor-select .face', '[data-tool=add] .face > em'].map((sel) => document.querySelector(sel)), r = add.getBoundingClientRect(); return [add.offsetWidth === face.offsetWidth, r.width === r.height, getComputedStyle(add).borderRadius, !!add.querySelector('svg')] }), [true, true, '50%', true])
   report.held = {}
   for (const [sel, n] of [['.actor-select', 0], ['.actor-select', 2], ['[data-tool=add]', 0], ['[data-tool=picture]', 0]]) {
     const at = await icon(sel, n)
@@ -61,7 +63,7 @@ try {
     assert.deepEqual(await box('.stage'), stage, 'the stage keeps its size'); const wide = await box('.sb-card')
     // the names come under the faces and the icons: it grows little, and so about its middle
     assert.ok(wide.height > rest.height && wide.width < rest.width + 40 && Math.abs(wide.left + wide.right - rest.left - rest.right) <= 40, 'with the names: ' + JSON.stringify([rest, wide]))
-    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.sb-cast .sb-name')].map((name) => name.offsetHeight > 10 && name.textContent)), ['小雨', 'Alexandrina', '阿光'])
+    assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.sb-cast .sb-name')].map((name) => name.offsetHeight > 10 && name.textContent)), ['小雨', 'Alexandrina', '阿光', '角色'])
     // one too long for its place ends in an ellipsis
     assert.deepEqual(await page.evaluate(() => { const name = document.querySelectorAll('.sb-cast .sb-name')[1], style = getComputedStyle(name); return [style.display, style.textOverflow, name.scrollWidth > name.clientWidth] }), ['block', 'ellipsis', true])
     await away(); const off = await page.evaluate((x) => { cancelAnimationFrame(window.looking); return Math.max(...window.seen.map((one) => Math.abs(one - x))) }, at.x)
@@ -81,15 +83,17 @@ try {
 
   // however large the character is, or wherever off the stage, and zoomed in with it scrolled out of sight, the toolbar can be pressed
   await page.setViewportSize({ width: 1280, height: 720 })
-  for (const [place, zoom] of [[{ x: 400, y: 50, w: 1000, h: 1500 }], [{ x: 800, y: -900, w: 280, h: 420 }], [{ x: 1900, y: 400, w: 280, h: 420 }], [{ x: 1600, y: 600, w: 280, h: 420 }, true]]) {
+  for (const [place, zoom, upright] of [[{ x: 400, y: 50, w: 1000, h: 1500 }], [{ x: 800, y: -900, w: 280, h: 420 }], [{ x: 1900, y: 400, w: 280, h: 420 }], [{ x: 1600, y: 600, w: 280, h: 420 }, true], [{ x: 400, y: 100, w: 280, h: 1500 }, true, true]]) {
     await page.evaluate((place) => { window.__stage.store.patch('c0', place); window.__stage.store.select(null) }, place)
+    // upright, the bar stands above the stage, until that is zoomed in and scrolled under it
+    if (upright) { await page.evaluate(() => window.__stage.store.set({ width: 1080, height: 1920 })); await page.setViewportSize({ width: 1440, height: 900 }); await page.waitForTimeout(200) }
     if (zoom) { await page.keyboard.press('Shift+Digit0'); await page.locator('.scroll-size').waitFor({ state: 'attached' }) }
     await page.evaluate(() => window.__stage.store.select('c0')); await page.waitForTimeout(100)
-    if (zoom) await page.evaluate(() => { const el = document.querySelector('.stage-box'); el.scrollLeft = 0; el.scrollTop = 0 }).then(() => page.waitForTimeout(200))
+    if (zoom) await page.evaluate(() => { const el = document.querySelector('.stage-box'); el.scrollLeft = 0; el.scrollTop = window.__stage.store.get().height > 1500 ? 600 : 0 }).then(() => page.waitForTimeout(200))
     for (const name of ['让 小雨 接着说', '删除（Delete）']) assert.equal(await tool(name).evaluate((button) => { const r = button.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('button') === button }), true, name + ' in reach: ' + JSON.stringify(place))
     await page.screenshot({ path: join(artifacts, `reach${place.x}.png`) }); if (zoom) await page.keyboard.press('Shift+Digit1')
   }
-  await page.evaluate(() => { window.__stage.store.patch('c0', { x: 100, y: 400, w: 280, h: 420 }); window.__stage.store.select(null) }); await page.setViewportSize({ width: 1440, height: 900 }); await away()
+  await page.evaluate(() => { window.__stage.store.set({ width: 1920, height: 1080 }); window.__stage.store.patch('c0', { x: 100, y: 400, w: 280, h: 420 }); window.__stage.store.select(null) }); await page.setViewportSize({ width: 1440, height: 900 }); await away()
 
   // a face closes the card that would lie over the toolbar
   const friends = page.locator('.collab-panel'), onto = (id) => page.locator(`.card-pages [data-page=${id}]:visible`)
@@ -162,7 +166,7 @@ try {
     await page.evaluate(async (locale) => (await import('/src/i18n.ts')).setLocale(locale), locale); await page.setViewportSize({ width, height: 760 }); await page.mouse.move(300, 740); await spread(false)
     for (const cell of ['.sb-cell', '[data-tool=add]', '[data-tool=picture]']) {
       const at = await icon(cell); await page.mouse.move(at.x, at.y); await spread(true)
-      const fit = await page.evaluate(() => { const bar = document.querySelector('.sb-card').getBoundingClientRect(); return { left: Math.round(bar.left), clear: Math.round(document.querySelector('.panel').getBoundingClientRect().left - bar.right), names: [...document.querySelectorAll('.stage-bar .tool > span:last-child')].filter((name) => name.offsetHeight > 10 && name.scrollWidth <= name.offsetWidth && name.offsetWidth <= name.parentElement.offsetWidth).length } })
+      const fit = await page.evaluate(() => { const bar = document.querySelector('.sb-card').getBoundingClientRect(); return { left: Math.round(bar.left), clear: Math.round(document.querySelector('.panel').getBoundingClientRect().left - bar.right), names: [...document.querySelectorAll('.sb-add > .sb-name, .stage-bar .tool > span:last-child')].filter((name) => name.offsetHeight > 10 && name.scrollWidth <= name.offsetWidth && name.offsetWidth <= name.parentElement.offsetWidth).length } })
       assert.ok(fit.left >= 0 && fit.clear >= 0 && fit.names === 5, locale + width + JSON.stringify(fit)); assert.ok(Math.abs((await icon(cell)).x - at.x) <= 1.5, `${cell} still under the pointer: ${locale} ${width}`)
       await page.mouse.move(300, 740); await spread(false)
     }
