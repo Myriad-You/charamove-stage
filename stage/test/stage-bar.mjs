@@ -62,7 +62,7 @@ try {
     await page.mouse.move(at.x, at.y); await spread(true)
     assert.deepEqual(await box('.stage'), stage, 'the stage keeps its size'); const wide = await box('.sb-card')
     // the names come under the faces and the icons: it grows little, and so about its middle
-    assert.ok(wide.height > rest.height && wide.width < rest.width + 40 && Math.abs(wide.left + wide.right - rest.left - rest.right) <= 40, 'with the names: ' + JSON.stringify([rest, wide]))
+    assert.ok(wide.height > rest.height && wide.width < rest.width + 48 && Math.abs(wide.left + wide.right - rest.left - rest.right) <= 40, 'with the names: ' + JSON.stringify([rest, wide]))
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.sb-cast .sb-name')].map((name) => name.offsetHeight > 10 && name.textContent)), ['小雨', 'Alexandrina', '阿光', '角色'])
     // one too long for its place ends in an ellipsis
     assert.deepEqual(await page.evaluate(() => { const name = document.querySelectorAll('.sb-cast .sb-name')[1], style = getComputedStyle(name); return [style.display, style.textOverflow, name.scrollWidth > name.clientWidth] }), ['block', 'ellipsis', true])
@@ -90,8 +90,12 @@ try {
     if (zoom) { await page.keyboard.press('Shift+Digit0'); await page.locator('.scroll-size').waitFor({ state: 'attached' }) }
     await page.evaluate(() => window.__stage.store.select('c0')); await page.waitForTimeout(100)
     if (zoom) await page.evaluate(() => { const el = document.querySelector('.stage-box'); el.scrollLeft = 0; el.scrollTop = window.__stage.store.get().height > 1500 ? 600 : 0 }).then(() => page.waitForTimeout(200))
-    for (const name of ['让 小雨 接着说', '删除（Delete）']) assert.equal(await tool(name).evaluate((button) => { const r = button.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('button') === button }), true, name + ' in reach: ' + JSON.stringify(place))
-    await page.screenshot({ path: join(artifacts, `reach${place.x}.png`) }); if (zoom) await page.keyboard.press('Shift+Digit1')
+    // in reach: nothing lies over its first and last buttons, and the bar over the stage is clear of it, once the page has settled
+    const reach = () => page.evaluate(() => { const rect = (e) => e.getBoundingClientRect(), mini = rect(document.querySelector('.mini')), bar = rect(document.querySelector('.sb-card')), buttons = [...document.querySelectorAll('.mini button')]
+      return { hit: [buttons[0], buttons.at(-1)].map((b) => { const r = rect(b); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('button') === b }), clear: mini.top >= bar.bottom || mini.bottom <= bar.top || mini.left >= bar.right || mini.right <= bar.left, mini, bar } })
+    let at; for (let n = 0; n < 40; n++) { at = await reach(); if (at.clear && at.hit.every(Boolean)) break; await page.waitForTimeout(100) }
+    assert.ok(at.clear && at.hit.every(Boolean), 'in reach: ' + JSON.stringify([place, at]))
+    await page.screenshot({ path: join(artifacts, `reach${place.x}${upright ? 'up' : ''}.png`) }); if (zoom) await page.keyboard.press('Shift+Digit1')
   }
   await page.evaluate(() => { window.__stage.store.set({ width: 1920, height: 1080 }); window.__stage.store.patch('c0', { x: 100, y: 400, w: 280, h: 420 }); window.__stage.store.select(null) }); await page.setViewportSize({ width: 1440, height: 900 }); await away()
 

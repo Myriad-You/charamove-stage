@@ -36,7 +36,7 @@
 .stage-bar .sb-add.on .face > em { background: var(--accent-soft); color: var(--accent); }
 .stage-bar .sb-add.on .sb-name { color: var(--accent); }
 /* its name is always whole */
-.stage-bar .sb-add > .sb-name { min-width: max-content; }
+.stage-bar .sb-add > .sb-name { width: max-content; }
 .stage-bar.open .sb-add { width: max(48px, var(--w) + 6px); }
 .stage-bar.tight.open .sb-add { width: max(40px, var(--w) + 2px); }
 .stage-bar .face.s-speaking > :first-child { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ok); }

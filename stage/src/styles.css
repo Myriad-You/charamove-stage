@@ -176,7 +176,7 @@ html.title-bar .tab-gate::before { content: ''; position: absolute; inset: 0 0 a
 
 /* ---------------------------------------------------------------- the stage */
 /* no letters picked by a drag: the next press on them would drag the letters, not the item */
-.stage-box { position: absolute; inset: 0; user-select: none; }
+.stage-box { position: absolute; inset: 0; isolation: isolate; user-select: none; }
 .scroll-size { position: absolute; left: 0; top: 0; }
 .stage { position: absolute; transform-origin: 0 0; overflow: hidden; }
 /* over the picture, sized in stage pixels (paint.ts draws the same into recordings) */
