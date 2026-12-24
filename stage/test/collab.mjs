@@ -88,11 +88,13 @@ try {
     assert.equal(await page.locator('.room-members').count(), 0)
     // the host sees the request where 好友联播 is entered: the bar's 角色 counts who waits, in the place of the room's dot
     await host.locator('[data-tool=add] .room-count').filter({ hasText: '1' }).waitFor(); assert.equal(await host.locator('[data-tool=add] .live-dot.on').count(), 1)
-    // closed, and opened again: with someone at the door it opens on the friends' page
-    await host.locator('.collab-panel [data-close]').click(); await host.screenshot({ path: join(artifacts, 'waiting.png') }); await host.setViewportSize({ width: 800, height: 900 }); await host.screenshot({ path: join(artifacts, 'waiting-800.png') }); await host.setViewportSize({ width: 1440, height: 900 }); assert.match(await host.locator('[data-tool=add]').getAttribute('aria-label'), /^角色 · 等你接纳 1$/)
-    // however close the buttons stand, the number is whole
-    for (const width of [800, 1440]) { await host.setViewportSize({ width, height: 900 }); await host.waitForFunction(() => { const b = document.querySelector('[data-tool=add] .room-count').getBoundingClientRect(), line = document.querySelector('.sb-line').getBoundingClientRect(); return b.width === 16 && b.right <= line.left }) }
-    await host.locator('[data-tool=add]').click()
+    // closed, and opened again: with someone at the door it opens on the friends' page (before the take starts: it is exported below)
+    if (index === 0) {
+      await host.locator('.collab-panel [data-close]').click(); await host.screenshot({ path: join(artifacts, 'waiting.png') }); await host.setViewportSize({ width: 800, height: 900 }); await host.screenshot({ path: join(artifacts, 'waiting-800.png') }); await host.setViewportSize({ width: 1440, height: 900 }); assert.match(await host.locator('[data-tool=add]').getAttribute('aria-label'), /^角色 · 等你接纳 1$/)
+      // however close the buttons stand, the number is whole
+      for (const width of [800, 1440]) { await host.setViewportSize({ width, height: 900 }); await host.waitForFunction(() => { const b = document.querySelector('[data-tool=add] .room-count').getBoundingClientRect(), line = document.querySelector('.sb-line').getBoundingClientRect(); return b.width === 16 && b.right <= line.left }) }
+      await host.locator('[data-tool=add]').click()
+    }
     await host.locator('.collab-pending .room-member').filter({ hasText: index ? 'Third' : 'Guest' }).getByRole('button', { name: '接纳', exact: true }).click()
     await host.locator('[data-tool=add] .room-count').waitFor({ state: 'detached' })
     for (const target of pages.slice(0, index + 2)) await target.waitForFunction((count) => window.__stage.actors.size === count && [...window.__stage.actors.values()].every((actor) => actor.status === 'ready'), index + 2, { timeout: 30000 })
