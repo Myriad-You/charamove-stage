@@ -185,12 +185,18 @@
 .app.narrow.selected .panel { display: block; position: absolute; left: 8px; right: 8px; top: 60px; bottom: calc(var(--console-h, 130px) + 22px); width: auto; z-index: var(--z-pop); }
 .app.narrow .topbar { gap: 4px; padding-inline: 8px; }
 .app.narrow .topbar .mark { width: 74px; }
-.app.narrow .topbar .seg.mode, .app.narrow .topbar .live-room-button, .app.narrow .topbar .mixer-button, .app.narrow .topbar .right > .sep, .app.narrow .topbar .right > button.icon:not([title="设置"]):not(:has(svg.lucide-settings)), .app.narrow .topbar .menu-anchor:not(.scene-switcher):not(.narrow-menu) { display: none; }
+.app.narrow .topbar .seg.mode, .app.narrow .topbar .live-room-button, .app.narrow .topbar .right > .sep, .app.narrow .topbar .right > button.icon:not([title="设置"]):not(:has(svg.lucide-settings)), .app.narrow .topbar .menu-anchor:not(.scene-switcher):not(.narrow-menu) { display: none; }
 /* the phone's menu: the cast, 请朋友上台, undo, 直播间, the mixer and the project, which the narrow top bar has no room for */
 .narrow-menu .icon { position: relative; }
 .narrow-menu .icon .friend-state { position: absolute; top: -4px; right: -4px; }
 .narrow-menu .dropdown { right: 0; left: auto; min-width: 200px; }
 .narrow-menu .item b { display: flex; align-items: center; gap: 6px; }
+/* 更多 in a wide window */
+.more-menu .dropdown { width: 208px; }
+.more-menu .more-button { padding: 0; width: 32px; height: 32px; }
+.topbar .more-menu .item { flex-direction: row; align-items: center; gap: 10px; }
+.more-menu .item svg { flex: none; color: var(--fg-2); }
+.more-menu hr { margin: 4px 10px; border: 0; border-top: 1px solid var(--line); }
 .app.narrow .cast { display: none; }
 .app.narrow.cast-open .cast { display: flex; left: 8px; right: 8px; top: 60px; bottom: calc(var(--console-h, 130px) + 22px); width: auto; z-index: var(--z-pop); }
 .app.narrow .scene-tag { display: none; }
@@ -200,7 +206,7 @@
 .app.narrow .topbar .rec:not(.live) { font-size: 0; gap: 0; padding: 0; width: 32px; height: 32px; }
 .app.narrow .topbar .output-button { padding-inline: 10px; }
 /* where the bar is too long for its names, buttons go by their icons (fold.ts); each title says the name. 录制 keeps its words while they tell how it goes, as long as there is room */
-.topbar[data-fold~=mixer] .mixer-button, .topbar[data-fold~=live] .live-room-button, .topbar[data-fold~=rec] .rec:not(.live, .news), .topbar[data-fold~=news] .rec.news, .topbar[data-fold~=output] .output-button { font-size: 0; gap: 0; padding: 0; width: 32px; height: 32px; }
+.topbar[data-fold~=live] .live-room-button, .topbar[data-fold~=rec] .rec:not(.live, .news), .topbar[data-fold~=news] .rec.news, .topbar[data-fold~=output] .output-button { font-size: 0; gap: 0; padding: 0; width: 32px; height: 32px; }
 .topbar[data-fold~=mark] .mark { height: auto; width: 74px; }
 .topbar[data-fold~=mark] .right > .sep { display: none; }
 .topbar[data-fold~=templates] .templates-button { font-size: 0; gap: 2px; padding-inline: 9px; min-height: 32px; }

@@ -83,7 +83,7 @@ try {
   // 清除 in Settings › 连接: each key goes from the encrypted file (the delete the app does for any key emptied); the model
   // and the speech API stay chosen; after a restart neither key comes back
   page = await open(origin)
-  await page.locator('.topbar button[title="设置"]').click()
+  await page.locator('.topbar .more-button').click(); await page.locator('.topbar button:has(svg.lucide-settings)').click()
   await page.locator('.settings-tabs button', { hasText: '连接' }).click()
   for (const section of ['model', 'speech']) await page.locator(`[data-section="${section}"] button.clear-key`).click()
   const stored = async () => Object.keys(JSON.parse(await readFile(join(artifacts, 'profile', 'keys.json'), 'utf8')).values)

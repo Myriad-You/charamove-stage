@@ -1,9 +1,9 @@
-// The top bar: the stage's name and its menu, edit / show, undo, templates, the mixer, 直播间, 录制, 输出到 OBS, the project,
-// settings and the keys; on a phone, one menu for what doesn't fit.
+// The top bar: the stage's name and its menu, edit / show, undo, templates, 直播间, 录制, 输出到 OBS, and one menu for what
+// is needed less: the mixer, the project, settings and the keys; on a phone, that menu has what doesn't fit.
 import { PRODUCT } from '../core/product'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { ChevronDown, Menu, CircleHelp, FolderOpen, LayoutTemplate, LoaderCircle, MessagesSquare, Volume2, MonitorPlay, Pencil, Play, Redo2, Save, Settings, Undo2 } from 'lucide-react'
+import { ChevronDown, Menu, CircleHelp, Ellipsis, FolderOpen, LayoutTemplate, LoaderCircle, MessagesSquare, Volume2, MonitorPlay, Pencil, Play, Redo2, Save, Settings, Undo2 } from 'lucide-react'
 import { playDemo } from '../brain'
 import { talk } from '../conversation'
 import { store, useScene } from '../scene'
@@ -76,17 +76,13 @@ export function TopBar({ onTemplate, onGoal }: { onTemplate: (id: TemplateId) =>
             </div>
           )}
         </div>
-        <button className={`mixer-button${pop === 'mixer' ? ' on' : ''}`} title={tr('调音台')} onClick={() => toggle('mixer')}><Volume2 size={15} />{tr('调音台')}</button>
         <button className={`live-room-button${pop === 'live' ? ' on' : ''}`} title={`${tr('直播间')} · ${tr('弹幕')} · ${throwsName()}`} onClick={openRoom}><MessagesSquare size={15} />{tr('直播间')}</button>
         <RecordButton on={pop === 'record'} toggle={() => toggle('record')} />
         <button className="primary output-button" title={tr("输出到 OBS")} onClick={() => toggle('output')}><MonitorPlay size={15} />{narrow ? 'OBS' : tr("输出到 OBS")}</button>
-        <span className="sep" />
-        <button className="icon" title={tr("打开项目")} disabled={!!io} onClick={() => file.current?.click()}><FolderOpen size={16} /></button>
-        <button className="icon" title={tr("保存项目")} disabled={!!io} onClick={() => void save()}><Save size={16} /></button>
         <input ref={file} type="file" accept=".livstage,.json,.zip" hidden onChange={(e) => { void open(e.target.files?.[0]); e.target.value = '' }} />
-        {/* a phone: what the top bar and the bar over the stage hold, in one menu */}
+        {/* a phone: what the top bar and the bar over the stage hold, in one menu; its settings are beside it */}
         {narrow && <div className="menu-anchor narrow-menu">
-          <button className={`icon${pop === 'more' ? ' on' : ''}`} aria-label={tr('更多')} aria-expanded={pop === 'more'} onClick={() => { if (castOpen && pop !== 'more') onCast(); toggle('more') }}><Menu size={16} /><FriendState /></button>
+          <button className={`icon more-button${pop === 'more' ? ' on' : ''}`} aria-label={tr('更多')} aria-expanded={pop === 'more'} onClick={() => { if (castOpen && pop !== 'more') onCast(); toggle('more') }}><Menu size={16} /><FriendState /></button>
           {pop === 'more' && <div className="card dropdown">
             <button className={`item${castOpen ? ' on' : ''}`} onClick={() => { toggle(null); onCast() }}><b>{tr('角色列表')}</b></button>
             {features.collab && <button className="item" onClick={() => toggle('collab')}><b>{tr('请朋友上台')}<FriendState /></b></button>}
@@ -98,8 +94,18 @@ export function TopBar({ onTemplate, onGoal }: { onTemplate: (id: TemplateId) =>
             <button className="item" disabled={!!io} onClick={() => { toggle(null); void save() }}><b>{tr('保存项目')}</b></button>
           </div>}
         </div>}
-        <button className={`icon${pop === 'settings' ? ' on' : ''}`} title={tr("设置")} onClick={() => toggle('settings')}><Settings size={16} /></button>
-        <button className={`icon${pop === 'help' ? ' on' : ''}`} title={tr("快捷键（?）")} onClick={() => toggle('help')}><CircleHelp size={16} /></button>
+        {narrow ? <button className={`icon${pop === 'settings' ? ' on' : ''}`} title={tr("设置")} onClick={() => toggle('settings')}><Settings size={16} /></button> : <div className="menu-anchor more-menu">
+          <button className={`more-button${pop === 'more' || pop === 'mixer' || pop === 'settings' || pop === 'help' ? ' on' : ''}`} title={tr('更多')} aria-label={tr('更多')} aria-expanded={pop === 'more'} onClick={() => toggle('more')}><Ellipsis size={16} /></button>
+          {pop === 'more' && <div className="card dropdown">
+            <button className="item" onClick={() => toggle('mixer')}><Volume2 size={16} />{tr('调音台')}</button>
+            <hr />
+            <button className="item" disabled={!!io} onClick={() => { toggle(null); file.current?.click() }}><FolderOpen size={16} />{tr('打开项目')}</button>
+            <button className="item" disabled={!!io} onClick={() => { toggle(null); void save() }}><Save size={16} />{tr('保存项目')}</button>
+            <hr />
+            <button className="item" onClick={() => toggle('settings')}><Settings size={16} />{tr('设置')}</button>
+            <button className="item" onClick={() => toggle('help')}><CircleHelp size={16} />{tr('快捷键')}<kbd>?</kbd></button>
+          </div>}
+        </div>}
       </div>
       {io && createPortal(<div className="project-progress" role="dialog" aria-modal="true" onKeyDown={(event) => { event.stopPropagation(); if (event.key === 'Escape') { event.preventDefault(); task.current?.abort() } if (event.key === 'Tab') { event.preventDefault(); event.currentTarget.querySelector('button')?.focus() } }} aria-label={tr(io === 'open' ? '正在打开项目…' : '正在保存项目…')}>
         <div className="card"><LoaderCircle className="spin" size={22} /><b>{tr(io === 'open' ? '正在打开项目…' : '正在保存项目…')}</b>{io === 'save' && <progress value={progress} max={1} />}<button autoFocus onClick={() => task.current?.abort()}>{tr('取消')}</button></div>

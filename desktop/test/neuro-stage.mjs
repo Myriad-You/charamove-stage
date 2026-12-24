@@ -43,7 +43,7 @@ try {
   await page.waitForFunction(() => document.querySelector('canvas.character') && !document.querySelector('.badge'))
   await page.locator('.panel label.switch').filter({ hasText: '静音角色声音' }).click()
   assert.equal((await page.evaluate(() => window.livlivDesktop.neuro.get())).enabled, false)
-  await page.locator('.topbar button:has(svg.lucide-settings)').click()
+  await page.locator('.topbar .more-button').click(); await page.locator('.topbar button:has(svg.lucide-settings)').click()
   const panel = page.locator('.neuro-panel'); await panel.locator(':scope > details > summary').click()
   await panel.locator('.neuro-connection > summary').click(); await panel.getByLabel('本机端口（0 为自动）').fill('0')
   await panel.getByRole('button', { name: '开始游戏互动', exact: true }).click()
@@ -69,7 +69,7 @@ try {
   assert.equal(requests.length, initialCalls + 1); assert.equal(JSON.parse(requests.at(-1).messages[1].content).actions[0].name, 'move')
   report.integration = 'settings → public chat → local WebSocket → IPC → model decision → validated game action → result in conversation'
   await page.screenshot({ path: join(artifacts, 'game-result.png') })
-  await page.locator('.topbar button:has(svg.lucide-settings)').click(); await panel.getByRole('button', { name: '关闭游戏接口', exact: true }).click()
+  await page.locator('.topbar .more-button').click(); await page.locator('.topbar button:has(svg.lucide-settings)').click(); await panel.getByRole('button', { name: '关闭游戏接口', exact: true }).click()
   await until(() => game.readyState, (value) => value === WebSocket.CLOSED, 'disabling the integration did not close the game connection')
   assert.equal((await page.evaluate(() => window.livlivDesktop.neuro.get())).enabled, false)
   await page.reload(); assert.equal((await page.evaluate(() => window.livlivDesktop.neuro.get())).enabled, false)

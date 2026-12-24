@@ -51,11 +51,11 @@ try {
   assert.deepEqual(copied.tracking.angleX.input, [-15, 15]); assert.equal(copied.volume, .3)
   report.presets = 'save, export, reset, import and copy preserve unrelated avatar settings'
   for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja']) {
-    await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.language-select').selectOption(locale); await page.locator('.settings-head button[data-close]').click()
+    await page.locator('.topbar .more-button').click(); await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.language-select').selectOption(locale); await page.locator('.settings-head button[data-close]').click()
     await page.setViewportSize({ width: 1100, height: 700 }); await panel.scrollIntoViewIfNeeded(); await page.screenshot({ path: join(artifacts, 'tracking-' + locale + '.png') })
     assert.equal(await page.locator('.panel').evaluate((e) => e.scrollWidth > e.clientWidth), false)
   }
-  await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.language-select').selectOption('zh-Hans'); await page.getByLabel('画面质量').selectOption('eco'); await page.locator('.settings-head button[data-close]').click()
+  await page.locator('.topbar .more-button').click(); await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.language-select').selectOption('zh-Hans'); await page.getByLabel('画面质量').selectOption('eco'); await page.locator('.settings-head button[data-close]').click()
   assert.equal(await page.evaluate(() => [...window.__stage.actors.values()].every((a) => a.player.maxPixelRatio === 1)), true)
   // the look and the expressions: the card's 身体 page
   await page.getByRole('tab', { name: '身体', exact: true }).click()

@@ -95,7 +95,7 @@ try {
   assert.equal(report.take.phase, 'done', JSON.stringify(report.take)); assert.ok(report.take.colours > 12, `the figure is in the video: ${report.take.colours} colours`)
 
   // still there after a reload; saved in a project, and opened in a browser that has never seen it
-  const download = page.waitForEvent('download'); await page.getByRole('button', { name: '保存项目', exact: true }).click()
+  const download = page.waitForEvent('download'); await page.locator('.topbar .more-button').click(); await page.getByRole('button', { name: '保存项目', exact: true }).click()
   const project = await readFile(await (await download).path())
   await page.waitForTimeout(500); await page.reload({ waitUntil: 'networkidle' }); await figureReady(page)
   const elsewhere = await open(await context())

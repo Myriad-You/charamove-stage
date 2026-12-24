@@ -6,9 +6,9 @@ import { onRecording, recording } from '../recording'
 
 /** in the order they give their names up; then the product's mark is as small as on a phone, and at last 录制 gives up
  *  how the video goes. shell.css has what each looks like then */
-const ORDER = ['mixer', 'live', 'templates', 'rec', 'output', 'mark', 'news']
+const ORDER = ['live', 'templates', 'rec', 'output', 'mark', 'news']
 
-/** px of the stage's name that are kept, before the first three keep theirs */
+/** px of the stage's name that are kept, before the first two keep theirs */
 const NAME = 80
 
 export function useFold(bar: RefObject<HTMLElement | null>, on: boolean, locale: string) {
@@ -18,8 +18,8 @@ export function useFold(bar: RefObject<HTMLElement | null>, on: boolean, locale:
     const el = bar.current!
     if (!on) { delete el.dataset.fold; return }
     const left = el.querySelector('.left')!, last = el.querySelector('.scene-switcher > button')!, right = el.querySelector('.right')!, name = el.querySelector<HTMLInputElement>('.name')!
-    // the first three give way for the stage's name to be read, too: as much of it as NAME
-    const fits = (n: number) => last.getBoundingClientRect().right <= left.getBoundingClientRect().right + .5 && (n >= 3 || name.scrollWidth <= name.clientWidth || name.offsetWidth >= NAME)
+    // the first two give way for the stage's name to be read, too: as much of it as NAME
+    const fits = (n: number) => last.getBoundingClientRect().right <= left.getBoundingClientRect().right + .5 && (n >= 2 || name.scrollWidth <= name.clientWidth || name.offsetWidth >= NAME)
     const fold = () => {
       for (let n = 0; n <= ORDER.length; n++) {
         el.dataset.fold = ORDER.slice(0, n).join(' ')

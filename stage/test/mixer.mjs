@@ -150,7 +150,7 @@ try {
   await writeFile(join(artifacts, 'mixer-friends.mp4'), new Uint8Array(report.friends.bytes)); delete report.friends.bytes
   assert.ok(Math.abs(report.friends.effective - .2) < 1e-6); assert.ok(Math.abs(report.friends.rms[1] / report.friends.rms[0] - 2) < .15); assert.ok(report.friends.rms[2] < .002)
 
-  await page.getByRole('button', { name: '调音台', exact: true }).click()
+  await page.locator('.topbar .more-button').click(); await page.getByRole('button', { name: '调音台', exact: true }).click()
   await panel.locator('.microphone-check > summary').click()
   await page.getByLabel('输入设备').selectOption('missing'); await panel.getByRole('button', { name: '测试麦克风', exact: true }).click(); await panel.getByRole('alert').waitFor()
   await page.getByLabel('输入设备').selectOption(''); await panel.getByRole('button', { name: '测试麦克风', exact: true }).click(); await panel.getByRole('button', { name: '校准麦克风', exact: true }).waitFor()
@@ -165,7 +165,7 @@ try {
   assert.equal(await page.evaluate(() => window.fixture.requests.every((r) => r.stream.getAudioTracks().every((t) => t.readyState === 'ended'))), true)
 
   // A cancelled/removed audition cannot reopen the old actor after its provider responds.
-  await page.getByRole('button', { name: '调音台', exact: true }).click(); await panel.locator('.individual-mix > summary').first().click()
+  await page.locator('.topbar .more-button').click(); await page.getByRole('button', { name: '调音台', exact: true }).click(); await panel.locator('.individual-mix > summary').first().click()
   await page.evaluate(() => { window.oldActor = window.__stage.actors.get(window.avatarId); window.oldActor.prepare = () => new Promise((resolve) => { window.releasePreview = () => resolve({ text: 'Late', seconds: 6, clip: { blob: window.voiceClip, seconds: 6, expression: null }, aloud: true }) }) })
   await panel.getByRole('button', { name: '试听 Mixer avatar', exact: true }).click(); await panel.getByRole('button', { name: '停止试听', exact: true }).waitFor()
   await page.evaluate(() => window.__stage.store.remove(window.avatarId)); await page.waitForFunction(() => !window.__stage.actors.has(window.avatarId)); await page.evaluate(() => window.releasePreview()); await page.waitForTimeout(100)
@@ -175,14 +175,21 @@ try {
 
   await page.evaluate(() => window.__stage.store.undo()); await page.waitForFunction(() => window.__stage.actors.get(window.avatarId)?.status === 'ready')
   } else {
-    await page.getByRole('button', { name: '调音台', exact: true }).click()
+    await page.locator('.topbar .more-button').click(); await page.getByRole('button', { name: '调音台', exact: true }).click()
     await panel.locator('.individual-mix > summary').first().click()
   }
   await panel.locator('.microphone-check > summary').click()
   await range(panel.getByLabel('我的麦克风音量', { exact: true }), .84)
   await range(panel.getByLabel('角色声音音量', { exact: true }), .65)
-  // with room every button of the bar says its name, 调音台 too
-  await page.setViewportSize({ width: 1440, height: 700 }); assert.deepEqual(await page.evaluate(() => ['.templates-button', '.mixer-button', '.live-room-button', '.rec', '.output-button'].map((sel) => { const b = document.querySelector('.topbar ' + sel); return [b.textContent, getComputedStyle(b).fontSize] })), ['模板', '调音台', '直播间', '录制', '输出到 OBS'].map((name) => [name, '13px']))
+  // with room every button of the bar says its name
+  await page.setViewportSize({ width: 1440, height: 700 }); assert.deepEqual(await page.evaluate(() => ['.templates-button', '.live-room-button', '.rec', '.output-button'].map((sel) => { const b = document.querySelector('.topbar ' + sel); return [b.textContent, getComputedStyle(b).fontSize] })), ['模板', '直播间', '录制', '输出到 OBS'].map((name) => [name, '13px']))
+  // 更多 holds what is needed less; one thing pressed closes it, as does Esc, and it stays lit while that is open
+  const more = page.locator('.topbar .more-button'), menu = page.locator('.more-menu .dropdown'), lit = () => more.evaluate((e) => e.classList.contains('on'))
+  await more.click(); assert.deepEqual(await menu.getByRole('button').allInnerTexts(), ['调音台', '打开项目', '保存项目', '设置', '快捷键?']); assert.equal(await more.getAttribute('aria-expanded'), 'true'); await page.screenshot({ path: join(artifacts, 'more.png') })
+  await page.keyboard.press('Escape'); await menu.waitFor({ state: 'detached' }); assert.equal(await lit(), false)
+  await more.click(); await menu.getByRole('button', { name: '快捷键' }).click(); await page.locator('.popover.help').waitFor(); assert.equal(await menu.count(), 0); assert.equal(await lit(), true); await page.keyboard.press('Escape'); await page.locator('.popover.help').waitFor({ state: 'detached' })
+  { const chooser = page.waitForEvent('filechooser'); await more.click(); await menu.getByRole('button', { name: '打开项目' }).click(); await chooser; assert.equal(await menu.count(), 0) }
+  await more.click(); await menu.getByRole('button', { name: '调音台' }).click(); await panel.waitFor()
   for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja']) {
     await page.evaluate(async (value) => (await import('/src/i18n.ts')).setLocale(value), locale)
     await page.setViewportSize({ width: 1100, height: 700 }); await page.screenshot({ path: join(artifacts, 'mixer-' + locale + '.png') })
@@ -196,7 +203,7 @@ try {
       // and with the mark's picture there only after the bar has been laid out
       const mark = (w) => page.evaluate((w) => { document.querySelector('.topbar .mark').style.width = w }, w); if (width === 780) await mark('0px')
       await page.setViewportSize({ width, height: 700 }); if (width === 780) { await page.waitForTimeout(300); await mark('') }
-      const look = () => page.evaluate(() => { const rect = (e) => e.getBoundingClientRect(), of = (sel) => rect(document.querySelector('.topbar ' + sel)); return { gap: of('.seg.mode').left - of('.scene-switcher > button').right, pills: ['.templates-button', '.mixer-button', '.live-room-button', '.rec', '.output-button'].map((sel) => { const r = of(sel); return [r.width, r.height] }) } })
+      const look = () => page.evaluate(() => { const rect = (e) => e.getBoundingClientRect(), of = (sel) => rect(document.querySelector('.topbar ' + sel)); return { gap: of('.seg.mode').left - of('.scene-switcher > button').right, pills: ['.templates-button', '.live-room-button', '.rec', '.output-button', '.more-button'].map((sel) => { const r = of(sel); return [r.width, r.height] }) } })
       let at; for (let n = 0; n < 40; n++) { at = await look(); if (at.gap >= 9 && at.pills.every(([w, h]) => h === 32 && w >= 32)) break; await page.waitForTimeout(100) }
       assert.ok(at.gap >= 9 && at.pills.every(([w, h]) => h === 32 && w >= 32), JSON.stringify([locale, width, at]))
     }
