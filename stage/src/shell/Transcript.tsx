@@ -49,7 +49,7 @@ export function Transcript({ view, setView, onClose, right }: { view: 'history' 
         {conv.lines.map((line) => <div key={line.id} className={`line${conv.speaking?.id === line.id ? ' now' : ''}${line.audience ? ' audience' : ''}`}>
           <b style={{ color: color(line.who) }}>{line.name}</b><span>{line.text}{line.cut && <small className="cut-label">{tr('（未完整说出）')}</small>}</span>
           <span className="acts">
-            {!line.audience && !line.cut && conv.sessionId && <button title={tr('记住这件事')} onClick={() => { setSource({ sessionId: conv.sessionId, lineIds: [line.id], text: line.text }); setView('memory') }}>{tr('记住')}</button>}
+            {!line.audience && !line.cut && conv.sessionId && <button className="link" title={tr('记住这件事')} onClick={() => { setSource({ sessionId: conv.sessionId, lineIds: [line.id], text: line.text }); setView('memory') }}>{tr('记住')}</button>}
             <button className="icon" title={tr('从这里重来：删掉这句和后面的')} disabled={conv.running} onClick={() => talk.rewind(line.id)}><RotateCcw size={13} /></button>
             <button className="icon" disabled={(conv.running && conv.mode === 'realtime')} title={tr((conv.running && conv.mode === 'realtime') ? '结束通话后可删除这句记录' : '删除这条聊天记录')} onClick={() => talk.forget(line.id)}><X size={13} /></button>
           </span>

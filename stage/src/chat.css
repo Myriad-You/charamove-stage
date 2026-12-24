@@ -3,8 +3,7 @@
 .chat-history-controls select:last-child { flex: 1; }
 .chat-history-footer { display: flex; gap: 5px; flex-wrap: wrap; }
 .transcript .cut-label { display: block; color: var(--fg-3); font-size: 12px; }
-.transcript .acts > button:not(.icon) { padding: 2px 4px; font-size: 12px; }
-.chat-panel { width: 400px; max-height: min(660px, calc(100dvh - 180px)); }
+.transcript .acts > .link { padding-inline: 4px; }
 .chat-panel > header { flex: none; gap: 10px; }
 .chat-panel .seg { margin-right: auto; }
 .chat-panel [role="tabpanel"] { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
@@ -13,7 +12,7 @@
 .transcript .line:focus-within .acts { opacity: 1; }
 .console-memory { flex: none; }
 .reaction-details { border: 0; margin-top: 8px; }
-.reaction-details > summary { padding: 4px 0; color: var(--fg-2); font-weight: 500; }
+.advanced.reaction-details > summary { padding: 4px 0; color: var(--fg-2); font-weight: 500; }
 .neuro-panel p { text-wrap: balance; }
 .neuro-panel > details > summary { font-weight: 600; color: var(--fg); }
 .neuro-panel > details > summary small { margin-left: auto; }

@@ -73,7 +73,8 @@
 .popover.start-options .limits h3 { grid-column: 1 / -1; }
 .popover.start-options .limits .field { margin: 0; }
 .popover.start-options .limits .field:only-of-type { grid-column: 1 / -1; }
-.popover.start-options details.advanced { border-top: 1px solid var(--line); padding-top: 4px; }
+.popover.start-options details.advanced { border-top: 1px solid var(--line); border-bottom: 0; padding-top: 4px; }
+.popover.start-options details.advanced > summary { padding: 4px 0; }
 .popover.start-options details.advanced .field { margin-top: 8px; }
 
 /* ---------------------------------------------------------------- the console */
@@ -194,11 +195,12 @@
 .app.narrow .cast { display: none; }
 .app.narrow.cast-open .cast { display: flex; left: 8px; right: 8px; top: 60px; bottom: calc(var(--console-h, 130px) + 22px); width: auto; z-index: var(--z-pop); }
 .app.narrow .scene-tag { display: none; }
-.app.narrow .topbar .name { width: 88px; min-width: 0; flex: none; field-sizing: fixed; }
+.app.narrow .topbar .name { width: 88px; min-width: 0; flex: 0 1 auto; field-sizing: fixed; }
 .app.narrow .topbar .scene-switcher > button { flex: none; }
 /* 录制 keeps its dot and its title; the word gives its room to the stage name */
 .app.narrow .topbar .rec:not(.live) { font-size: 0; gap: 0; padding: 0; width: 32px; height: 32px; }
 .app.narrow .topbar .output-button { padding-inline: 10px; }
+@media (max-width: 399px) { .app.narrow .topbar .output-button { font-size: 0; gap: 0; padding: 0; width: 32px; height: 32px; } }
 /* where the bar is too long for its names, buttons go by their icons (fold.ts); each title says the name. 录制 keeps its words while they tell how it goes, as long as there is room */
 .topbar[data-fold~=tag] .scene-tag, .topbar[data-fold~=mode] .mode-label { display: none; }
 .topbar[data-fold~=tag] .left, .app.narrow .topbar .left { gap: 6px; }

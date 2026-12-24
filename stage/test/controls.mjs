@@ -18,6 +18,8 @@ try {
     const { emptyScene, newCharacter, store } = await import('/src/scene.ts'), scene = { ...emptyScene(), items: [] }
     store.replace({ ...scene, items: [{ ...newCharacter(scene, '小雨', { type: 'files', key: 'none', format: 'png' }, ''), id: 'c0', lines: 'me', driver: 'face' }] })
   })
+  // a line of 对话记录, with 记住 beside its icons
+  await page.evaluate(async () => { (await import('/src/sessions/state.ts')).set({ sessionId: 'one', lines: [{ id: 'l1', who: 'c0', name: '小雨', text: '今天的歌单里有三首新歌，先唱哪一首由你们来投票。', emotion: 'neutral', action: 'none', to: null, human: false }] }) })
   const set = (more) => page.evaluate(async (more) => { (await import('/src/shell/ui.ts')).ui.set(more) }, more)
   const select = (id) => page.evaluate((id) => window.__stage.store.select(id), id)
   // what of a card isn't one of the set. Tiles, a menu's lines and the bar over the stage are not controls of this kind
@@ -43,7 +45,7 @@ try {
     ['调音台', '.mixer-panel', { pop: 'mixer' }], ['直播间', '.live-settings, .desktop-live-settings', { pop: 'live' }], ['实时通话', '.realtime-settings', { pop: 'realtime' }],
     ['录制', '.popover.record', { pop: 'record' }], ['输出到 OBS', '.output-settings', { pop: 'output' }], ['准备清单', '.popover.checklist', { pop: 'checklist' }], ['开始选项', '.popover.start-options', { pop: 'start-options' }],
     ['设置 · 通用', '.popover.settings', { pop: 'settings', settingsTab: 'general' }], ['设置 · 连接', '.popover.settings', { pop: 'settings', settingsTab: 'ai', settingsModel: 'realtime' }], ['设置 · 帐号', '.popover.settings', { pop: 'settings', settingsTab: 'account' }],
-    ['记忆', '.transcript', { pop: null, log: true, logView: 'memory' }],
+    ['对话记录', '.transcript', { pop: null, log: true, logView: 'history' }], ['记忆', '.transcript', { pop: null, log: true, logView: 'memory' }],
   ]) {
     await set({ pop: null, log: false }); await set(state); await page.locator(card).first().waitFor(); await page.waitForTimeout(150)
     assert.deepEqual(await odd(card), [true, []], name)
@@ -55,6 +57,11 @@ try {
   // the title is as high over the stage's settings as over a character's
   const head = () => page.locator('.panel-head').evaluate((e) => e.offsetHeight), own = await head(); await select(null); assert.equal(await head(), own)
 
+  // Space on the name of a part that opens is that part's, not the stage's start
+  await set({ pop: 'start-options' }); const part = page.locator('.popover.start-options details').first(); await part.locator('summary').focus()
+  const was = await part.evaluate((e) => e.open); await page.keyboard.press('Space'); await page.waitForFunction((was) => document.querySelector('.popover.start-options details')?.open === !was, was)
+  await page.keyboard.press('Escape'); await page.locator('.popover').waitFor({ state: 'detached' })
+
   for (const [button, menu] of [['.templates-button', '.templates-button + .dropdown'], ['.scene-switcher > button', '.shots-menu'], ['.more-button', '.more-menu .dropdown']]) {
     await page.locator('.topbar ' + button).click(); await page.locator(menu).waitFor()
     await page.mouse.click(620, 28); await page.locator(menu).waitFor({ state: 'detached' })
@@ -62,6 +69,12 @@ try {
     assert.ok(await page.evaluate((menu) => document.querySelector(menu).contains(document.activeElement), menu), menu)
     await page.keyboard.press('Escape'); await page.locator(menu).waitFor({ state: 'detached' })
     assert.ok(await page.evaluate((button) => document.activeElement === document.querySelector('.topbar ' + button), button), 'back at ' + button)
+  }
+  // on the smallest phones nothing of the top bar lies on what is beside it
+  for (const width of [390, 360, 320]) {
+    await page.setViewportSize({ width, height: 800 }); await page.locator('.app.narrow').waitFor(); await page.waitForTimeout(300)
+    const spans = await page.evaluate(() => [...document.querySelectorAll('.topbar :is(button, input)')].filter((e) => e.offsetWidth).map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.right] }).sort((a, b) => a[0] - b[0]))
+    assert.ok(spans.every(([left, right], i) => right <= width && (!i || left >= spans[i - 1][1] - .5)), width + ' ' + JSON.stringify(spans))
   }
   assert.deepEqual(errors, []); console.log('controls ok')
 } catch (error) { console.error(error, errors); process.exitCode = 1 } finally { await browser?.close(); server?.kill() }

@@ -37,7 +37,7 @@ try {
   assert.equal(await page.evaluate(async () => { const { goTo, wipesNow } = await import('/src/cut.ts'); goTo('b'); return window.__stage.store.get().id + wipesNow().length }), 'b0')
   // taken off and put back
   const tick = page.locator('.shot-wipe').first(); await tick.click(); assert.equal(await page.evaluate(() => window.__stage.store.project().scenes[1].wipe.off), true); await tick.click(); assert.equal(await page.evaluate(() => window.__stage.store.project().scenes[1].wipe.off), undefined)
-  await page.screenshot({ path: join(artifacts, 'menu.png') }); await page.keyboard.press('Escape'); if (await page.locator('.shot-wipe').count()) await menu()
+  await page.screenshot({ path: join(artifacts, 'menu.png') }); await page.keyboard.press('Escape'); await page.locator('.shot-wipe').first().waitFor({ state: 'detached' })
   await page.evaluate(() => window.__stage.store.switchScene('a'))
 
   // the output window, every frame it shows read: the scene behind, and how much of the picture the curtain leaves
