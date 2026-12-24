@@ -9,6 +9,8 @@ import type { LoadedFigure } from './figureStage'
 const part = () => import('./figureStage')
 /** how much the picture is drawn larger for, at most: a closer look is drawn sharp in steps, not a new size each frame */
 const ZOOM_STEP = 0.5, ZOOM_MAX = 2
+/** about how many of a drawing's points tell where it went */
+const FIT_POINTS = 128
 
 /** the player's failure in the words of every other character's (modelCheck.ts refused) */
 function inWords(e: unknown): unknown {
@@ -93,9 +95,10 @@ export class FigureBody implements Body {
     const moved = (role: string) => {
       const layer = seen.layers.find((l) => l.role === role)
       if (!layer) return null
-      const to = new Float32Array(layer.placed.length)
-      for (let i = 0; i + 1 < to.length; i += 2) { const q = seen.draw({ x: layer.placed[i], y: layer.placed[i + 1] }); to[i] = q.x; to[i + 1] = q.y }
-      return similarity(layer.rest, to)
+      // some of its points, spread over it, say it as well as all of them (thousands, every frame a prop is worn)
+      const n = layer.placed.length >> 1, every = Math.max(1, Math.floor(n / FIT_POINTS)), from: number[] = [], to: number[] = []
+      for (let i = 0; i < n; i += every) { const q = seen.draw({ x: layer.placed[2 * i], y: layer.placed[2 * i + 1] }); from.push(layer.rest[2 * i], layer.rest[2 * i + 1]); to.push(q.x, q.y) }
+      return similarity(from, to)
     }
     const still = { a: 1, b: 0, c: 0, d: 0 }, head = moved('face') ?? still, body = moved('topwear') ?? still
     const at = (m: typeof still, x: number, y: number, rx: number): AttachmentAnchor => {

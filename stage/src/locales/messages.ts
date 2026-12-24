@@ -4309,7 +4309,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "导出": {"zh-Hans": "导出", "zh-Hant": "匯出", "en": "Export", "ja": "エクスポート"},
   "表情强度": {"zh-Hans": "表情强度", "zh-Hant": "表情強度", "en": "Expression strength", "ja": "表情の強さ"},
   "画面质量": {"zh-Hans": "画面质量", "zh-Hant": "畫面品質", "en": "Picture quality", "ja": "画質"},
-  "省电": {"zh-Hans": "省电", "zh-Hant": "省電", "en": "Save power", "ja": "省電力"},
+  "省电（角色 30 帧）": {"zh-Hans": "省电（角色 30 帧）", "zh-Hant": "省電（角色 30 幀）", "en": "Save power (characters at 30 fps)", "ja": "省電力（キャラクターは 30 fps）"},
   "清晰": {"zh-Hans": "清晰", "zh-Hant": "清晰", "en": "Sharp", "ja": "高画質"},
   "预设文件不能超过 1 MB": {"zh-Hans": "预设文件不能超过 1 MB", "zh-Hant": "預設檔不能超過 1 MB", "en": "Preset files must be under 1 MB", "ja": "プリセットファイルは1 MB以下にしてください"},
   "外部控制 API": {"zh-Hans": "外部控制 API", "zh-Hant": "外部控制 API", "en": "External control API", "ja": "外部制御API"},

@@ -13,6 +13,8 @@ import { store } from './scene'
 import { MAX_SECONDS, record, type Recorder, type Take } from './tape'
 import { features } from './core/platform'
 import { accountNow } from './livliv'
+import { onMsg, outputOpen } from './link'
+import { makingVideo } from './quality'
 
 /** how long a take may run, and whether its video carries the LivLiv mark: on livliv.ai/stage the visitor's plan says
  *  (as the site's 录制: free 30 s with the mark, paid 5 min), elsewhere 10 minutes and no mark of Stage's own */
@@ -50,13 +52,16 @@ async function make(take: Take) {
   kept = null
   set({ phase: 'making', progress: 0, retry: false })
   const ctl = making = new AbortController()
+  // the stage makes room for it, unless an output window shows it, opened meanwhile too
+  const yieldStage = () => makingVideo(!outputOpen()), offOutput = onMsg((m) => { if (m.t === 'hello' || m.t === 'bye') yieldStage() })
+  yieldStage()
   try {
     const made = await renderTake(take, fileName(), (progress) => set({ progress }), ctl.signal, { mark: marked })
     set({ phase: 'done', made })
   } catch (e) {
     if (ctl.signal.aborted) set({ phase: 'idle' })
     else { kept = take; set({ phase: 'error', retry: true, error: tr("视频没有做出来：{0}", (e as Error).message) }) }
-  } finally { making = null }
+  } finally { making = null; offOutput(); makingVideo(false) }
 }
 
 export const rec = {
