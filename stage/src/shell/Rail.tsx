@@ -1,6 +1,6 @@
-// The tools in the bar over the stage (a character or a friend's, a caption, text, overlays, a picture) and the card that adds a character.
+// The tools in the bar over the stage that add things (a caption, text, overlays, a picture), and the card that adds a character.
 import { useEffect, useRef, useState } from 'react'
-import { Captions, FolderOpen, Image as ImageIcon, FileBox, Plus, Radio, Search, Type, UserPlus, X } from 'lucide-react'
+import { Captions, FolderOpen, Image as ImageIcon, FileBox, Plus, Radio, Search, Type, X } from 'lucide-react'
 import { byId, fromFiles, fromKept, fromPngs, mine as accountCharacters, samples, UNSAVED, type Pick } from '../library'
 import { PNG_SLOTS, type PngSlot } from '../bodies/png'
 import { forget, kept, type Kept } from '../vault'
@@ -12,12 +12,11 @@ import { tr, getLocale } from '../i18n'
 import { features } from '../core/platform'
 import { ui, useUi } from './ui'
 import { can } from '../bodies/formats'
-import { useRoom } from '../collab/session'
-import { FriendState, OntoStageHead, toggleOntoStage } from './OntoStage'
+import { OntoStageHead } from './OntoStage'
 
 /** onUse: a tool was pressed */
 export function Rail({ onUse }: { onUse: () => void }) {
-  const { pop } = useUi(), toggle = ui.toggle, waiting = useRoom().pending.length
+  const { pop } = useUi(), toggle = ui.toggle
   const picture = useRef<HTMLInputElement>(null), pictureScene = useRef<string | null>(null)
   const [pictureError, setPictureError] = useState('')
   const addText = () => store.add({ id: uid(), kind: 'text', text: tr("双击改文字"), size: 72, color: '#1f1d1a', bg: 'transparent', x: 120, y: 140, w: 720, h: 130 })
@@ -32,8 +31,7 @@ export function Rail({ onUse }: { onUse: () => void }) {
       store.addImage(sceneId, { id: uid(), kind: 'image', asset: picture.key, url: picture.url, name: f.name, x: Math.round((scene.width - w) / 2), y: Math.round((scene.height - h) / 2), w: Math.round(w), h: Math.round(h) })
     } catch (error) { setPictureError((error as Error).message) }
   }
-  const tools: { id: string; label: string; title?: string; state?: string; icon: React.ReactNode; on?: boolean; act: () => void }[] = [
-    { id: 'add', label: tr("角色"), title: features.collab ? `${tr('放一个角色')} / ${tr('请朋友上台')}` : undefined, state: waiting ? ` · ${tr('等你接纳')} ${waiting}` : '', icon: <><UserPlus size={20} />{features.collab && <FriendState />}</>, on: pop === 'add' || pop === 'collab', act: toggleOntoStage },
+  const tools: { id: string; label: string; title?: string; icon: React.ReactNode; on?: boolean; act: () => void }[] = [
     { id: 'caption', label: tr("字幕"), icon: <Captions size={20} />, act: () => store.add(captionBar(store.get())) },
     { id: 'text', label: tr("文字"), icon: <Type size={20} />, act: addText },
     { id: 'widgets', label: tr('素材'), title: tr('直播素材'), icon: <Radio size={20} />, on: pop === 'widgets', act: () => toggle('widgets') },
@@ -41,7 +39,7 @@ export function Rail({ onUse }: { onUse: () => void }) {
   ]
   return (
     <nav className="rail" aria-label={tr("添加")}>
-      {tools.map((t) => <button key={t.id} title={t.title} aria-label={t.label + (t.state ?? '')} data-tool={t.id} className={`tool${t.on ? ' on' : ''}`} onClick={() => { onUse(); t.act() }}>{t.icon}<span>{t.label}</span></button>)}
+      {tools.map((t) => <button key={t.id} title={t.title} aria-label={t.label} data-tool={t.id} className={`tool${t.on ? ' on' : ''}`} onClick={() => { onUse(); t.act() }}>{t.icon}<span>{t.label}</span></button>)}
       {pictureError && <button className='rail-error' onClick={() => setPictureError('')}>{pictureError}<X size={12} /></button>}
       <input ref={picture} type="file" accept="image/*" hidden onChange={(e) => { addPicture(e.target.files?.[0]); e.target.value = '' }} />
     </nav>

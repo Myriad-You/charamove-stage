@@ -91,7 +91,7 @@ try {
     // closed, and opened again: with someone at the door it opens on the friends' page
     await host.locator('.collab-panel [data-close]').click(); await host.screenshot({ path: join(artifacts, 'waiting.png') }); await host.setViewportSize({ width: 800, height: 900 }); await host.screenshot({ path: join(artifacts, 'waiting-800.png') }); await host.setViewportSize({ width: 1440, height: 900 }); assert.match(await host.locator('[data-tool=add]').getAttribute('aria-label'), /^角色 · 等你接纳 1$/)
     // however close the buttons stand, the number is whole
-    for (const width of [800, 1440]) { await host.setViewportSize({ width, height: 900 }); await host.waitForFunction(() => { const count = document.querySelector('[data-tool=add] .room-count'), next = document.querySelector('[data-tool=caption]'), b = count.getBoundingClientRect(), z = (e) => Number(getComputedStyle(e).zIndex) || 0; return b.width === 16 && z(count.closest('.tool')) > z(next) }) }
+    for (const width of [800, 1440]) { await host.setViewportSize({ width, height: 900 }); await host.waitForFunction(() => { const b = document.querySelector('[data-tool=add] .room-count').getBoundingClientRect(), line = document.querySelector('.sb-line').getBoundingClientRect(); return b.width === 16 && b.right <= line.left }) }
     await host.locator('[data-tool=add]').click()
     await host.locator('.collab-pending .room-member').filter({ hasText: index ? 'Third' : 'Guest' }).getByRole('button', { name: '接纳', exact: true }).click()
     await host.locator('[data-tool=add] .room-count').waitFor({ state: 'detached' })

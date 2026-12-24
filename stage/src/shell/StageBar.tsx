@@ -7,6 +7,7 @@ import { Eye, EyeOff, StepForward, Volume2, VolumeX } from 'lucide-react'
 import { talk, useConversation } from '../conversation'
 import { store, useScene, type CharacterItem } from '../scene'
 import { ActorRow, doing } from './Cast'
+import { OntoStageButton } from './OntoStage'
 import { Rail } from './Rail'
 import { useFace } from './faces'
 import { ui, useUi } from './ui'
@@ -19,7 +20,7 @@ const OPEN_AFTER = 90, CLOSE_AFTER = 320
 const NAMED = 13
 /** the most characters that stand in the bar; with more, one place is 更多's, where the others are */
 const MOST = 4
-/** what stands in it takes this much, and more where it is tight: the tools with their names (the longest language's),
+/** what stands in it takes this much, and more where it is tight: the tools and 角色 with their names (the longest language's),
  *  a face's cell with the gap after it, and the 开播 steps' button */
 const WIDE = { tools: 356, cell: 48, guide: 124 }, TIGHT = { tools: 276, cell: 44, guide: 62 }
 
@@ -161,6 +162,7 @@ export function StageBar({ top, guide, onCard }: {
           </button>
           {popup?.of === 'more' && <div className="sb-popup card" id="stage-cast-list">{rest.map((c) => <ActorRow key={c.id} c={c} conv={conv} selected={selected === c.id} />)}</div>}
         </div>}
+        <OntoStageButton onUse={() => setPopup(null)} />
       </div>
       {guide && <button className={`sb-guide${guideOpen ? ' on' : ''}`} aria-expanded={guideOpen} aria-label={`${tr('开播')} ${steps}/3`} onClick={() => setGuideOpen(!guideOpen)}><i style={{ '--done': steps / 3 } as CSSProperties} /><b>{tr('开播')}</b> <span className="num">{steps}/3</span></button>}
       <i className="sb-line" />

@@ -51,7 +51,7 @@ try {
   assert.ok(rest.top > stage.top && rest.bottom < stage.top + 80, 'over the stage\'s upper edge')
   assert.equal(await page.evaluate(() => [...document.querySelectorAll('.sb-name')].every((name) => name.offsetWidth === 0)), true)
   report.held = {}
-  for (const [sel, n] of [['.actor-select', 0], ['.actor-select', 2], ['.rail .tool', 0], ['.rail .tool', 4]]) {
+  for (const [sel, n] of [['.actor-select', 0], ['.actor-select', 2], ['[data-tool=add]', 0], ['[data-tool=picture]', 0]]) {
     const at = await icon(sel, n)
     await page.evaluate(([sel, n]) => { window.seen = []; const e = document.querySelectorAll(sel)[n].querySelector('.face, svg'); const look = () => { const r = e.getBoundingClientRect(); window.seen.push(r.x + r.width / 2); window.looking = requestAnimationFrame(look) }; look() }, [sel, n])
     await page.mouse.move(at.x, at.y); await spread(true)
@@ -75,6 +75,8 @@ try {
   await page.locator('[data-tool=add]').click(); await onto('collab').click(); await friends.waitFor(); await page.locator('.actor-select').first().click(); await menu.waitFor(); await friends.waitFor({ state: 'hidden' })
   await page.locator('[data-tool=add]').click(); await page.locator('.popover.add').waitFor(); assert.equal(await menu.count(), 0); await page.locator('.popover.add [data-close]').click()
 
+  // 角色 stands with the cast, after the last of them; the four that add things are on the other side of the line
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.sb-card button, .sb-card .sb-line')].map((e) => e.dataset.tool ?? (e.matches('.sb-line') ? '|' : 'face'))), ['face', 'face', 'face', 'add', '|', 'caption', 'text', 'widgets', 'picture'])
   // one button for both ways onto the stage: two pages in the same place, what is typed on one kept while on the other,
   // the arrow keys between them with the focus, and the button closes either
   assert.equal(await page.locator('.cast-friend').count(), 0); await page.locator('[data-tool=add]').click(); const own = await box('.popover.add'); await onto('collab').click(); await friends.waitFor()
@@ -127,7 +129,7 @@ try {
   for (const locale of ['zh-Hans', 'en', 'ja']) for (const width of [761, 850, 999, 1000, 1100, 1280]) {
     await page.evaluate(async (locale) => (await import('/src/i18n.ts')).setLocale(locale), locale); await page.setViewportSize({ width, height: 760 }); await page.mouse.move(300, 740); await spread(false)
     const at = await icon('[data-tool=add]'); await page.mouse.move(at.x, at.y); await spread(true)
-    const fit = await page.evaluate(() => { const bar = document.querySelector('.sb-card').getBoundingClientRect(); return { left: Math.round(bar.left), clear: Math.round(document.querySelector('.panel').getBoundingClientRect().left - bar.right), names: [...document.querySelectorAll('.rail .tool > span:last-child')].filter((name) => name.offsetHeight > 10 && name.scrollWidth <= name.offsetWidth).length } })
+    const fit = await page.evaluate(() => { const bar = document.querySelector('.sb-card').getBoundingClientRect(); return { left: Math.round(bar.left), clear: Math.round(document.querySelector('.panel').getBoundingClientRect().left - bar.right), names: [...document.querySelectorAll('.stage-bar .tool > span:last-child')].filter((name) => name.offsetHeight > 10 && name.scrollWidth <= name.offsetWidth).length } })
     assert.ok(fit.left >= 0 && fit.clear >= 0 && fit.names === 5, locale + width + JSON.stringify(fit)); assert.ok(Math.abs((await icon('[data-tool=add]')).x - at.x) <= 1.5, 'still under the pointer: ' + locale + width)
   }
   await page.evaluate(async () => (await import('/src/i18n.ts')).setLocale('zh-Hans')); await page.setViewportSize({ width: 1440, height: 900 })

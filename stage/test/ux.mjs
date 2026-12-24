@@ -222,7 +222,7 @@ try {
     await page.evaluate(() => document.querySelector('.stage-bar').classList.add('still', 'open'))
     const bar = await page.evaluate(() => {
       const box = (element) => { const { left, right, top, bottom } = element.getBoundingClientRect(); return { left, right, top, bottom } }
-      return { lang: document.documentElement.lang, card: box(document.querySelector('.sb-card')), names: [...document.querySelectorAll('.rail .tool > span:last-child')].map((name) => { const range = document.createRange(); range.selectNodeContents(name); return box(range) }) }
+      return { lang: document.documentElement.lang, card: box(document.querySelector('.sb-card')), names: [...document.querySelectorAll('.stage-bar .tool > span:last-child')].map((name) => { const range = document.createRange(); range.selectNodeContents(name); return box(range) }) }
     })
     assert.equal(bar.lang, locale); assert.equal(bar.names.length, 5, 'five tools: ' + locale)
     assert.ok(bar.names.every((name) => name.right - name.left > 0 && name.left >= bar.card.left && name.right <= bar.card.right && name.bottom <= bar.card.bottom), 'tool names stay in the bar: ' + locale)
@@ -255,7 +255,7 @@ try {
   // a new text starts clear of the AI label; its colours stand six in a row, and so does the stage's background
   // (square: where the label reaches lowest)
   const shape = await page.evaluate(() => { const { store } = window.__stage, { width, height } = store.get(); store.set({ width: 1080, height: 1080 }); return { was: { width, height }, chosen: store.selected() } })
-  await page.locator('.rail .tool').nth(2).click(); await page.locator('.swatches').first().waitFor()
+  await page.locator('[data-tool=text]').click(); await page.locator('.swatches').first().waitFor()
   const added = await page.evaluate(() => { const { store } = window.__stage, scene = store.get(), label = document.querySelector('.ai-label'); return { id: store.selected(), top: scene.items.find((i) => i.id === store.selected()).y, label: label.offsetTop + label.offsetHeight } })
   assert.ok(added.label > 0 && added.top > added.label, 'clear of the AI label: ' + JSON.stringify(added))
   const grids = () => page.locator('.swatches').evaluateAll((all) => all.map((grid) => Object.values(Object.groupBy([...grid.querySelectorAll('.swatch')], (one) => one.offsetTop)).map((row) => row.length)))

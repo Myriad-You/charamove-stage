@@ -1,7 +1,7 @@
 // The two ways a character comes onto the stage, behind one button: 放一个角色 (your own) and 请朋友上台 (a friend's,
 // 好友联播). Each is a card of its own (Rail.tsx, CollabPanel.tsx) under this same head, so they read as one with two pages.
 import { useEffect, useRef } from 'react'
-import { X } from 'lucide-react'
+import { UserPlus, X } from 'lucide-react'
 import { roomState, useRoom } from '../collab/session'
 import { features } from '../core/platform'
 import { tr } from '../i18n'
@@ -20,10 +20,19 @@ export function FriendState() {
 let moved: Page | null = null
 
 /** opens the card, on the friends' page while someone waits to be let in; or closes it */
-export function toggleOntoStage() {
+function toggleOntoStage() {
   const { pop } = ui.get()
   moved = null
   ui.setPop(pop === 'add' || pop === 'collab' ? null : features.collab && roomState().pending.length ? 'collab' : 'add')
+}
+
+/** 角色: stands with the cast, after the last of them (StageBar.tsx) */
+export function OntoStageButton({ onUse }: { onUse: () => void }) {
+  const { pop } = useUi(), waiting = useRoom().pending.length
+  return <button data-tool="add" className={`tool${pop === 'add' || pop === 'collab' ? ' on' : ''}`} title={features.collab ? `${tr('放一个角色')} / ${tr('请朋友上台')}` : tr('放一个角色')}
+    aria-label={tr('角色') + (features.collab && waiting ? ` · ${tr('等你接纳')} ${waiting}` : '')} onClick={() => { onUse(); toggleOntoStage() }}>
+    <UserPlus size={20} />{features.collab && <FriendState />}<span>{tr('角色')}</span>
+  </button>
 }
 
 export function OntoStageHead({ page, onClose }: { page: Page; onClose: () => void }) {
