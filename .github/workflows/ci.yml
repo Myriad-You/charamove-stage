@@ -194,8 +194,21 @@ jobs:
         run: node --test dist/test/blivechat.test.js
       - name: Install it silently
         run: node scripts/smoke-stage-win.mjs install release-stage
+      # the machine's screen is narrower than the app's window: a wider one shows all of it in the picture kept below
+      - name: Widen the screen
+        shell: pwsh
+        continue-on-error: true
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
       - name: Start the installed app until its editor answers
         run: node scripts/smoke-stage-win.mjs launch
+      # its window with the page's own title bar and Windows' buttons in it, which no check here can judge
+      - name: Keep a picture of the running app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-app-picture
+          path: desktop/release-stage/smoke/running.png
+          if-no-files-found: warn
+          retention-days: 7
       - name: Uninstall it silently, with its app data
         run: node scripts/smoke-stage-win.mjs uninstall --delete-app-data
       - name: Keep the installer and logs of a failed run

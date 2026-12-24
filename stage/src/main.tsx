@@ -20,6 +20,7 @@ import { lostKey, migrateKeys } from './core/secrets'
 import { memory } from './memory'
 import { setSiteName } from './i18n'
 import { SITE } from './host'
+import { startTitleBar } from './titleBar'
 import './styles.css'
 
 // the dev server only: the live objects, for measuring motion and testing from the console
@@ -29,7 +30,7 @@ if (import.meta.env.DEV) Object.assign(window, { __stage: { onHeard, onConv, act
 setSiteName(SITE.name)
 
 // the desktop app: keys saved the old way move to the system's encrypted store, all at once as it starts
-if (!isOutput) void migrateKeys()
+if (!isOutput) { void migrateKeys(); startTitleBar() }
 
 // ?output=1: the output window (Output.tsx), else the editor (an error while drawing it: ErrorBoundary.tsx, not a blank
 // window)
