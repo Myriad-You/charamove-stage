@@ -222,7 +222,7 @@ try {
     await page.evaluate(() => document.querySelector('.stage-bar').classList.add('still', 'open'))
     const bar = await page.evaluate(() => {
       const box = (element) => { const { left, right, top, bottom } = element.getBoundingClientRect(); return { left, right, top, bottom } }
-      return { lang: document.documentElement.lang, card: box(document.querySelector('.sb-card')), names: [...document.querySelectorAll('.rail .tool span')].map((name) => { const range = document.createRange(); range.selectNodeContents(name); return box(range) }) }
+      return { lang: document.documentElement.lang, card: box(document.querySelector('.sb-card')), names: [...document.querySelectorAll('.rail .tool > span:last-child')].map((name) => { const range = document.createRange(); range.selectNodeContents(name); return box(range) }) }
     })
     assert.equal(bar.lang, locale); assert.equal(bar.names.length, 5, 'five tools: ' + locale)
     assert.ok(bar.names.every((name) => name.right - name.left > 0 && name.left >= bar.card.left && name.right <= bar.card.right && name.bottom <= bar.card.bottom), 'tool names stay in the bar: ' + locale)

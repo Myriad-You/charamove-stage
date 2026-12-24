@@ -7,14 +7,8 @@ import { participants, store, useScene, type CharacterItem } from '../scene'
 import { cancel as pttCancel, release as pttRelease, usePtt } from '../ptt'
 import { actors, onActors } from '../actors'
 import { tr } from '../i18n'
-import { useRoom } from '../collab/session'
+import { FriendState } from './OntoStage'
 import { faceCharacter } from '../control'
-
-/** 好友联播's state where it is entered: on (a dot), and friends asking to join (how many) */
-export function FriendState() {
-  const collab = useRoom()
-  return <span className="friend-state">{collab.phase === 'on' && <i className="live-dot on" />}{collab.pending.length > 0 && <span className="room-count" title={tr('等你接纳')}>{collab.pending.length}</span>}</span>
-}
 
 type Talk = ReturnType<typeof useConversation>
 

@@ -18,7 +18,7 @@ import { features } from '../core/platform'
 import { desktop } from '../desktopBridge'
 import { ui, useUi } from './ui'
 import { useNarrow } from './hooks'
-import { FriendState } from './Cast'
+import { FriendState } from './OntoStage'
 import { RecordButton } from './RecordCard'
 import { throwsName } from '../throws'
 

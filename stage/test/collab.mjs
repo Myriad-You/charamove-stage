@@ -78,7 +78,7 @@ try {
       store.replace({ ...scene, items: [character] }); store.select(key)
     }, { format, index })
     await page.waitForFunction(() => window.__stage.actors.size === 1 && [...window.__stage.actors.values()][0].status === 'ready')
-    await page.locator('.cast-friend').click(); await page.getByLabel('你的名字', { exact: true }).fill(['Host', 'Guest', 'Third'][index])
+    await page.locator('[data-tool=add]').click(); await page.locator('.popover.add [data-page=collab]').click(); await page.getByLabel('你的名字', { exact: true }).fill(['Host', 'Guest', 'Third'][index])
   }
   const [host, guest, third] = pages
   await host.locator('.collab-service summary').click(); await host.getByLabel('服务地址', { exact: true }).fill(service); await host.getByRole('button', { name: '分享并创建好友联播' }).click()
@@ -86,10 +86,15 @@ try {
   for (const [index, page] of [guest, third].entries()) {
     await page.getByRole('button', { name: '加入好友联播', exact: true }).click(); await page.getByLabel('朋友的邀请码', { exact: true }).fill(invite); await page.getByRole('button', { name: '分享并申请加入' }).click(); await page.getByText('等待房主接纳', { exact: true }).waitFor()
     assert.equal(await page.locator('.room-members').count(), 0)
-    // the host sees the request where 好友联播 is entered: 请朋友上台 counts who waits, by the room's dot
-    await host.locator('.cast-friend .room-count').filter({ hasText: '1' }).waitFor(); assert.equal(await host.locator('.cast-friend .live-dot.on').count(), 1)
+    // the host sees the request where 好友联播 is entered: the bar's 角色 counts who waits, in the place of the room's dot
+    await host.locator('[data-tool=add] .room-count').filter({ hasText: '1' }).waitFor(); assert.equal(await host.locator('[data-tool=add] .live-dot.on').count(), 1)
+    // closed, and opened again: with someone at the door it opens on the friends' page
+    await host.locator('.collab-panel [data-close]').click(); await host.screenshot({ path: join(artifacts, 'waiting.png') }); await host.setViewportSize({ width: 800, height: 900 }); await host.screenshot({ path: join(artifacts, 'waiting-800.png') }); await host.setViewportSize({ width: 1440, height: 900 }); assert.match(await host.locator('[data-tool=add]').getAttribute('aria-label'), /^角色 · 等你接纳 1$/)
+    // however close the buttons stand, the number is whole
+    for (const width of [800, 1440]) { await host.setViewportSize({ width, height: 900 }); await host.waitForFunction(() => { const count = document.querySelector('[data-tool=add] .room-count'), next = document.querySelector('[data-tool=caption]'), b = count.getBoundingClientRect(), z = (e) => Number(getComputedStyle(e).zIndex) || 0; return b.width === 16 && z(count.closest('.tool')) > z(next) }) }
+    await host.locator('[data-tool=add]').click()
     await host.locator('.collab-pending .room-member').filter({ hasText: index ? 'Third' : 'Guest' }).getByRole('button', { name: '接纳', exact: true }).click()
-    await host.locator('.cast-friend .room-count').waitFor({ state: 'detached' })
+    await host.locator('[data-tool=add] .room-count').waitFor({ state: 'detached' })
     for (const target of pages.slice(0, index + 2)) await target.waitForFunction((count) => window.__stage.actors.size === count && [...window.__stage.actors.values()].every((actor) => actor.status === 'ready'), index + 2, { timeout: 30000 })
     if (index === 0) await host.evaluate(async () => { const { record } = await import('/src/tape.ts'); window.testTake = await record(false) })
   }

@@ -15,7 +15,7 @@
 
 .stage-bar .sb-cell { position: static; flex: none; justify-content: flex-start; gap: 0; height: 44px; min-height: 0; padding: 0 4px; border: 0; border-radius: 22px; background: none; color: var(--fg); transition: padding var(--move), border-radius var(--move), height var(--move); }
 .stage-bar .sb-cell:hover { background: var(--hover); }
-.stage-bar .sb-cell.selected, .stage-bar .sb-cell.on { background: var(--accent-soft); }
+.stage-bar .sb-cell.selected { background: var(--accent-soft); }
 .stage-bar.open .sb-cell { height: 48px; border-radius: 12px; }
 .sb-name { width: 0; overflow: hidden; opacity: 0; line-height: 16px; transition: width var(--move), margin var(--move), opacity .12s; }
 .sb-name > span { display: flex; flex-direction: column; width: max-content; text-align: left; }
@@ -24,10 +24,10 @@
 .sb-name small { min-width: 50px; max-width: 116px; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--fg-2); white-space: nowrap; }
 .sb-name small.s-speaking { color: var(--ok); }
 .sb-name small.s-yours { color: #a35f00; }
-.cast-friend .sb-name b, .sb-more .sb-name b { font-weight: 500; color: var(--fg-2); }
-/* which names there is room for (StageBar.tsx): all; not 请朋友上台; none */
-.stage-bar.open.names-all .sb-cell, .stage-bar.open.names-cast .sb-cell:not(.cast-friend) { padding: 0 8px 0 5px; }
-.stage-bar.open.names-all .sb-name, .stage-bar.open.names-cast .sb-cell:not(.cast-friend) .sb-name { width: var(--w); margin-left: 8px; opacity: 1; transition: width var(--move), margin var(--move), opacity .16s 70ms; }
+.sb-more .sb-name b { font-weight: 500; color: var(--fg-2); }
+/* the names, where there is room for them (StageBar.tsx) */
+.stage-bar.open.named .sb-cell { padding: 0 8px 0 5px; }
+.stage-bar.open.named .sb-name { width: var(--w); margin-left: 8px; opacity: 1; transition: width var(--move), margin var(--move), opacity .16s 70ms; }
 
 .stage-bar .face { position: relative; flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; }
 .stage-bar .face > em, .stage-bar .face .pic { display: grid; place-items: center; width: 36px; height: 36px; overflow: hidden; border-radius: 50%; }
@@ -36,8 +36,6 @@
 .stage-bar .face img { display: block; width: 36px; height: 36px; object-fit: cover; }
 .stage-bar .face .close img { transform: scale(1.95); transform-origin: 50% 14%; }
 .sb-more .face > em { background: var(--hover); color: var(--fg-2); }
-.cast-friend .face { border: 1.5px dashed #c9c3b8; color: var(--fg-2); }
-.cast-friend.on .face { border-color: var(--accent); color: var(--accent); }
 .stage-bar .face.s-speaking > :first-child { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--ok); }
 .stage-bar .face.s-yours > :first-child { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--wait); }
 .sb-cell.away .face > :first-child { opacity: .4; filter: grayscale(1); }
@@ -47,15 +45,18 @@
 .stage-bar .mark.s-speaking b { width: 2px; height: 7px; border-radius: 1px; }
 .stage-bar .mark.s-speaking b:nth-child(2) { height: 10px; }
 .stage-bar .mark.s-speaking b:nth-child(3) { height: 5px; }
-.cast-friend .friend-state { position: absolute; right: -4px; bottom: -4px; margin: 0; }
 
-.stage-bar .rail .tool { flex: none; flex-direction: column; justify-content: center; gap: 0; min-width: 58px; height: 44px; min-height: 0; padding: 0 3px; border: 0; border-radius: 12px; background: var(--panel); font-size: 12px; line-height: 15px; color: var(--fg-2); transition: height var(--move); }
+.stage-bar .rail .tool { position: relative; flex: none; flex-direction: column; justify-content: center; gap: 0; min-width: 58px; height: 44px; min-height: 0; padding: 0 3px; border: 0; border-radius: 12px; background: var(--panel); font-size: 12px; line-height: 15px; color: var(--fg-2); transition: height var(--move); }
 .stage-bar .rail .tool svg { flex: none; width: 18px; height: 18px; }
+/* 好友联播 on, or how many ask to come on: at the icon's corner, over the button beside it where they stand close */
+.stage-bar .rail .friend-state { position: absolute; z-index: 1; top: 3px; left: calc(50% + 5px); margin: 0; pointer-events: none; }
+.stage-bar .rail .friend-state:has(.room-count) .live-dot { display: none; }
+.stage-bar .rail .tool:has(.room-count) { z-index: 1; }
 .stage-bar .rail .tool:hover { background: var(--hover); color: var(--fg); }
 .stage-bar .rail .tool.on { background: var(--accent-soft); color: var(--accent); }
-.stage-bar .rail .tool span { height: 0; overflow: hidden; opacity: 0; white-space: nowrap; transition: height var(--move), opacity .12s; }
+.stage-bar .rail .tool > span:last-child { height: 0; overflow: hidden; opacity: 0; white-space: nowrap; transition: height var(--move), opacity .12s; }
 .stage-bar.open .rail .tool { height: 48px; }
-.stage-bar.open .rail .tool span { height: 17px; padding-top: 2px; opacity: 1; transition: height var(--move), opacity .16s 70ms; }
+.stage-bar.open .rail .tool > span:last-child { height: 17px; padding-top: 2px; opacity: 1; transition: height var(--move), opacity .16s 70ms; }
 /* the window is not much wider than a phone's: closer together, so the tools keep their names */
 .stage-bar.tight :is(.rail, .sb-cast) { gap: 0; }
 .stage-bar.tight .rail .tool { min-width: 42px; padding: 0 1px; font-size: 11px; }
@@ -74,7 +75,7 @@
 .sb-guide { flex: none; gap: 7px; height: 32px; padding: 0 12px 0 8px; border: 0; border-radius: 999px; background: var(--hover); font-size: 12px; white-space: nowrap; }
 .sb-guide b { font-weight: inherit; }
 .sb-guide i { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle, var(--panel) 44%, transparent 47%), conic-gradient(var(--ok) calc(var(--done) * 100%), #d8d3c9 0); }
-/* at the stage's side, not over the middle, where the face is that the steps are about */
+/* at the stage's side, not over the middle, where the face is that the steps are about (a small window has no room beside it) */
 .sb-steps { position: absolute; top: calc(100% + 10px); left: 32px; width: 264px; max-height: calc(100vh - 260px); padding: 4px; overflow-y: auto; pointer-events: auto; }
 .panels-folded .sb-steps { left: -80px; }
 .sb-steps[hidden] { display: none; }

@@ -77,7 +77,7 @@ export default function App() {
   useLocale()
   const { mode, scene } = useScene()
   const hasAI = participants(scene).some((c) => c.lines === 'ai')
-  const { pop, settingsTab, settingsModel, forStart, voiceSetup, back, detourBack, log, logView, castOpen, note, blankScene } = useUi()
+  const { pop, settingsTab, settingsModel, forStart, voiceSetup, back, detourBack, log, logView, castOpen, note, blankScene, beside } = useUi()
   // the right panel folded to a tab (⌘\), remembered
   const [bare, setBareNow] = useState(() => { try { return localStorage.getItem(FOLDED) === '1' } catch { return false } })
   const setBare = (b: boolean | ((b: boolean) => boolean)) => setBareNow((x) => {
@@ -303,7 +303,7 @@ export default function App() {
         <CrowdNotice insets={insets} />
         <DemoLoading insets={insets} />
         <UpdateNote insets={insets} />
-        {!narrow && <StageBar top={bar.top} onFriend={onFriend} friendOn={pop === 'collab'} guide={guide} onCard={setCardAt} />}
+        {!narrow && <StageBar top={bar.top} guide={guide} onCard={setCardAt} />}
         {((pop === 'start' && (scene.items.length > 0 || blankScene === scene.id)) || (narrow && !scene.items.length && !pop && blankScene !== scene.id)) && <div className="start-overlay"><StartPage onGoal={(g, p) => void pickGoal(g, p)} onTemplate={template} onAdd={() => ui.setPop('add')} onClose={() => ui.setPop(null)} /></div>}
         {bare ? <PanelTab onOpen={() => setBare(false)} /> : <Panel onFold={() => setBare(true)} onAccount={ui.openAccount} onVoice={(id) => ui.openModels('speech', false, null, id)} />}
         {narrow && <Cast onFriend={onFriend} friendOn={pop === 'collab'} guide={guide?.()} />}
@@ -315,11 +315,11 @@ export default function App() {
         {pop === 'checklist' && <Checklist goal={goal} partner={partner} blocked={blockedNotice || undefined} onStart={() => void startNow()} onFix={fix} onClose={() => ui.setPop(null)} />}
         {pop === 'start-options' && <StartOptionsCard goal={goal} partner={partner} onClose={() => ui.setPop(detourBack)} />}
         {kept('mixer') && <Kept on={pop === 'mixer'}><Suspense fallback={null}><MixerPanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('speech', false, 'mixer')} /></Suspense></Kept>}
-        {features.collab && kept('collab') && <Kept on={pop === 'collab'}><Suspense fallback={null}><CollabPanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('speech', false, 'collab')} /></Suspense></Kept>}
+        {features.collab && (kept('collab') || (beside && pop === 'add')) && <Kept on={pop === 'collab'}><Suspense fallback={null}><CollabPanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('speech', false, 'collab')} /></Suspense></Kept>}
         {kept('live') && <Kept on={pop === 'live'}><Suspense fallback={null}><LivePanel goal={goal} partner={partner} onClose={() => ui.setPop(detourBack)} /></Suspense></Kept>}
         {pop === 'realtime' && <Suspense fallback={null}><RealtimePanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('realtime', false, 'realtime')} /></Suspense>}
         {log && <Suspense fallback={null}><Transcript view={logView} setView={(view) => ui.set({ logView: view })} onClose={() => ui.set({ log: false })} right={bare ? 80 : 324} /></Suspense>}
-        {pop === 'add' && <AddCharacter onClose={() => ui.setPop(null)} onSignIn={() => ui.set({ settingsTab: 'account', pop: 'settings' })} />}
+        {(pop === 'add' || (beside && pop === 'collab')) && <Kept on={pop === 'add'}><AddCharacter onClose={() => { if (ui.get().pop === 'add') ui.setPop(null) }} onSignIn={() => ui.set({ settingsTab: 'account', pop: 'settings' })} /></Kept>}
         {pop === 'widgets' && <Suspense fallback={null}><WidgetsPanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('chat')} /></Suspense>}
         {pop === 'settings' && <><div className="scrim" onPointerDown={ui.closeSettings} /><Suspense fallback={<SettingsLoading />}><SettingsCard key={voiceSetup ?? 'settings'} forVoice={voiceSetup} initialTab={settingsTab} initialModel={settingsModel} forStart={forStart} returns={back !== null} onContinue={continueAfterModel} onResetLayout={resetLayout} onAdd={() => ui.set({ forStart: false, pop: 'add' })} onClose={ui.closeSettings} /></Suspense></>}
         {kept('record') && <Kept on={pop === 'record'}><RecordCard onClose={() => ui.setPop(null)} onVoices={() => ui.openModels('speech', false, 'record')} onModel={() => ui.openModels('chat', false, 'record')} /></Kept>}
