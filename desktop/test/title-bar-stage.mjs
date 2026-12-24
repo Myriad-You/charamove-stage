@@ -38,6 +38,10 @@ try {
   assert.deepEqual([now.bar, now.button, now.name, now.modes], ['drag', 'no-drag', 'no-drag', 'no-drag'])
   assert.ok(now.left > 80, `beside the window's buttons: ${now.left}`); await buttonsAt(21)
 
+  // with 更多 open a press on the bar is the page's, not the window's, so that it closes
+  await page.locator('.more-button').click(); await page.locator('.more-menu .dropdown').waitFor(); assert.equal((await look()).bar, 'no-drag')
+  await page.keyboard.press('Escape'); await page.locator('.more-menu .dropdown').waitFor({ state: 'detached' }); assert.equal((await look()).bar, 'drag')
+
   // a preview, and back
   await page.evaluate(() => window.__stage.store.setMode('show')); await page.locator('.app.show').waitFor(); await buttonsAt(10)
   assert.equal((await look()).top, 34)
