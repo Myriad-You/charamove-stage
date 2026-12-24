@@ -60,16 +60,24 @@ try {
   await page.locator('.console .start-button', { hasText: '开始聊天' }).click(); await page.waitForFunction(() => !!window.microphone)
   await page.locator('.status-line .st-tag').filter({ hasText: '等你说话' }).waitFor()
   assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
-  await app.evaluate(async ({ BrowserWindow }) => { const window = BrowserWindow.getAllWindows()[0]; await new Promise((resolve) => { window.once('minimize', resolve); window.minimize() }) })
-  assert.equal(await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].isMinimized()), true)
+  // out of sight: minimized. macOS at times takes a program's request to minimize and does nothing (a plain
+  // AppKit window's too), with no event to say so: the window is hidden then, out of sight as well, though the page is not
+  // told that it was minimized
+  const away = await app.evaluate(async ({ BrowserWindow }) => {
+    const window = BrowserWindow.getAllWindows()[0], until = Date.now() + 15000; window.minimize()
+    while (!window.isMinimized() && Date.now() < until) await new Promise((resolve) => setTimeout(resolve, 100))
+    if (window.isMinimized()) return 'minimized'
+    window.hide(); return window.isVisible() ? 'in sight' : 'hidden (the system did not minimize it)'
+  })
+  assert.notEqual(away, 'in sight')
   await page.evaluate(() => window.microphone.gain.gain.setValueAtTime(.12, window.microphone.context.currentTime))
   await new Promise((resolve) => setTimeout(resolve, 650))
   await page.evaluate(() => window.microphone.gain.gain.setValueAtTime(0, window.microphone.context.currentTime))
   await page.waitForFunction(() => document.body.textContent.includes('后台语音测试'))
   assert.equal(requests.filter((path) => path === '/fixture/audio/transcriptions').length, 1)
   assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
-  report.background = 'minimized native Stage keeps capturing, transcribes through HTTP/IPC and saves the utterance'
-  await app.evaluate(({ BrowserWindow }) => { const window = BrowserWindow.getAllWindows()[0]; window.restore(); window.focus() })
+  report.background = away + ': native Stage keeps capturing, transcribes through HTTP/IPC and saves the utterance'
+  await app.evaluate(({ BrowserWindow }) => { const window = BrowserWindow.getAllWindows()[0]; window.restore(); window.show(); window.focus() })
   await toggle.click(); assert.equal(await toggle.getAttribute('aria-pressed'), 'false')
   assert.equal(await page.evaluate(() => window.microphone.stream.getAudioTracks()[0].readyState), 'ended')
   await page.screenshot({ path: join(artifacts, 'native-handsfree.png') })
