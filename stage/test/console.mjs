@@ -51,7 +51,12 @@ try {
   await page.screenshot({ path: join(artifacts, 'hover.png') })
   for (const name of ['跳过这句', '暂停', '结束']) await press(page.locator('.controls').getByRole('button', { name, exact: true }))
   assert.deepEqual(await did(), ['next', 'pause', 'stop'])
-  await page.mouse.move(400, 300); await page.locator('.control').nth(2).hover(); await page.waitForTimeout(300); await page.mouse.dblclick(...await page.locator('.control').nth(2).boundingBox().then((b) => [b.x + b.width / 2, b.y + b.height / 2]))
+  // the events' own times decide, so they are given: over the button at 1000, pressed at 1500 and 1600
+  await page.evaluate(() => {
+    const button = document.querySelectorAll('.control')[2], send = (event, at) => { Object.defineProperty(event, 'timeStamp', { value: at }); button.dispatchEvent(event) }
+    const pointer = (type, at) => send(new PointerEvent(type, { bubbles: true, pointerType: 'mouse' }), at), click = (at) => send(new MouseEvent('click', { bubbles: true, detail: 1 }), at)
+    pointer('pointerover', 1000); for (const at of [1500, 1600]) { pointer('pointerdown', at); click(at + 10) }
+  })
   assert.deepEqual(await did(), ['pause'], 'a double click is one press')
 
   // an error stands beside the controls: they and the stage's zoom stay where they are
@@ -90,10 +95,13 @@ try {
       if (width !== 390) await page.screenshot({ path: join(artifacts, `phone-${locale}-${width}.png`), clip: { x: 0, y: 480, width, height: 220 } })
     }
   }
+  // on a clock of its own: the second tap has three seconds, however slow the machine
+  await page.clock.install(); await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60000))
   const end = page.locator('.control.end'); await end.tap(); assert.deepEqual(await did(), []); assert.match(await end.getAttribute('aria-label'), /再点一次/)
   await page.screenshot({ path: join(artifacts, 'again.png') })
-  await end.tap(); assert.deepEqual(await did(), ['stop'])
-  await end.tap(); await page.waitForFunction(() => !document.querySelector('.control.again')); await end.tap(); assert.deepEqual(await did(), [], 'two taps far apart end nothing')
+  await page.clock.runFor(2500); await end.tap(); assert.deepEqual(await did(), ['stop'])
+  await end.tap(); await page.clock.runFor(3100); assert.equal(await page.locator('.control.again').count(), 0)
+  await end.tap(); assert.deepEqual(await did(), [], 'two taps far apart end nothing')
   assert.deepEqual(errors, []); console.log(JSON.stringify({ ok: true, artifacts }))
 } catch (error) { await page?.screenshot({ path: join(artifacts, 'failure.png') }).catch(() => {}); console.error(artifacts, errors); throw error }
 finally { await browser?.close(); server?.kill() }

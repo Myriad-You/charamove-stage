@@ -80,10 +80,11 @@ try {
     // does nothing
     await page.setViewportSize({ width: 1100, height: 700 })
     const box = (selector) => page.locator(selector).boundingBox(), controls = page.locator('.controls .control')
-    const bar = await box('.controls'), card = await box('.console-card'), caption = await box('.caption')
+    // the stage is laid out again a moment after the window
+    await page.waitForFunction(() => { const r = (sel) => document.querySelector(sel).getBoundingClientRect(); return r('.caption').bottom <= r('.controls').top })
+    const bar = await box('.controls'), card = await box('.console-card')
     assert.equal(await controls.count(), 4); assert.ok(bar.height < 40 && bar.width > bar.height * 5, 'long and flat')
     assert.ok(bar.y + bar.height <= card.y && Math.abs(bar.x + bar.width - card.x - card.width) < 2, 'over the right end')
-    assert.ok(caption.y + caption.height <= bar.y, 'clear of the caption')
     const places = () => controls.evaluateAll((all) => all.map((e) => [e.getBoundingClientRect().left, e.getBoundingClientRect().width]))
     const rest = await places()
     for (let i = 0; i < 4; i++) { await controls.nth(i).hover(); await page.waitForTimeout(260); assert.deepEqual(await places(), rest, 'nothing moves') }
