@@ -101,7 +101,7 @@ try {
     if (index === 0) await host.evaluate(async () => { const { record } = await import('/src/tape.ts'); window.testTake = await record(false) })
   }
   // a friend's character stands in the bar over the stage with the friend's name
-  assert.equal(await host.locator('.sb-cast .actor-select', { hasText: '朋友 · Guest' }).count(), 1)
+  assert.equal(await host.locator('.sb-cast .actor-select[aria-label*="朋友 · Guest"]').count(), 1)
   report.formats = await Promise.all(pages.map((page) => page.evaluate(() => [...window.__stage.actors.values()].map((actor) => actor.format).sort())))
   for (const formats of report.formats) assert.deepEqual(formats, ['livliv', 'png', 'vrm'])
   report.audio = await Promise.all(pages.map((page) => meter(page))); for (const values of report.audio) { assert.equal(values.length, 2); assert.ok(values.every((value) => value.peak > .005), JSON.stringify(values)) }

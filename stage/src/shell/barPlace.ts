@@ -3,7 +3,7 @@
 import { fitted, type Insets } from '../Stage'
 
 /** its height with the names, and the least it keeps from the top bar and from what is under it */
-const HEIGHT = 60, GAP = 8
+const HEIGHT = 56, GAP = 8
 /** a stage narrower than this, on the screen, gives the bar its own room */
 const NARROW = 700
 
