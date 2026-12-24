@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import { zipSync } from 'fflate'
 import driver from '@myriad-you/figure-player/driver.json' with { type: 'json' }
 import { playbackIn } from '../src/bodies/figureFiles'
-import { driverOf, faceDriver, figureExpressions, placeFigure, similarity, through } from '../src/bodies/figureMap'
+import { driverOf, faceDriver, figureExpressions, placeFigure, similarity, spread, through } from '../src/bodies/figureMap'
 import { readManifest } from '../src/collab/protocol'
 import { checkFigure, figureFilesOf, figureInZip } from '../src/modelCheck'
 
@@ -72,6 +72,24 @@ test('the turn, scale and shift between two lists of points', () => {
   assert.equal(similarity([1, 1, 1, 1], [2, 2, 2, 2]), null)
 })
 
+test('some of a turning face\'s points tell where it went as well as all of them', () => {
+  assert.deepEqual(spread(5), [0, 1, 2, 3, 4])
+  // rows of points as a face has them, by sizes where every so-many-th point falls on two or three columns
+  for (const [w, h] of [[54, 64], [52, 65], [78, 90], [12, 72], [53, 80]]) {
+    const rest: number[] = [], to: number[] = [], turn = Math.PI / 9
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const x = i / (w - 1) * 2 - 1, y = j / (h - 1) * 2 - 1, z = Math.sqrt(1 - .8 * x * x * .6 - .6 * y * y * .6)
+      rest.push(x / 2, y / 2); to.push((x * Math.cos(turn) + z * Math.sin(turn)) / 2, y / 2)
+    }
+    const some = spread(w * h), pick = (list: number[]) => some.flatMap((i) => [list[2 * i], list[2 * i + 1]])
+    assert.ok(some.every((i) => i >= 0 && i < w * h) && new Set(some).size === some.length, `${w}x${h}: each once`)
+    const all = similarity(rest, to)!, few = similarity(pick(rest), pick(to))!
+    for (const [x, y] of [[0, 0], [0, -.6], [.5, 0]]) {
+      const [ax, ay] = through(all, x, y), [bx, by] = through(few, x, y)
+      assert.ok(Math.hypot(ax - bx, ay - by) < .01, `${w}x${h}: ${Math.hypot(ax - bx, ay - by)} of its width off`)
+    }
+  }
+})
 test('a figure is found in a folder or a zip: at the top, in figure/, or a folder further in', async () => {
   assert.deepEqual(figureFilesOf(['a/manifest.json', 'a/atlas.png', 'a/b/manifest.json', 'a/b/atlas.png']), { manifest: 'a/manifest.json', atlas: 'a/atlas.png' })
   assert.equal(figureFilesOf(['manifest.json', 'other/atlas.png']), null)

@@ -3,7 +3,7 @@ import { LivLivError, type PlaybackPose } from '@livliv-dev/player'
 import { refused } from './modelCheck'
 import { startFaceTracking, type FaceTracking } from '@livliv-dev/player/tracking'
 import { createSpeech, startLipSync, type LipSync, type LipSyncOptions, type Speech } from '@livliv-dev/player/voice'
-import { onQuality, pixelRatio } from './quality'
+import { characterRate, onQuality, pixelRatio } from './quality'
 import { can, formatOf, makePlayer, setPixelated, sourceOf, type Format, type StagePlayer } from './bodies'
 import { busGain, onMixer } from './mixer'
 import { startInputTracking, type InputTracking } from './inputTracking'
@@ -108,7 +108,7 @@ export class Actor {
     this.player = makePlayer(canvas, this.format, { renderWhenHidden: !isOutput && !item.remote, autoplay: !isOutput && !item.remote, idle: !isOutput && !item.remote && (item.driver === 'pointer' || item.tuning.idle) })
     if (!isOutput && !item.remote) this.player.parameterProfile = item.tuning.tracking
     this.player.maxPixelRatio = pixelRatio()
-    this.offQuality = onQuality(() => { this.player.maxPixelRatio = pixelRatio() })
+    this.offQuality = onQuality(() => { this.player.maxPixelRatio = pixelRatio(); this.player.maxFrameRate = characterRate(!!this.item.hidden) })
     this.lastPose = this.player.getPose()
     this.voice = createSpeech(this.player, this.speechOptions)
     this.reactions = new ReactionDirector({
@@ -245,7 +245,9 @@ export class Actor {
   keepUp(now: number) {
     if (isOutput || this.item.remote || this.disposed || this.status !== 'ready' || !this.player.playing) return
     if (now - this.loopAt < (document.hidden ? 150 : 1000)) { this.stepAt = 0; return }
-    const dt = this.stepAt ? Math.min(0.05, (now - this.stepAt) / 1000) : 1 / 30
+    const gap = 1000 / this.player.maxFrameRate  // the clock ticks every 33 ms; one drawn less often waits for its turn
+    if (this.stepAt && now - this.stepAt < gap - 10) return
+    const dt = this.stepAt ? Math.min(Math.max(0.05, gap / 500), (now - this.stepAt) / 1000) : 1 / 30
     this.stepAt = now; this.stepping = true
     try {
       const draw = (this.player as unknown as { draw?: (dt: number) => void }).draw
@@ -315,7 +317,8 @@ export class Actor {
   }
 
   follow(pose: PlaybackPose) {
-    const now = performance.now(), dt = Math.min(0.05, (now - this.followedAt) / 1000)
+    // a friend's hidden character sends its pose every 62 ms (quality.ts): its hair keeps to the clock all the same
+    const now = performance.now(), dt = Math.min(0.125, (now - this.followedAt) / 1000)
     this.followedAt = now
     this.lastPose = pose
     if (this.status === 'ready') this.player.renderPose(pose, dt)
@@ -332,6 +335,7 @@ export class Actor {
     this.item = item
     if (item.reactions?.enabled === false || item.reactions?.intensity === 0 || !['auto', 'mic'].includes(item.driver)) this.reactions.stop()
     if (this.listening && item.reactions?.listen === false) this.reactions.stop()
+    this.player.maxFrameRate = characterRate(!!item.hidden)
     this.player.bodyMotion = item.tuning.bodyMotion
     setPixelated(this.player, item.tuning.pixelated)
     if (!isOutput && !item.remote) Object.assign(this.player.view, item.tuning.view)

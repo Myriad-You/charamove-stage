@@ -80,7 +80,11 @@ try {
   // Back-to-front drawing uses the same attachment; hiding the parent also hides its prop.
   await page.evaluate(() => { const s = window.__stage.store, items = s.get().items; s.set({ items: [items.find((i) => i.id === 'hat'), ...items.filter((i) => i.id !== 'hat')] }); s.patch('c2', { hidden: true }) })
   await page.waitForFunction(() => getComputedStyle(document.querySelector('.placed.image')).visibility === 'hidden')
+  // a hidden character is drawn only as often as a player draws at least, and in full again once shown (src/quality.ts)
+  const rate = (value) => page.waitForFunction((value) => window.__stage.actors.get('c2').player.maxFrameRate === value, value)
+  await rate(16)
   await page.evaluate(() => window.__stage.store.patch('c2', { hidden: false }))
+  await rate(Infinity)
   const beforeShape = await geometry()
   await page.evaluate(async () => { const s = window.__stage.store, scene = s.get(), { reshape } = await import('/src/scene.ts'); s.set({ width: 1600, height: 900, items: reshape(scene.items, 800, 450, 1600, 900) }) })
   await page.waitForTimeout(150); const afterShape = await geometry(); near(afterShape.w, beforeShape.w * 2, 1)
