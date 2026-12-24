@@ -97,7 +97,7 @@ try {
     }
     await host.locator('.collab-pending .room-member').filter({ hasText: index ? 'Third' : 'Guest' }).getByRole('button', { name: '接纳', exact: true }).click()
     await host.locator('[data-tool=add] .room-count').waitFor({ state: 'detached' })
-    for (const target of pages.slice(0, index + 2)) await target.waitForFunction((count) => window.__stage.actors.size === count && [...window.__stage.actors.values()].every((actor) => actor.status === 'ready'), index + 2, { timeout: 30000 })
+    for (const target of pages.slice(0, index + 2)) await target.waitForFunction((count) => window.__stage.actors.size === count && [...window.__stage.actors.values()].every((actor) => actor.status === 'ready'), index + 2, { timeout: testTimeout(30000) })
     if (index === 0) await host.evaluate(async () => { const { record } = await import('/src/tape.ts'); window.testTake = await record(false) })
   }
   // a friend's character stands in the bar over the stage with the friend's name
@@ -131,7 +131,15 @@ try {
   assert.equal(report.outputReleased, 0)
   report.recording = await host.evaluate(async () => { const take = await window.testTake.stop(); window.savedTake = take; return { tracks: take.tracks.size, retained: [...take.tracks.values()].filter((track) => track.source instanceof Map).length, remote: take.remote.map((clip) => clip.blob.size), seconds: take.seconds, cuts: take.cuts.length } })
   assert.equal(report.recording.tracks, 3); assert.equal(report.recording.retained, 3); assert.equal(report.recording.cuts, 0); assert.ok(report.recording.remote.every((size) => size > 1000))
-  report.export = await host.evaluate(async () => { const { renderTake } = await import('/src/render.ts'), made = await renderTake(window.savedTake, 'collab-export', () => {}, new AbortController().signal); const video = document.createElement('video'), url = URL.createObjectURL(made.file); video.src = url; video.muted = true; await new Promise((resolve, reject) => { video.onloadeddata = resolve; video.onerror = reject }); const result = { size: made.file.size, width: video.videoWidth, height: video.videoHeight }; URL.revokeObjectURL(url); return result })
+  report.export = await host.evaluate(async () => {
+    // a video that fails says how far it came and which of the take's files can't be read any more
+    let share = 0
+    const unreadable = async (error) => {
+      const take = window.savedTake, files = [...take.tracks].flatMap(([id, track]) => track.source instanceof Map ? [...track.source].map(([name, blob]) => [id + '/' + name, blob]) : []), lost = []
+      for (const [name, blob] of [...files, ...take.remote.map((clip, i) => ['voice ' + i, clip.blob]), ...take.clips.map((clip, i) => ['line ' + i, clip.blob])]) await blob.arrayBuffer().catch((e) => lost.push(name + ': ' + e.name))
+      throw new Error(JSON.stringify({ error: String(error), share, seconds: take.seconds, lost, storage: await navigator.storage.estimate().catch(String) }))
+    }
+    const { renderTake } = await import('/src/render.ts'), made = await renderTake(window.savedTake, 'collab-export', (value) => { share = value }, new AbortController().signal).catch(unreadable); const video = document.createElement('video'), url = URL.createObjectURL(made.file); video.src = url; video.muted = true; await new Promise((resolve, reject) => { video.onloadeddata = resolve; video.onerror = reject }); const result = { size: made.file.size, width: video.videoWidth, height: video.videoHeight }; URL.revokeObjectURL(url); return result })
   assert.ok(report.export.size > 10000); assert.equal(report.export.width, 640); assert.equal(report.export.height, 360)
   await host.getByRole('button', { name: '结束好友联播', exact: true }).click()
   await host.getByRole('button', { name: '分享并创建好友联播' }).waitFor()
