@@ -270,6 +270,9 @@ export default function App() {
   // the middle of the button a card of the bar's opened from: the card stands under it
   const [cardAt, setCardAt] = useState(0)
   const onFriend = features.collab ? () => ui.toggle('collab') : undefined
+  // fetched when 角色 opens; without it (offline) the page beside it works all the same
+  const [friendsReady, setFriendsReady] = useState(false)
+  useEffect(() => { if (features.collab && pop === 'add') void import('./CollabPanel').then(() => setFriendsReady(true), () => {}) }, [pop])
   const guide = goLive && scene.items.some((i) => i.id === goLive) ? (count?: (done: number) => void) => <Suspense fallback={null}><GoLiveGuide id={goLive} onClose={() => setGoLive(null)} onCount={count} /></Suspense> : null
   const template = async (id: TemplateId) => {
     ui.setPop(null)
@@ -315,7 +318,8 @@ export default function App() {
         {pop === 'checklist' && <Checklist goal={goal} partner={partner} blocked={blockedNotice || undefined} onStart={() => void startNow()} onFix={fix} onClose={() => ui.setPop(null)} />}
         {pop === 'start-options' && <StartOptionsCard goal={goal} partner={partner} onClose={() => ui.setPop(detourBack)} />}
         {kept('mixer') && <Kept on={pop === 'mixer'}><Suspense fallback={null}><MixerPanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('speech', false, 'mixer')} /></Suspense></Kept>}
-        {features.collab && (kept('collab') || (beside && pop === 'add')) && <Kept on={pop === 'collab'}><Suspense fallback={null}><CollabPanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('speech', false, 'collab')} /></Suspense></Kept>}
+        {/* 角色's two pages: the friends' is ready behind the other, so turning to it doesn't blink */}
+        {features.collab && (kept('collab') || (friendsReady && pop === 'add')) && <Kept on={pop === 'collab'}><Suspense fallback={null}><CollabPanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('speech', false, 'collab')} /></Suspense></Kept>}
         {kept('live') && <Kept on={pop === 'live'}><Suspense fallback={null}><LivePanel goal={goal} partner={partner} onClose={() => ui.setPop(detourBack)} /></Suspense></Kept>}
         {pop === 'realtime' && <Suspense fallback={null}><RealtimePanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('realtime', false, 'realtime')} /></Suspense>}
         {log && <Suspense fallback={null}><Transcript view={logView} setView={(view) => ui.set({ logView: view })} onClose={() => ui.set({ log: false })} right={bare ? 80 : 324} /></Suspense>}

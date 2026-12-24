@@ -79,7 +79,10 @@ try {
   assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.sb-card button, .sb-card .sb-line')].map((e) => e.dataset.tool ?? (e.matches('.sb-line') ? '|' : 'face'))), ['face', 'face', 'face', 'add', '|', 'caption', 'text', 'widgets', 'picture'])
   // one button for both ways onto the stage: two pages in the same place, what is typed on one kept while on the other,
   // the arrow keys between them with the focus, and the button closes either
-  assert.equal(await page.locator('.cast-friend').count(), 0); await page.locator('[data-tool=add]').click(); const own = await box('.popover.add'); await onto('collab').click(); await friends.waitFor()
+  assert.equal(await page.locator('.cast-friend').count(), 0); await page.locator('[data-tool=add]').click(); const own = await box('.popover.add'); await friends.waitFor({ state: 'attached' })
+  // turning the page never leaves the place empty, not for a frame
+  await page.evaluate(() => { window.empty = 0; const look = () => { if (![...document.querySelectorAll('.popover')].some((card) => card.offsetWidth)) window.empty++; window.looking = requestAnimationFrame(look) }; look() })
+  await onto('collab').click(); await friends.waitFor(); assert.equal(await page.evaluate(() => { cancelAnimationFrame(window.looking); return window.empty }), 0)
   const their = await box('.collab-panel'); assert.deepEqual([their.left, their.top, their.width], [own.left, own.top, own.width]); await page.locator('.popover.add').waitFor({ state: 'hidden' })
   await page.screenshot({ path: join(artifacts, 'friends.png') })
   await page.getByLabel('你的名字', { exact: true }).fill('小林'); await onto('add').click(); await page.locator('.popover.add').waitFor(); await friends.waitFor({ state: 'hidden' }); await page.getByLabel('搜索角色').fill('Kai'); assert.equal(await page.evaluate(() => document.querySelectorAll('.popover.add .pick').length), 1); await onto('collab').click(); assert.equal(await page.getByLabel('你的名字', { exact: true }).inputValue(), '小林')
