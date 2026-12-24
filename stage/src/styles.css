@@ -142,11 +142,6 @@ html.title-bar.full-screen .topbar { padding-inline: 14px; }
 html.title-bar.full-screen .app.show { top: 0; }
 html.title-bar.full-screen .app.show::before { display: none; }
 html.title-bar .tab-gate::before { content: ''; position: absolute; inset: 0 0 auto; height: 56px; -webkit-app-region: drag; }
-/* the window's buttons take the room of some names: 直播间, then 模板 go by their icon (their title says them) */
-@media (max-width: 1399px) {
-  html.title-bar .topbar .live-room-button { font-size: 0; gap: 0; padding: 0; width: 32px; height: 32px; }
-  html.title-bar .topbar .templates-button { font-size: 0; gap: 2px; padding-inline: 9px; min-height: 32px; }
-}
 
 /* ---------------------------------------------------------------- right: the panel */
 .panel { position: absolute; right: 12px; top: 64px; bottom: 132px; width: 288px; overflow: auto; z-index: var(--z-panel);

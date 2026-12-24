@@ -181,6 +181,8 @@ try {
   await panel.locator('.microphone-check > summary').click()
   await range(panel.getByLabel('我的麦克风音量', { exact: true }), .84)
   await range(panel.getByLabel('角色声音音量', { exact: true }), .65)
+  // with room every button of the bar says its name, 调音台 too
+  await page.setViewportSize({ width: 1440, height: 700 }); assert.deepEqual(await page.evaluate(() => ['.templates-button', '.mixer-button', '.live-room-button', '.rec', '.output-button'].map((sel) => { const b = document.querySelector('.topbar ' + sel); return [b.textContent, getComputedStyle(b).fontSize] })), ['模板', '调音台', '直播间', '录制', '输出到 OBS'].map((name) => [name, '13px']))
   for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja']) {
     await page.evaluate(async (value) => (await import('/src/i18n.ts')).setLocale(value), locale)
     await page.setViewportSize({ width: 1100, height: 700 }); await page.screenshot({ path: join(artifacts, 'mixer-' + locale + '.png') })
