@@ -179,7 +179,7 @@ try {
   assert.ok(asked.length >= 2 && asked.every((a) => a.where === 'own' && a.stream), 'streamed from your own model: ' + JSON.stringify(asked))
   // the model card's 测试 on AIRI, the key refused: a few words, not AIRI's own error text
   ownRefuse = 401
-  await page.evaluate(async () => (await import('/src/shell/ui.ts')).ui.openModels('chat'))
+  await page.locator('.status-line .st-tag').click(); await page.locator('.popover.checklist li.check', { hasText: '文字模型' }).getByRole('button', { name: '去设置', exact: true }).click()
   const form = page.locator('.model-form')
   await form.getByRole('button', { name: '测试', exact: true }).click()
   const said401 = await form.locator('.error, [role=alert]').first().innerText()
