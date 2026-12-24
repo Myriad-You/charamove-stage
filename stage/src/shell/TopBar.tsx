@@ -22,14 +22,14 @@ import { FriendState } from './OntoStage'
 import { RecordButton } from './RecordCard'
 import { throwsName } from '../throws'
 
-/** 更多, open: a press elsewhere closes it, and the keyboard is back at its button once it goes */
+/** 更多, open: a press elsewhere closes it, and who came by the keyboard is back at its button once it goes */
 function MoreItems({ children }: { children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
     const menu = box.current!, anchor = menu.parentElement!
     const down = (e: PointerEvent) => { if (!anchor.contains(e.target as Node)) ui.setPop(null) }
     addEventListener('pointerdown', down, true)
-    return () => { removeEventListener('pointerdown', down, true); if (menu.contains(document.activeElement)) anchor.querySelector('button')!.focus() }
+    return () => { removeEventListener('pointerdown', down, true); if (menu.querySelector(':focus-visible')) anchor.querySelector('button')!.focus() }
   }, [])
   return <div className="card dropdown" ref={box}>{children}</div>
 }
