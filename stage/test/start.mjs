@@ -187,7 +187,7 @@ try {
   await page.locator('.console .start-rows').click(); await options.waitFor()
   await options.locator('.limits select').selectOption('60'); await options.locator('.limits input[type="number"]').fill('42')
   await options.locator('button[data-close]').click(); await options.waitFor({ state: 'detached' })
-  await page.locator('.topbar .more-button').click(); await page.locator('.topbar').getByRole('button', { name: '设置' }).click(); await settings.waitFor()
+  await page.locator('.topbar .more-button').click(); await page.locator('.topbar').getByRole('button', { name: '设置', exact: true }).click(); await settings.waitFor()
   await page.keyboard.press('Escape'); await settings.waitFor({ state: 'detached' })
   await page.locator('.console .start-rows').click(); await options.waitFor()
   assert.equal(await options.locator('.limits select').inputValue(), '60', 'the start options keep what was set')
