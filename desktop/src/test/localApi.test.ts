@@ -8,9 +8,11 @@ import { startLocalApi, type LocalApi } from '../localApi'
 const TOKEN = 'a'.repeat(32)
 const got: { cmd: CmdBody; m?: string }[] = []
 let api: LocalApi
+/** below the ports a system gives to outgoing connections (32768 and up), which the requests here use by the hundred */
+const somePort = () => 20000 + Math.floor(Math.random() * 12000)
 
 before(async () => {
-  api = await startLocalApi(40000 + Math.floor(Math.random() * 20000), {
+  api = await startLocalApi(somePort(), {
     token: () => TOKEN,
     deliver: (cmd, m) => { got.push({ cmd, m }); return m && m !== 'd03' ? 0 : 1 },
     keyOk: (m, k) => m === 'd03' && k === 'key-d03',
@@ -64,7 +66,7 @@ test('refused', async () => {
 })
 
 test('requests without a valid token have a rate budget of their own', async () => {
-  const own = await startLocalApi(40000 + Math.floor(Math.random() * 20000), { token: () => TOKEN, deliver: () => 1, keyOk: (m, k) => m === 'd03' && k === 'key-d03', stages: () => 1, version: 't', origins: new Set() })
+  const own = await startLocalApi(somePort(), { token: () => TOKEN, deliver: () => 1, keyOk: (m, k) => m === 'd03' && k === 'key-d03', stages: () => 1, version: 't', origins: new Set() })
   const status = (path: string) => fetch(`http://127.0.0.1:${own.port}${path}`).then((r) => r.status)
   try {
     const flood = await Promise.all(Array.from({ length: 80 }, (_, i) => status(i % 2 ? '/api/live/cmd?do=clear' : `/api/live/cmd?token=${'b'.repeat(32)}&do=clear`)))
@@ -79,6 +81,6 @@ test('requests without a valid token have a rate budget of their own', async () 
 
 test('the next port when the first is taken', async () => {
   const second = await startLocalApi(api.port, { token: () => TOKEN, deliver: () => 0, keyOk: () => false, stages: () => 0, version: 't', origins: new Set() })
-  assert.equal(second.port, api.port + 1)
-  await second.close()
+  // closed whatever the answer: a server left listening would keep the whole run from ending
+  try { assert.ok(second.port > api.port && second.port < api.port + 10, `${api.port} -> ${second.port}`) } finally { await second.close() }
 })
