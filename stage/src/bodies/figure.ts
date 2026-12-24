@@ -3,14 +3,12 @@
 // its own picture, and the stage sizes a character's by its box, so the figure is drawn apart and copied in, placed and
 // scaled by the pose. The player is loaded with the first figure, so a stage without one doesn't carry it.
 import { LivLivError, type AnchorName, type AttachmentAnchor, type Body, type Pose } from '@livliv-dev/player/body'
-import { driverOf, placeFigure, similarity, through, type Placement } from './figureMap'
+import { driverOf, placeFigure, similarity, spread, through, type Placement } from './figureMap'
 import type { LoadedFigure } from './figureStage'
 
 const part = () => import('./figureStage')
 /** how much the picture is drawn larger for, at most: a closer look is drawn sharp in steps, not a new size each frame */
 const ZOOM_STEP = 0.5, ZOOM_MAX = 2
-/** about how many of a drawing's points tell where it went */
-const FIT_POINTS = 128
 
 /** the player's failure in the words of every other character's (modelCheck.ts refused) */
 function inWords(e: unknown): unknown {
@@ -28,6 +26,8 @@ export class FigureBody implements Body {
   private size = ''
   private place: Placement | null = null
   private out = { w: 1, h: 1 }
+  /** the points measured of a drawing, by how many it has (spread) */
+  private points = new Map<number, number[]>()
   /** where the parts are in the frame drawn last, worked out when a prop asks */
   private anchors: Partial<Record<AnchorName, AttachmentAnchor>> | null = null
 
@@ -95,9 +95,11 @@ export class FigureBody implements Body {
     const moved = (role: string) => {
       const layer = seen.layers.find((l) => l.role === role)
       if (!layer) return null
-      // some of its points, spread over it, say it as well as all of them (thousands, every frame a prop is worn)
-      const n = layer.placed.length >> 1, every = Math.max(1, Math.floor(n / FIT_POINTS)), from: number[] = [], to: number[] = []
-      for (let i = 0; i < n; i += every) { const q = seen.draw({ x: layer.placed[2 * i], y: layer.placed[2 * i + 1] }); from.push(layer.rest[2 * i], layer.rest[2 * i + 1]); to.push(q.x, q.y) }
+      // some of its points say it as well as all of them, thousands every frame a prop is worn
+      const n = layer.placed.length >> 1, from: number[] = [], to: number[] = []
+      let some = this.points.get(n)
+      if (!some) this.points.set(n, some = spread(n))
+      for (const i of some) { const q = seen.draw({ x: layer.placed[2 * i], y: layer.placed[2 * i + 1] }); from.push(layer.rest[2 * i], layer.rest[2 * i + 1]); to.push(q.x, q.y) }
       return similarity(from, to)
     }
     const still = { a: 1, b: 0, c: 0, d: 0 }, head = moved('face') ?? still, body = moved('topwear') ?? still

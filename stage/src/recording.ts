@@ -53,7 +53,7 @@ async function make(take: Take) {
   set({ phase: 'making', progress: 0, retry: false })
   const ctl = making = new AbortController()
   // the stage makes room for it, unless an output window shows it, opened meanwhile too
-  const yieldStage = () => makingVideo(!outputOpen()), offOutput = onMsg((m) => { if (m.t === 'hello' || m.t === 'bye') yieldStage() })
+  const yieldStage = () => makingVideo(!outputOpen()), offOutput = onMsg((m) => { if (m.t === 'hello' || m.t === 'alive' || m.t === 'bye') yieldStage() })
   yieldStage()
   try {
     const made = await renderTake(take, fileName(), (progress) => set({ progress }), ctl.signal, { mark: marked })

@@ -112,7 +112,7 @@ try {
     await page.waitForFunction(() => performance.now() - window.__stage.recording().started >= 1000)
     await click(page.locator('.topbar .rec.live'))
     // the stage makes room for the video while it is made, and only then (src/quality.ts)
-    const rates = (phase, held) => page.waitForFunction(([phase, held]) => window.__stage.recording().phase === phase && [...window.__stage.actors.values()].every((a) => (a.player.maxFrameRate === 16) === held), [phase, held], { timeout: testTimeout(60000) })
+    const rates = (phase, held) => page.waitForFunction(([phase, held]) => window.__stage.recording().phase === phase && window.__stage.actors.size > 0 && [...window.__stage.actors.values()].every((a) => (a.player.maxFrameRate === 16) === held), [phase, held], { timeout: testTimeout(60000) })
     await rates('making', true); await rates('done', false)
     counts.video = clicks(); await context.close()
   }

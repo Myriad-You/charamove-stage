@@ -16,12 +16,13 @@ export const pixelRatio = () => QUALITIES.find((q) => q.id === quality)!.ratio
 /** the least a player draws (its own floor): a hidden character still listens, blinks and tells a friend its pose */
 export const HIDDEN_FPS = 16
 /** as near `fps` as whole frames of the screen come (not much under it), so all are shown equally long: for 60, a
- *  screen of 120 Hz gives 60, of 144 72, of 165 55; one of 100 or less gives every frame (Infinity) */
+ *  screen of 120 Hz gives 60, of 144 72, of 165 55; one of 100 or less gives every frame (Infinity). Fewer than 60 are
+ *  asked for by name, and kept to on a screen that is slow, or was only busy when looked at */
 function even(fps: number, hz: number) {
   const each = Math.floor(hz / (fps * .915))
-  return each > 1 ? hz / each : Infinity
+  return each > 1 ? hz / each : fps < 60 ? fps : Infinity
 }
-/** most frames a second for a character: no stream or recording shows more than 60 */
+/** most frames a second for a character: about 60, as streams and recordings show no more */
 export function frameRate({ hidden, fps = 60, making, hz }: { hidden: boolean; fps?: number; making: boolean; hz: number }) {
   return hidden || making ? HIDDEN_FPS : even(fps, hz)
 }

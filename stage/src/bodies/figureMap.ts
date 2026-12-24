@@ -129,6 +129,11 @@ export function placeFigure(picture: { width: number; height: number }, w: numbe
 /** x' = a x - b y + c, y' = b x + a y + d: the turn, scale and shift that best takes one list of points (x, y, x, y, …)
  *  to another */
 export type Similarity = { a: number; b: number; c: number; d: number }
+/** which of a drawing's `n` points tell where it went: `most` of them, spread by the golden ratio. A drawing's points
+ *  come row by row, and every so-many-th would fall on the same few columns of some, to one side of a face that turns */
+export function spread(n: number, most = 512): number[] {
+  return n <= most ? Array.from({ length: n }, (_, i) => i) : Array.from({ length: most }, (_, k) => Math.floor((k + .5) * .6180339887498949 % 1 * n))
+}
 export function similarity(from: ArrayLike<number>, to: ArrayLike<number>): Similarity | null {
   const n = Math.min(from.length, to.length) >> 1
   if (n < 2) return null

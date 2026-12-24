@@ -6,7 +6,7 @@ const plain = { hidden: false, making: false, hz: 60 }, rates = (o: object, scre
 test('a character is drawn no more often than it is of use', () => {
   assert.deepEqual(rates({}, [30, 60, 75, 90, 100]), Array(5).fill(Infinity), 'every frame of an ordinary screen')
   assert.deepEqual(rates({}, [120, 144, 165, 240]), [60, 72, 55, 60])
-  assert.deepEqual(rates({ fps: 30 }, [30, 60, 75, 120, 144]), [Infinity, 30, 37.5, 30, 28.8])
+  assert.deepEqual(rates({ fps: 30 }, [30, 60, 75, 120, 144]), [30, 30, 37.5, 30, 28.8])
   assert.equal(frameRate({ ...plain, making: true }), HIDDEN_FPS)
   assert.equal(frameRate({ ...plain, hidden: true, fps: 30 }), HIDDEN_FPS)
 })
