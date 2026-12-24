@@ -33,7 +33,7 @@ test('every livliv-stage: name in the source is registered, and every registered
 test('恢复默认偏好 clears only the groups chosen; models, keys, the sign-in and scenes are never in one', () => {
   const removed: string[] = []
   clearGroups(['mixer', 'layout'], { removeItem: (key) => { removed.push(key) } })
-  assert.deepEqual(removed.sort(), ['livliv-stage:cast-folded', 'livliv-stage:left-folded', 'livliv-stage:mixer', 'livliv-stage:panel-folded', 'livliv-stage:tools-folded'])
+  assert.deepEqual(removed.sort(), ['livliv-stage:mixer', 'livliv-stage:panel-folded'])
   const resettable = keysOf(RESET_GROUPS.map((g) => g.id))
   for (const kept of ['livliv-stage:brain', 'livliv-stage:speech', 'livliv-stage:realtime', 'livliv-stage:session', 'livliv-stage:scene', 'livliv-stage:shots'] as PrefKey[]) {
     assert.ok(!resettable.includes(kept), kept + ' is never reset')

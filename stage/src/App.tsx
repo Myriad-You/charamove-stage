@@ -1,10 +1,10 @@
-// LivLiv Stage. Edit mode: the top bar (name, edit / show, undo, templates, files, AI), the tools on the left (add
-// things), the panel on the right (the selected item; with nothing selected, the stage and its layers), at the bottom
-// the cast (who is in the conversation, and in what state) over the console (topic, run, your line). ⌘\ folds the
+// LivLiv Stage. Edit mode: the top bar (name, edit / show, undo, templates, files, AI), the bar over
+// the stage (the cast, and the tools that add things), the panel on the right (the selected item; with nothing selected, the stage and its layers), at the bottom
+// the console (topic, run, your line). ⌘\ folds the
 // right panel away. Show mode: only the stage; moving the mouse brings back a small control bar for a moment.
-// The parts live in shell/ (TopBar, Rail, Cast, Console, the cards); which card is open is the ui store's (shell/ui.ts).
+// The parts live in shell/ (TopBar, StageBar, Console, the cards); which card is open is the ui store's (shell/ui.ts).
 import { keysOf } from './core/prefs'
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { LoaderCircle } from 'lucide-react'
 import { playDemo } from './brain'
 import { conversation, talk, useConversation } from './conversation'
@@ -47,9 +47,11 @@ import { connectCharacterKeys } from './characterKeys'
 import { connectOutputFeed } from './outputFeed'
 import { connectNeuro } from './neuroBridge'
 import { ui, useUi } from './shell/ui'
-import { useNarrow, useShortcuts, useSmall } from './shell/hooks'
+import { useNarrow, useShortcuts, useSmall, useWindowSize } from './shell/hooks'
 import { TopBar } from './shell/TopBar'
-import { Rail, AddCharacter } from './shell/Rail'
+import { AddCharacter } from './shell/Rail'
+import { barPlace } from './shell/barPlace'
+import { StageBar } from './shell/StageBar'
 import { Cast, SoloStatus } from './shell/Cast'
 import { ShowControls } from './shell/ShowControls'
 import { RecordCard } from './shell/RecordCard'
@@ -76,8 +78,6 @@ export default function App() {
   const { mode, scene } = useScene()
   const hasAI = participants(scene).some((c) => c.lines === 'ai')
   const { pop, settingsTab, settingsModel, forStart, voiceSetup, back, detourBack, log, logView, castOpen, note, blankScene } = useUi()
-  const [leftFolded, setLeftFolded] = useState(() => { try { const saved = localStorage.getItem('livliv-stage:left-folded'); return saved !== null ? saved === '1' : localStorage.getItem('livliv-stage:tools-folded') === '1' && localStorage.getItem('livliv-stage:cast-folded') === '1' } catch { return false } })
-  const foldLeft = () => setLeftFolded((value) => { const next = !value; try { localStorage.setItem('livliv-stage:left-folded', next ? '1' : '') } catch { /* The preference still applies to this window. */ } return next })
   // the right panel folded to a tab (⌘\), remembered
   const [bare, setBareNow] = useState(() => { try { return localStorage.getItem(FOLDED) === '1' } catch { return false } })
   const setBare = (b: boolean | ((b: boolean) => boolean)) => setBareNow((x) => {
@@ -88,7 +88,7 @@ export default function App() {
   const [zoom, setZoom] = useState<Zoom>('fit')
   const resetLayout = () => {
     for (const key of keysOf(['layout'])) localStorage.removeItem(key)
-    setBareNow(false); setLeftFolded(false); setZoom('fit')
+    setBareNow(false); setZoom('fit')
   }
   const [menu, setMenu] = useState<MenuAt | null>(null)
   // livliv.ai/stage: a phone gets the demo to watch; a computer's first visit gets the demo's three on the stage and the
@@ -120,7 +120,7 @@ export default function App() {
     const id = linkedId(), as = linkedAs()
     if (id) void openLinked(id, as).then(({ note, character }) => {
       if (note) ui.say(note)
-      if (character && as === 'face') { setGoLive(character); setLeftFolded(false) }
+      if (character && as === 'face') setGoLive(character)
       if (character && as === 'ai') { store.setTalk({ goal: 'live', ...goalOptions('live', false) }); ui.setPop('checklist') }
     })
   }
@@ -265,7 +265,12 @@ export default function App() {
   })
   // the stage's room: the same whatever is open (only ⌘\ changes it)
   // a phone: the stage above the intro card (or compact chat bar while chatting) at the bottom
-  const insets: Insets = narrow && !show ? { top: 56, right: 8, bottom: 150, left: 8 } : show ? (phone ? { top: 12, right: 8, bottom: conv.running && conv.mode === 'chat' ? 140 : 360, left: 8 } : { top: 0, right: 0, bottom: 0, left: 0 }) : { top: 56, right: bare ? 80 : 312, bottom: hasAI ? 124 : 76, left: leftFolded ? 80 : 220 }
+  const around: Insets = narrow && !show ? { top: 56, right: 8, bottom: 150, left: 8 } : show ? (phone ? { top: 12, right: 8, bottom: conv.running && conv.mode === 'chat' ? 140 : 360, left: 8 } : { top: 0, right: 0, bottom: 0, left: 0 }) : { top: 56, right: bare ? 80 : 312, bottom: hasAI ? 124 : 76, left: 0 }
+  const { insets, ...bar } = barPlace(useWindowSize(), around, scene, !narrow && !show)
+  // the middle of the button a card of the bar's opened from: the card stands under it
+  const [cardAt, setCardAt] = useState(0)
+  const onFriend = features.collab ? () => ui.toggle('collab') : undefined
+  const guide = goLive && scene.items.some((i) => i.id === goLive) ? (count?: (done: number) => void) => <Suspense fallback={null}><GoLiveGuide id={goLive} onClose={() => setGoLive(null)} onCount={count} /></Suspense> : null
   const template = async (id: TemplateId) => {
     ui.setPop(null)
     // no question first: it can be undone, and the note says how
@@ -290,18 +295,18 @@ export default function App() {
     void handleStageDrop([...e.dataTransfer.files]).then((msg) => { if (msg) ui.say(msg) }, (err: unknown) => ui.say(err instanceof Error ? err.message : String(err)))
   }
   return (
-    <div className={`app ${mode}${bare ? ' panels-folded' : ''}${hasAI ? '' : ' solo-mode'}${leftFolded ? ' tools-folded' : ''} next${narrow ? ' narrow' : ''}${narrow && castOpen ? ' cast-open' : ''}${store.selected() ? ' selected' : ''}`}
+    <div className={`app ${mode}${bare ? ' panels-folded' : ''}${hasAI ? '' : ' solo-mode'} next${narrow ? ' narrow' : ''}${narrow && castOpen ? ' cast-open' : ''}${store.selected() ? ' selected' : ''}`} style={{ '--bar-foot': bar.foot + 'px', '--card-at': cardAt + 'px' } as CSSProperties}
       onPointerDown={() => setMenu(null)} onDragEnter={onDragEnter} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
-      <Stage insets={insets} onMenu={setMenu} zoom={zoom} setZoom={setZoom} empty={narrow || blankScene === scene.id ? null : <StartPage onGoal={(g, p) => void pickGoal(g, p)} onTemplate={template} onAdd={() => ui.setPop('add')} />} />
+      <Stage insets={insets} bar={bar.covers ? bar.foot : 0} onMenu={setMenu} zoom={zoom} setZoom={setZoom} empty={narrow || blankScene === scene.id ? null : <StartPage onGoal={(g, p) => void pickGoal(g, p)} onTemplate={template} onAdd={() => ui.setPop('add')} />} />
       {show ? (phone ? <PhoneIntro onDemo={() => beginDemo()} /> : <ShowControls goal={goal} partner={partner} onStart={startNow} />) : <>
         <TopBar onTemplate={template} onGoal={(g) => void pickGoal(g, false, true)} />
         <CrowdNotice insets={insets} />
         <DemoLoading insets={insets} />
         <UpdateNote insets={insets} />
-        <Rail folded={leftFolded} onFold={foldLeft} />
+        {!narrow && <StageBar top={bar.top} onFriend={onFriend} friendOn={pop === 'collab'} guide={guide} onCard={setCardAt} />}
         {((pop === 'start' && (scene.items.length > 0 || blankScene === scene.id)) || (narrow && !scene.items.length && !pop && blankScene !== scene.id)) && <div className="start-overlay"><StartPage onGoal={(g, p) => void pickGoal(g, p)} onTemplate={template} onAdd={() => ui.setPop('add')} onClose={() => ui.setPop(null)} /></div>}
         {bare ? <PanelTab onOpen={() => setBare(false)} /> : <Panel onFold={() => setBare(true)} onAccount={ui.openAccount} onVoice={(id) => ui.openModels('speech', false, null, id)} />}
-        {(!leftFolded || narrow) && <Cast onFriend={features.collab ? () => ui.toggle('collab') : undefined} friendOn={pop === 'collab'} guide={goLive ? <Suspense fallback={null}><GoLiveGuide id={goLive} onClose={() => setGoLive(null)} /></Suspense> : null} />}
+        {narrow && <Cast onFriend={onFriend} friendOn={pop === 'collab'} guide={guide?.()} />}
         {(goal === 'perform' && !partner) || !ai.length ? <SoloStatus>{pop !== 'checklist' && scene.items.some((i) => i.kind === 'character') && <button className="st-tag solo-checks" onClick={() => ui.setPop('checklist')}>{tr('准备清单')}</button>}</SoloStatus>
           : <Console goal={goal} partner={partner} optionsOpen={pop === 'start-options'} onOptions={() => ui.toggle('start-options')} onChecklist={() => ui.toggle('checklist')} onStart={startNow}
             onBlocked={(reason) => { setBlockedNotice(reason); ui.setPop('checklist') }} onOwnModel={ownModel}
@@ -314,8 +319,8 @@ export default function App() {
         {kept('live') && <Kept on={pop === 'live'}><Suspense fallback={null}><LivePanel goal={goal} partner={partner} onClose={() => ui.setPop(detourBack)} /></Suspense></Kept>}
         {pop === 'realtime' && <Suspense fallback={null}><RealtimePanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('realtime', false, 'realtime')} /></Suspense>}
         {log && <Suspense fallback={null}><Transcript view={logView} setView={(view) => ui.set({ logView: view })} onClose={() => ui.set({ log: false })} right={bare ? 80 : 324} /></Suspense>}
-        {pop === 'add' && <AddCharacter left={228} onClose={() => ui.setPop(null)} onSignIn={() => ui.set({ settingsTab: 'account', pop: 'settings' })} />}
-        {pop === 'widgets' && <Suspense fallback={null}><WidgetsPanel left={228} onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('chat')} /></Suspense>}
+        {pop === 'add' && <AddCharacter onClose={() => ui.setPop(null)} onSignIn={() => ui.set({ settingsTab: 'account', pop: 'settings' })} />}
+        {pop === 'widgets' && <Suspense fallback={null}><WidgetsPanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('chat')} /></Suspense>}
         {pop === 'settings' && <><div className="scrim" onPointerDown={ui.closeSettings} /><Suspense fallback={<SettingsLoading />}><SettingsCard key={voiceSetup ?? 'settings'} forVoice={voiceSetup} initialTab={settingsTab} initialModel={settingsModel} forStart={forStart} returns={back !== null} onContinue={continueAfterModel} onResetLayout={resetLayout} onAdd={() => ui.set({ forStart: false, pop: 'add' })} onClose={ui.closeSettings} /></Suspense></>}
         {kept('record') && <Kept on={pop === 'record'}><RecordCard onClose={() => ui.setPop(null)} onVoices={() => ui.openModels('speech', false, 'record')} onModel={() => ui.openModels('chat', false, 'record')} /></Kept>}
         <OutputPanel open={pop === 'output'} onClose={() => ui.setPop(null)} />

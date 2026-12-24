@@ -168,19 +168,20 @@
   .popover.live-settings, .popover.record { left: 8px; right: 8px; width: auto; top: 60px; bottom: auto; max-height: calc(100dvh - var(--console-h, 130px) - 90px); overflow-y: auto; }
 }
 
-/* 请朋友上台, at the foot of the cast, with 好友联播's state; the friend's panel opens beside the left column */
+/* 请朋友上台, at the foot of a narrow window's cast, with 好友联播's state */
 .friend-state { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
 .friend-state:empty { display: none; }
-.cast-friend { position: absolute; left: 8px; right: 8px; bottom: 8px; justify-content: flex-start; border-radius: 10px; font-size: 13px; color: var(--fg-2);
+.cast > .cast-friend { position: absolute; left: 8px; right: 8px; bottom: 8px; justify-content: flex-start; border-radius: 10px; font-size: 13px; color: var(--fg-2);
   padding-inline: 10px; white-space: normal; text-align: left; line-height: 17px; min-height: 32px; }
-.cast-friend > svg { flex: none; }
-.cast-friend.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
-/* beside the left column on a wide window; a narrow one keeps the card's own place, inside the window */
-@media (min-width: 761px) { .app.next .popover.collab-panel { left: 220px; right: auto; top: var(--cast-top); max-height: calc(100dvh - var(--cast-top) - 16px); } }
+.cast > .cast-friend > svg { flex: none; }
+.cast > .cast-friend.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+/* what opens from the bar over the stage stands under its button, inside the window; so do the notes over the stage */
+.app:not(.narrow) :is(.popover.add, .popover.collab-panel) { left: clamp(12px, calc(var(--card-at) - 200px), calc(100vw - 412px)); right: auto; top: calc(var(--bar-foot) + 10px); max-height: calc(100dvh - var(--bar-foot) - 26px); }
+.app.edit:not(.narrow) :is(.crowd-notice, .demo-loading, .update-note) { top: calc(var(--bar-foot) + 10px); }
 .app.next .cast .cast-scroll { padding-bottom: 46px; }
 
 /* ---------------------------------------------------------------- the editor on a phone or a narrow window */
-.app.narrow .rail, .app.narrow .cast, .app.narrow .sidebar-toggle, .app.narrow .panel { display: none; }
+.app.narrow .rail, .app.narrow .sidebar-toggle, .app.narrow .panel { display: none; }
 .app.narrow.selected .panel { display: block; position: absolute; left: 8px; right: 8px; top: 60px; bottom: calc(var(--console-h, 130px) + 22px); width: auto; z-index: var(--z-pop); }
 .app.narrow .topbar { gap: 4px; padding-inline: 8px; }
 .app.narrow .topbar .mark { width: 74px; }
@@ -190,6 +191,7 @@
 .narrow-menu .icon .friend-state { position: absolute; top: -4px; right: -4px; }
 .narrow-menu .dropdown { right: 0; left: auto; min-width: 200px; }
 .narrow-menu .item b { display: flex; align-items: center; gap: 6px; }
+.app.narrow .cast { display: none; }
 .app.narrow.cast-open .cast { display: flex; left: 8px; right: 8px; top: 60px; bottom: calc(var(--console-h, 130px) + 22px); width: auto; z-index: var(--z-pop); }
 .app.narrow .scene-tag { display: none; }
 .app.narrow .topbar .name { width: 88px; min-width: 0; flex: none; field-sizing: fixed; }
@@ -202,6 +204,7 @@
 .app.narrow .console { left: 8px; right: 8px; }
 .app.narrow .popover.settings { left: 8px; right: 8px; top: 56px; width: auto; max-width: none; max-height: calc(100dvh - 64px); transform: none; translate: none; }
 .app.narrow .start-overlay { inset: 56px 0 0; background: var(--bg); }
+.app.narrow .popover.add { left: 8px; right: 8px; width: auto; top: 60px; max-height: calc(100dvh - 76px); }
 .app.narrow .popover.collab-panel { left: 8px; right: 8px; width: auto; top: 60px; }
 
 /* ---------------------------------------------------------------- UX coherence & polish */

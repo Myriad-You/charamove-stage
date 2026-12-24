@@ -1097,12 +1097,6 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
     "en": "Add a character",
     "ja": "キャラクターを追加"
   },
-  "左边「角色」，或顶上「模板」": {
-    "zh-Hans": "左边「角色」，或顶上「模板」",
-    "zh-Hant": "左邊「角色」，或頂上「範本」",
-    "en": "Use Character on the left or Templates above",
-    "ja": "左の「キャラクター」か上の「テンプレート」から追加"
-  },
   "接入模型": {
     "zh-Hans": "接入模型",
     "zh-Hant": "接入模型",
@@ -4483,14 +4477,11 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "无需密钥": {"zh-Hans": "无需密钥", "zh-Hant": "無需金鑰", "en": "No API key", "ja": "APIキー不要"},
   "打开演示舞台": {"zh-Hans": "打开演示舞台", "zh-Hant": "開啟示範舞台", "en": "Open demo stage", "ja": "デモステージを開く"},
   "范围映射": {"zh-Hans": "范围映射", "zh-Hant": "範圍對應", "en": "Range mapping", "ja": "範囲マッピング"},
-  "展开左侧栏": {"zh-Hans": "展开左侧栏", "zh-Hant": "展開左側欄", "en": "Expand sidebar", "ja": "サイドバーを開く"},
-  "收起左侧栏": {"zh-Hans": "收起左侧栏", "zh-Hant": "收合左側欄", "en": "Collapse sidebar", "ja": "サイドバーを閉じる"},
   "角色与工具": {"zh-Hans": "角色与工具", "zh-Hant": "角色與工具", "en": "Characters & tools", "ja": "キャラクターとツール"},
   "人设与风格": {"zh-Hans": "人设与风格", "zh-Hant": "人設與風格", "en": "Persona & style", "ja": "人物設定と話し方"},
   "动作细调与预设": {"zh-Hans": "动作细调与预设", "zh-Hant": "動作細調與預設", "en": "Motion tuning & presets", "ja": "動作の調整とプリセット"},
   "恢复动作默认设置": {"zh-Hans": "恢复动作默认设置", "zh-Hant": "恢復動作預設值", "en": "Reset motion settings", "ja": "動作設定をリセット"},
   "这不是动作预设文件": {"zh-Hans": "这不是动作预设文件", "zh-Hant": "這不是動作預設檔案", "en": "This is not a motion preset", "ja": "動作プリセットではありません"},
-  "舞台内容": {"zh-Hans": "舞台内容", "zh-Hant": "舞台內容", "en": "Stage content", "ja": "ステージ内容"},
   "角色设置": {"zh-Hans": "角色设置", "zh-Hant": "角色設定", "en": "Character settings", "ja": "キャラクター設定"},
   "舞台设置": {"zh-Hans": "舞台设置", "zh-Hant": "舞台設定", "en": "Stage settings", "ja": "ステージ設定"},
   "字幕设置": {"zh-Hans": "字幕设置", "zh-Hant": "字幕設定", "en": "Caption settings", "ja": "字幕設定"},

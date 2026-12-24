@@ -84,3 +84,9 @@ export function useNarrow() {
   useEffect(() => { const list = matchMedia(query), change = () => setNarrow(list.matches); list.addEventListener('change', change); return () => list.removeEventListener('change', change) }, [])
   return narrow
 }
+/** the window's size, followed */
+export function useWindowSize() {
+  const [size, setSize] = useState(() => ({ w: innerWidth, h: innerHeight }))
+  useEffect(() => { const change = () => setSize({ w: innerWidth, h: innerHeight }); change(); addEventListener('resize', change); return () => removeEventListener('resize', change) }, [])
+  return size
+}

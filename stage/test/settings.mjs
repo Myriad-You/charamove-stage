@@ -138,9 +138,8 @@ try {
     const character = window.__stage.store.get().items.find(item => item.kind === 'character')
     await memory.remember({ profileId: character.profileId, scope: 'private', text: '需要保留的记忆。' })
   })
-  await page.getByRole('button', { name: '收起舞台内容', exact: true }).click()
   await page.keyboard.press('Control+\\')
-  assert.equal(await page.locator('.app.panels-folded.tools-folded').count(), 1)
+  assert.equal(await page.locator('.app.panels-folded').count(), 1)
   await page.getByRole('button', { name: '设置', exact: true }).click()
   await settings.getByRole('button', { name: '通用', exact: true }).click()
   // 关于 links the third-party notices the build writes (vite.config.ts, scripts/thirdParty.ts)
@@ -152,8 +151,7 @@ try {
     mixer: (await import('/src/mixer.ts')).mixer().settings,
     hotkeys: window.nativeHotkeys,
     folded: document.querySelector('.app').classList.contains('panels-folded'),
-    leftFolded: document.querySelector('.app').classList.contains('tools-folded'),
-    saved: Object.fromEntries(['quality', 'locale', 'inputs', 'mixer', 'panel-folded', 'left-folded'].map(key => [key, localStorage.getItem('livliv-stage:' + key)])),
+    saved: Object.fromEntries(['quality', 'locale', 'inputs', 'mixer', 'panel-folded'].map(key => [key, localStorage.getItem('livliv-stage:' + key)])),
   }))
   const readKept = () => page.evaluate(async () => {
     const { memory } = await import('/src/memory.ts'), { kept } = await import('/src/vault.ts')
@@ -222,7 +220,7 @@ try {
   assert.deepEqual(defaults.inputs, { camera: '', microphone: '' })
   assert.deepEqual(defaults.mixer, { microphone: { volume: 1, muted: false }, characters: { volume: 1, muted: false }, friends: { volume: 1, muted: false } })
   assert.deepEqual(defaults.hotkeys, { enabled: false, custom: false })
-  assert.equal(defaults.folded || defaults.leftFolded, false)
+  assert.equal(defaults.folded, false)
   assert.ok(Object.values(defaults.saved).every(value => value === null), 'Removed preferences will use defaults on next launch')
   await output.waitForFunction(async () => (await import('/src/quality.ts')).getQuality() === 'standard' && document.documentElement.lang === 'zh-Hans')
   await output.close()

@@ -1,4 +1,4 @@
-// 直播素材 (the tool on the left), in three pages: the overlays, put on the stage one by one or the usual four in one go,
+// 直播素材 (a tool of the bar over the stage), in three pages: the overlays, put on the stage one by one or the usual four in one go,
 // with the look they all wear, picked or made from a few words; a whole set of scenes made from one line (KitMaker.tsx);
 // one picture (PictureMaker.tsx). What is already there is restyled, not added twice.
 import { useEffect, useId, useRef, useState } from 'react'
@@ -31,7 +31,7 @@ function theSame(type: WidgetType): Partial<WidgetItem> {
   return w?.type === 'schedule' ? { key: w.key, title: w.title, slots: w.slots } : w?.type === 'songs' ? { key: w.key, title: w.title, songs: w.songs, at: w.at } : {}
 }
 
-export function WidgetsPanel({ left, onClose, onSettings }: { left: number; onClose: () => void; onSettings: () => void }) {
+export function WidgetsPanel({ onClose, onSettings }: { onClose: () => void; onSettings: () => void }) {
   const { scene } = useScene(), brain = useBrainConfig(), there = scene.items.filter(isWidget)
   const [picked, setPicked] = useState<Made>({ look: there[0]?.look ?? LOOKS[0].look }), [style, setStyle] = useState(''), [error, setError] = useState('')
   const [busy, setBusy] = useState<AbortController | null>(null), [mine, setMine] = useState<Made | null>(null), [output, setOutput] = useState(outputOpen())
@@ -61,7 +61,7 @@ export function WidgetsPanel({ left, onClose, onSettings }: { left: number; onCl
   }
   const same = (a: Look, b: Look) => JSON.stringify(a) === JSON.stringify(b)
   const looks = [...(mine ? [{ id: 'mine', label: '生成的', made: mine }] : []), ...LOOKS.map((l) => ({ id: l.id, label: l.label, made: { look: l.look } as Made }))]
-  return <div className="card popover add widgets-panel" style={{ left }} onPointerDown={(e) => e.stopPropagation()}>
+  return <div className="card popover add widgets-panel" onPointerDown={(e) => e.stopPropagation()}>
     <header><span className="title">{tr('直播素材')}</span><button className="icon" data-close="true" aria-label={tr('关闭')} onClick={onClose}><X size={16} /></button></header>
     <div className="seg card-pages" role="tablist" aria-label={tr('直播素材')} onKeyDown={(e) => {
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return

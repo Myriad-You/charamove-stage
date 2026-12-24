@@ -50,7 +50,7 @@ export function Panel({ onFold, onAccount, onVoice }: { onFold: () => void; onAc
   const item = scene.items.find((i) => i.id === selected)
   const patch = (p: Partial<Item>) => { if (item) store.patch(item.id, p) }
   return <>
-    <SidebarToggle side="right" folded={false} label={settingsLabel(item)} onToggle={onFold} />
+    <SidebarToggle folded={false} label={settingsLabel(item)} onToggle={onFold} />
     <aside className="panel" onPointerDown={(e) => e.stopPropagation()}>
       {item ? <>
         <header className="panel-head">
@@ -381,11 +381,11 @@ export const BACKGROUNDS: { c: string; t: string }[] = [
   { c: '#1b1b20', t: '深色' }, { c: '#00b140', t: '绿幕' }, { c: 'transparent', t: '透明（给 OBS）' },
 ]
 
-/** the panel folded: a small tab at the right edge, like the tools on the left, saying what the panel holds */
+/** the panel folded: a small tab at the right edge, saying what the panel holds */
 export function PanelTab({ onOpen }: { onOpen: () => void }) {
   const { scene, selected } = useScene(), item = scene.items.find((i) => i.id === selected)
   return <nav className="rail right" onPointerDown={(e) => e.stopPropagation()} aria-label={settingsLabel(item)}>
-    <SidebarToggle side="right" folded label={settingsLabel(item)} onToggle={onOpen} />
+    <SidebarToggle folded label={settingsLabel(item)} onToggle={onOpen} />
   </nav>
 }
 

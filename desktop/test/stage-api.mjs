@@ -97,9 +97,8 @@ try {
   if (packaged) {
     assert.equal(await page.evaluate(() => typeof window.__stage), 'undefined')
     await page.evaluate(() => { window.packagedCanvas = document.querySelector('canvas.character') })
-    await page.getByRole('button', { name: '收起舞台内容', exact: true }).click()
-    assert.equal(await page.locator('.cast').count(), 0)
-    assert.equal(await page.locator('.rail .tool').count(), 0)
+    assert.equal(await page.locator('.stage-bar .actor-select').count(), 3)
+    assert.equal(await page.locator('.rail .tool').count(), 5)
     assert.equal(await page.locator('canvas.character:visible').count(), 3)
     await page.keyboard.press('Meta+Backslash'); assert.equal(await page.locator('.panel').count(), 0)
     assert.equal(await page.locator('canvas.character:visible').count(), 3)
@@ -108,7 +107,6 @@ try {
     assert.equal(await page.locator('canvas.character:visible').count(), 3)
     await page.keyboard.press('Escape'); await page.locator('.app.edit').waitFor()
     assert.equal(await page.evaluate(() => window.packagedCanvas === document.querySelector('canvas.character')), true)
-    await page.getByRole('button', { name: '展开舞台内容', exact: true }).click(); await page.locator('.cast').waitFor()
     for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja']) {
       await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.language-select').selectOption(locale); await page.locator('.settings-head button[data-close]').click()
       await page.setViewportSize({ width: 1100, height: 760 }); await page.locator('.scene-switcher > button').click(); await page.locator('.shot-start').click(); await page.locator('.start-page .welcome-demo').waitFor()

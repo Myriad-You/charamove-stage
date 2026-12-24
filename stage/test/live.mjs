@@ -71,9 +71,11 @@ try {
   assert.deepEqual(sena.exprModes, { sad: { mode: 'timed', secs: 2 } }, 'a featured character takes its modes from the site')
   assert.equal(new URL(page.url()).search, '', 'the address forgets ?c and ?as')
   await page.locator('.coach.golive').waitFor()
-  // on a low window the guide stays in its card, and scrolls: there is room for the cast above it
-  const size = page.viewportSize(); await page.setViewportSize({ width: 1280, height: 720 }); const room = await page.evaluate(() => { const box = (s) => document.querySelector(s).getBoundingClientRect(), cast = box('.cast'), list = box('.cast-scroll'), guide = box('.cast-guide'); return { list: list.height, over: Math.round(guide.bottom - cast.bottom), guide: guide.height, whole: document.querySelector('.cast-guide').scrollHeight } })
-  assert.ok(room.list >= 100 && room.over <= 0, JSON.stringify(room)); await page.screenshot({ path: join(artifacts, 'golive-low.png') }); await page.setViewportSize(size)
+  // on a low window the guide stays inside it, under the bar over the stage, which says how far it is; folded, and back
+  const size = page.viewportSize(); await page.setViewportSize({ width: 1280, height: 720 }); const room = await page.evaluate(() => { const box = (s) => document.querySelector(s).getBoundingClientRect(), bar = box('.sb-card'), guide = box('.cast-guide'); return { under: Math.round(guide.top - bar.bottom), left: Math.round(innerHeight - guide.bottom), guide: guide.height } })
+  assert.ok(room.under > 0 && room.left > 0 && room.guide > 100, JSON.stringify(room)); assert.match(await page.locator('.sb-guide').innerText(), /^开播\s*\d\/3$/)
+  await page.locator('.sb-guide').click(); await page.locator('.coach.golive').waitFor({ state: 'hidden' }); await page.locator('.sb-guide').click(); await page.locator('.coach.golive').waitFor()
+  await page.screenshot({ path: join(artifacts, 'golive-low.png') }); await page.setViewportSize(size)
   assert.equal(await page.locator('.welcome').count(), 0)
   assert.equal(await page.locator('.coach.golive li').count(), 3)
   report.faceArrival = { shot: first.name, background: first.background, character: sena }
