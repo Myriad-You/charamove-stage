@@ -176,7 +176,7 @@ html.title-bar .tab-gate::before { content: ''; position: absolute; inset: 0 0 a
 
 /* ---------------------------------------------------------------- the stage */
 /* no letters picked by a drag: the next press on them would drag the letters, not the item */
-.stage-box { position: absolute; inset: 0; user-select: none; }
+.stage-box { position: absolute; inset: 0; isolation: isolate; user-select: none; }
 .scroll-size { position: absolute; left: 0; top: 0; }
 .stage { position: absolute; transform-origin: 0 0; overflow: hidden; }
 /* over the picture, sized in stage pixels (paint.ts draws the same into recordings) */
@@ -233,9 +233,10 @@ canvas.character.shadow { filter: drop-shadow(0 18px 28px rgb(40 30 20 / .16)); 
 .subtitle.bubble > span.placeholder::after { display: none; }
 
 /* ---------------------------------------------------------------- over the stage (screen pixels, never clipped) */
-.overlay { position: absolute; pointer-events: none; }
+.overlay { position: absolute; z-index: 1; pointer-events: none; }
 .overlay > * { position: absolute; }
 .sel-frame { box-shadow: 0 0 0 1px #fff, 0 0 0 3px var(--accent); border-radius: 1px; }
+.sel-frame.away { box-shadow: none; outline: 2px dashed var(--accent); }
 .sel-label { font-size: 12px; line-height: 18px; padding: 1px 8px; border-radius: 6px; background: var(--accent); color: #fff; white-space: nowrap; }
 .handle { width: 20px; height: 20px; margin: -10px 0 0 -10px; pointer-events: auto; cursor: nwse-resize; }
 .handle::after { content: ''; position: absolute; inset: 5px; background: #fff; border: 1.5px solid var(--accent); border-radius: 2px; box-shadow: 0 1px 2px rgb(0 0 0 / .15); }
@@ -245,6 +246,7 @@ canvas.character.shadow { filter: drop-shadow(0 18px 28px rgb(40 30 20 / .16)); 
   box-shadow: var(--shadow); pointer-events: auto; white-space: nowrap; }
 .mini select { width: auto; border: 0; background: var(--hover); border-radius: 8px; padding: 4px 6px; font-size: 13px; cursor: pointer; }
 .mini .icon { padding: 5px; }
+.app.narrow .mini .wide-only { display: none; }
 .snap { background: var(--snap); }
 .snap.x { top: -100vh; bottom: -100vh; width: 1px; }
 .snap.y { left: -100vw; right: -100vw; height: 1px; }
