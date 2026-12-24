@@ -7,7 +7,7 @@ import { useLayoutEffect, type RefObject } from 'react'
  *  each looks like then */
 const ORDER = ['live', 'templates', 'rec', 'output', 'mark']
 
-export function useFold(bar: RefObject<HTMLElement | null>, on: boolean) {
+export function useFold(bar: RefObject<HTMLElement | null>, on: boolean, locale: string) {
   useLayoutEffect(() => {
     const el = bar.current!
     if (!on) { delete el.dataset.fold; return }
@@ -19,10 +19,11 @@ export function useFold(bar: RefObject<HTMLElement | null>, on: boolean) {
       }
     }
     fold()
-    // its right side changes with the language and the recording; seen a frame later, as folding changes it too
+    // its right side changes with the language and the recording, and the mark once its picture is there; seen a frame
+    // later, as folding changes them too
     let frame = 0
-    const window = new ResizeObserver(fold), names = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fold) })
-    window.observe(el); names.observe(right)
-    return () => { cancelAnimationFrame(frame); window.disconnect(); names.disconnect() }
-  }, [bar, on])
+    const room = new ResizeObserver(fold), names = new ResizeObserver(() => { cancelAnimationFrame(frame); frame = requestAnimationFrame(fold) })
+    room.observe(el); names.observe(right); names.observe(el.querySelector('.brand-home')!)
+    return () => { cancelAnimationFrame(frame); room.disconnect(); names.disconnect() }
+  }, [bar, on, locale])
 }

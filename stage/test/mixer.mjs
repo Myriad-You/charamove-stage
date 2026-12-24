@@ -191,7 +191,9 @@ try {
     for (const width of [1240, 1024, 900, 780, 765]) {
       // the narrowest with 录制 as wide as while it runs
       if (width === 765) await page.evaluate(() => { const rec = document.querySelector('.topbar .rec'); rec.classList.add('live'); rec.style.minWidth = '110px' })
-      await page.setViewportSize({ width, height: 700 })
+      // and with the mark's picture there only after the bar has been laid out
+      const mark = (w) => page.evaluate((w) => { document.querySelector('.topbar .mark').style.width = w }, w); if (width === 780) await mark('0px')
+      await page.setViewportSize({ width, height: 700 }); if (width === 780) { await page.waitForTimeout(300); await mark('') }
       const look = () => page.evaluate(() => { const rect = (e) => e.getBoundingClientRect(), of = (sel) => rect(document.querySelector('.topbar ' + sel)); return { gap: of('.seg.mode').left - of('.scene-switcher > button').right, pills: ['.templates-button', '.live-room-button', '.rec', '.output-button'].map((sel) => { const r = of(sel); return [r.width, r.height] }) } })
       let at; for (let n = 0; n < 40; n++) { at = await look(); if (at.gap >= 9 && at.pills.every(([w, h]) => h === 32 && w >= 32)) break; await page.waitForTimeout(100) }
       assert.ok(at.gap >= 9 && at.pills.every(([w, h]) => h === 32 && w >= 32), JSON.stringify([locale, width, at]))

@@ -13,7 +13,7 @@ import { GOALS } from './goals'
 import type { Goal } from '../scene'
 import { downloadProject, openProject, projectFile } from '../project'
 import { ScenesMenu } from '../ScenesMenu'
-import { tr } from '../i18n'
+import { tr, useLocale } from '../i18n'
 import { features } from '../core/platform'
 import { ui, useUi } from './ui'
 import { useNarrow } from './hooks'
@@ -27,7 +27,7 @@ export function TopBar({ onTemplate, onGoal }: { onTemplate: (id: TemplateId) =>
   const onStartPage = () => ui.setPop('start'), onCast = () => ui.set((now) => ({ castOpen: !now.castOpen }))
   const { scene, canUndo, canRedo } = useScene()
   const narrow = useNarrow(), bar = useRef<HTMLElement>(null)
-  useFold(bar, !narrow)
+  useFold(bar, !narrow, useLocale())
   const openRoom = () => toggle('live')
   const file = useRef<HTMLInputElement>(null)
   const [io, setIO] = useState<'save' | 'open' | null>(null), [progress, setProgress] = useState(0)
@@ -77,7 +77,7 @@ export function TopBar({ onTemplate, onGoal }: { onTemplate: (id: TemplateId) =>
           )}
         </div>
         <button className={pop === 'mixer' ? 'icon on' : 'icon'} title={tr('调音台')} onClick={() => toggle('mixer')}><Volume2 size={16} /></button>
-        <button className={`live-room-button${pop === 'live' ? ' on' : ''}`} title={`${tr('弹幕')} · ${throwsName()}`} onClick={openRoom}><MessagesSquare size={15} />{tr('直播间')}</button>
+        <button className={`live-room-button${pop === 'live' ? ' on' : ''}`} title={`${tr('直播间')} · ${tr('弹幕')} · ${throwsName()}`} onClick={openRoom}><MessagesSquare size={15} />{tr('直播间')}</button>
         <RecordButton on={pop === 'record'} toggle={() => toggle('record')} />
         <button className="primary output-button" title={tr("输出到 OBS")} onClick={() => toggle('output')}><MonitorPlay size={15} />{narrow ? 'OBS' : tr("输出到 OBS")}</button>
         <span className="sep" />
