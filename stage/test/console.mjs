@@ -42,7 +42,7 @@ const open = async (options) => {
     assert.deepEqual(bad, [], locale + width + (model ? '' : ' with no model'))
     // the lists over the two buttons are whole
     if (options) for (const list of ['.mic-pick .pick-button', '.split .pick-button']) {
-      await page.locator(list).click(); const r = await box('.pick'); assert.ok(r.x >= 0 && r.x + r.width <= width, list + locale + width + ': ' + r.x); await page.keyboard.press('Escape')
+      await page.locator(list).click(); const r = await box('.pick-list'); assert.ok(r.x >= 0 && r.x + r.width <= width, list + locale + width + ': ' + r.x); await page.keyboard.press('Escape')
     }
     if (locale === 'ja' || width === 390 || (!model && locale === 'en')) await page.screenshot({ path: join(artifacts, `before-${locale}-${width}${model ? '' : '-none'}.png`) })
   }
@@ -141,10 +141,10 @@ try {
   await page.evaluate(async () => (await import('/src/shell/ui.ts')).ui.set({ log: false, logView: 'memory' }))
   await page.locator('.control').first().click(); await page.locator('.transcript').waitFor(); assert.equal(await page.evaluate(async () => (await import('/src/shell/ui.ts')).ui.get().logView), 'history')
   for (const button of ['.mic-pick .pick-button', '.st-tag .pick-button']) {
-    await page.locator(button).click(); await page.locator('.pick').waitFor()
+    await page.locator(button).click(); await page.locator('.pick-list').waitFor()
     assert.deepEqual(await page.locator('.pick-item').evaluateAll((all) => all.filter((e) => { const r = e.getBoundingClientRect(); return !e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)) }).map((e) => e.textContent)), [], 'covered')
     if (button.startsWith('.mic')) await page.screenshot({ path: join(artifacts, 'list.png') })
-    await page.keyboard.press('Escape'); assert.equal(await page.locator('.pick').count(), 0)
+    await page.keyboard.press('Escape'); assert.equal(await page.locator('.pick-list').count(), 0)
     assert.equal(await page.evaluate((button) => document.activeElement === document.querySelector(button), button), true, 'the focus is back')
   }
   // the topic: Esc leaves it as it was, Enter keeps it, and both give the focus back

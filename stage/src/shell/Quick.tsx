@@ -72,7 +72,7 @@ export function PickMenu({ name, items, className = '', children, choice, side =
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setOpen(false); button.current?.focus(); return }
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return
-      const all = [...box.current!.querySelectorAll<HTMLButtonElement>('.pick button:not(:disabled)')]
+      const all = [...box.current!.querySelectorAll<HTMLButtonElement>('.pick-list button:not(:disabled)')]
       if (!all.length) return
       e.preventDefault(); e.stopPropagation()
       const at = all.indexOf(document.activeElement as HTMLButtonElement)
@@ -85,7 +85,7 @@ export function PickMenu({ name, items, className = '', children, choice, side =
   }, [open])
   return <span className={`pick-anchor ${className}`} ref={box}>
     <button className="pick-button" ref={button} aria-label={name} title={children ? undefined : name} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>{children ?? <ChevronDown size={13} />}</button>
-    {open && <div className={`card pick ${side}`} role="menu" aria-label={name} data-owns-escape>{items.map((item) => {
+    {open && <div className={`card pick-list ${side}`} role="menu" aria-label={name} data-owns-escape>{items.map((item) => {
       const inside = <>{item.icon}<span>{item.label}</span><span className={`v${item.ok ? ' ok' : ''}`}>{item.on ? <Check size={14} /> : item.value}</span>{item.hint && <small>{item.hint}</small>}</>
       return item.onPick ? <button key={item.label} className="pick-item" role={choice ? 'menuitemradio' : 'menuitem'} aria-checked={choice ? !!item.on : undefined} disabled={item.disabled} onClick={() => { setOpen(false); button.current?.focus(); item.onPick!() }}>{inside}</button>
         : <div key={item.label} className="pick-item" role="presentation">{inside}</div>

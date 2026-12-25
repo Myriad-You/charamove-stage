@@ -174,7 +174,7 @@ try {
   await page.screenshot({ path: join(artifacts, 'handsfree-1100.png') })
   // Esc with the list open closes the list alone
   await page.getByRole('button', { name: '说话方式', exact: true }).click(); await page.keyboard.press('Escape')
-  assert.equal(await page.locator('.pick').count(), 0); assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
+  assert.equal(await page.locator('.pick-list').count(), 0); assert.equal(await toggle.getAttribute('aria-pressed'), 'true')
   await page.keyboard.press('Escape'); assert.equal(await toggle.count(), 0)
   assert.equal(await page.evaluate(() => window.microphone.stream.getAudioTracks()[0].readyState), 'ended')
   checks.push('the compact console stays usable; Escape releases the microphone')

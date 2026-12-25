@@ -108,6 +108,9 @@ try {
   // one button for both ways onto the stage: two pages in the same place, what is typed on one kept while on the other,
   // the arrow keys between them with the focus, and the button closes either
   assert.equal(await page.locator('.cast-friend').count(), 0); await page.locator('[data-tool=add]').click(); const own = await box('.popover.add'); await friends.waitFor({ state: 'attached' })
+  // its characters stand in a grid of their own, none over another or over what is above them
+  const [filter, ...picks] = await page.locator('.popover.add :is(.add-filter, .grid .pick)').evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom] }))
+  assert.ok(picks.length > 1); picks.forEach((a, i) => { assert.ok(a[1] >= filter[3] && a[0] >= own.left && a[2] <= own.right, 'a character out of its place'); for (const b of picks.slice(i + 1)) assert.ok(a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1], 'one character over another') })
   // turning the page never leaves the place empty, not for a frame
   await page.evaluate(() => { window.empty = 0; const look = () => { if (![...document.querySelectorAll('.popover')].some((card) => card.offsetWidth)) window.empty++; window.looking = requestAnimationFrame(look) }; look() })
   await onto('collab').click(); await friends.waitFor(); assert.equal(await page.evaluate(() => { cancelAnimationFrame(window.looking); return window.empty }), 0)
