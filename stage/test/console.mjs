@@ -29,6 +29,18 @@ const open = async (options) => {
     window.did = []; for (const name of ['stop', 'pause', 'resume', 'next']) window.__stage.talk[name] = () => { window.did.push(name) }
   })
   assert.deepEqual(await page.locator('.console :is(.control, .mic-pick, .st-tag, .start-rows, .start-button, .quick)').evaluateAll((all) => all.filter((e) => e.offsetHeight !== 32).map((e) => e.className)), [], 'one height before a start')
+  // before a start the microphone is beside its button, in the second row
+  const start = await page.evaluate(() => ['.mic-pick', '.split', '.st-tag', '.first-line'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { left: r.left, right: r.right, mid: Math.round(r.top + r.height / 2) } }))
+  assert.equal(start[0].mid, start[1].mid, 'one row'); assert.ok(start[1].left - start[0].right <= 8, 'side by side'); assert.ok(start[3].mid < start[0].mid - 20); if (!options) assert.equal(start[2].mid, start[0].mid)
+  // all of it on the screen and nothing over anything, from a phone to a wide window, in each language
+  const size = page.viewportSize()
+  for (const locale of ['ja', 'en', 'zh-Hans']) for (const width of options ? [390, 320] : [1440, 1100, 860, 830]) {
+    await page.evaluate(async (l) => (await import('/src/i18n.ts')).setLocale(l), locale); await page.setViewportSize({ width, height: 700 }); await page.waitForTimeout(200)
+    const bad = await page.evaluate(() => { const all = [...document.querySelectorAll('.console :is(.st-tag, .start-rows, .quick, .go > *, .first-line)')].map((e) => [e.className, e.getBoundingClientRect()]), over = all.filter(([, r]) => r.left < 0 || r.right > innerWidth).map(([c]) => c)
+      for (const [i, [c, a]] of all.entries()) for (const [d, b] of all.slice(i + 1)) if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) over.push(c + ' / ' + d); return over })
+    assert.deepEqual(bad, [], locale + width); if (locale === 'ja' || width === 390) await page.screenshot({ path: join(artifacts, `before-${locale}-${width}.png`) })
+  }
+  await page.setViewportSize(size); await page.waitForTimeout(200)
   await conv({ running: true, mode: 'chat', waitingInput: true, generations: 3, generationLimit: 100, scope: 'private', lines: Array.from({ length: 128 }, (_, i) => ({ id: 'l' + i, who: 'x', name: 'x', text: 'x', human: false })) })
   await page.locator('.controls').waitFor()
 }

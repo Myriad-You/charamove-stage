@@ -1,9 +1,9 @@
-// The console under the stage, two rows: what you say (as whom, typed, held to talk or hands-free) over where things
-// stand and what a start needs. Before a start the field takes the topic (和角色聊天 started by you: your first line,
-// which Enter or the button sends as the chat's start), and its button is at the end of the second row; after the demo,
-// watching it again or 用你的模型重来一遍 (the checklist). While a session runs, the microphone and the button that sends are
-// at the end of the second row, where the start was (on a phone beside the field, for want of room), and the four things you do to it (对话记录,
-// 跳过这句, 暂停, 结束) are in a bar of their own over the console's right end, away from what you type.
+// The console under the stage, two rows: what you say (as whom, or the topic) over where things stand and what a start
+// needs. Before a start the field takes the topic (和角色聊天 started by you: your first line, which Enter, the button or
+// holding to talk sends as the chat's start), and at the end of the second row are the microphone and the start's button;
+// after the demo, watching it again or 用你的模型重来一遍 (the checklist). While a session runs the button that sends is in
+// the start's place (on a phone it and the microphone are beside the field, for want of room), and the four things you do
+// to it (对话记录, 跳过这句, 暂停, 结束) are in a bar of their own over the console's right end, away from what you type.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUp, AudioLines, Bot, CircleAlert, Info, LoaderCircle, MessagesSquare, Mic, Pause, Play, SkipForward, Square } from 'lucide-react'
 import { tr } from '../i18n'
@@ -90,12 +90,12 @@ export function Console({ goal, partner, optionsOpen, onOptions, onChecklist, on
         {/* push to talk (the ` key) before a start: what it is doing, and a way to end it */}
         {ptt.phase !== 'idle' && <p className="handsfree-status" role="status">{tr(ptt.phase === 'listening' ? '正在听…' : ptt.phase === 'opening' ? '正在打开麦克风…' : '正在识别…')}
           <button onClick={ptt.phase === 'listening' ? () => void pttRelease() : pttCancel}>{tr(ptt.phase === 'listening' ? '结束语音输入' : '取消')}</button></p>}
-        {typed && <MicButton hear={hear} before model={brainReady(brain)} choose={hear} free={options.you === 'handsfree'} setFree={(on) => store.setTalk({ ...options, you: on ? 'handsfree' : 'hold' })} />}
       </div>
       <div className="state-line">
         {status(typed, brain.kind !== 'demo' && <StartRows goal={goal} partner={partner} open={optionsOpen} onToggle={onOptions} />)}
         <div className="go">
           <Control free icon={<MessagesSquare size={16} />} label={tr('记录')} name={tr('对话记录')} badge={conv.lines.length} onClick={onLog} />
+          {typed && <MicButton hear={hear} before model={brainReady(brain)} choose={hear} free={options.you === 'handsfree'} setFree={(on) => store.setTalk({ ...options, you: on ? 'handsfree' : 'hold' })} />}
           {brain.kind === 'demo' ? <>
             {/* after the demo: the same characters, with a model of one's own (its form, then the checklist and its start) */}
             <button className="demo-own-model" aria-label={tr('用你的模型重来一遍')} title={tr('用你的模型重来一遍')} onClick={onOwnModel}><Bot size={16} /><span>{tr('用你的模型重来一遍')}</span></button>

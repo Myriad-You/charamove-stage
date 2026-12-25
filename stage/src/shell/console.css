@@ -151,7 +151,8 @@ button.st-tag.bad, button.st-tag.bad:hover:not(:disabled) { background: #fdeeec;
 /* ---- less room: first the words the icons say by themselves, then the details; a phone's rows may wrap */
 @container console (max-width: 760px) { .mic-pick .word, .demo-own-model span { display: none; } .start-rows > span { max-width: 96px; } }
 @container console (max-width: 620px) { .start-rows > span:nth-of-type(n+2) { display: none; } .st-tag.need small:not(.num) { display: none; } }
-@container console (max-width: 480px) { .console-card.on { grid-template: 'say keys' 'state state' / minmax(0, 1fr) auto; column-gap: 6px; } .say-keys { align-self: center; } .start-rows > span { display: none; } .start-rows > svg:first-child { margin-right: 0; } :is(.state-line, .status-line) { flex-wrap: wrap; } .topic-edit { width: 150px; } .pick { max-width: calc(100vw - 32px); } }
+@container console (max-width: 540px) { .start-rows > span { display: none; } .start-rows > svg:first-child { margin-right: 0; } }
+@container console (max-width: 480px) { .console-card.on { grid-template: 'say keys' 'state state' / minmax(0, 1fr) auto; column-gap: 6px; } .say-keys { align-self: center; } :is(.state-line, .status-line) { flex-wrap: wrap; } .topic-edit { width: 150px; } .pick { max-width: calc(100vw - 32px); } }
 @container console (max-width: 620px) { .over { flex-wrap: wrap; } .over .talk-err { flex-basis: 100%; max-width: none; } }
 /* a small phone: the four side by side whatever the language, on the smallest their names without the icons */
 @container console (max-width: 400px) { .st-tag > .pick-button .num { display: none; } .controls { max-width: 100%; box-sizing: border-box; } }
