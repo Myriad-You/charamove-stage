@@ -101,8 +101,10 @@ export function AddCharacter({ onClose, onSignIn }: { onClose: () => void; onSig
       <OntoStageHead page="add" onClose={onClose} />
       <p className="label first">{tr("导入")}</p>
       <div className="row imports">
-        <button className="brand" title={tr("LivLiv 模型包：.livliv 或 zip")} onClick={() => choose('.livliv,.zip')}><LivLivMark /><span className="sr-only">LivLiv</span></button>
-        <button className="brand" title={tr("Charamove 形象包：zip，或同时选中里面的 manifest.json 和 atlas.png")} onClick={() => choose('.zip,.json,.png', true)}>{flags.charamoveLogo ? <img src={charamove} alt="Charamove" draggable={false} /> : 'Charamove'}</button>
+        <div className="brands">
+          <button title={tr("LivLiv 模型包：.livliv 或 zip")} onClick={() => choose('.livliv,.zip')}><LivLivMark /><span className="sr-only">LivLiv</span></button>
+          {flags.charamoveImport && <button title={tr("Charamove 形象包：zip，或同时选中里面的 manifest.json 和 atlas.png")} onClick={() => choose('.zip,.json,.png', true)}><img src={charamove} alt="Charamove" draggable={false} /></button>}
+        </div>
         <button title={tr("LivLiv 或 Charamove 的模型文件夹")} onClick={() => folder.current?.click()}><FolderOpen size={15} />{tr("模型文件夹")}</button>
         <button title={tr("VRM 文件")} onClick={() => choose('.vrm')}><FileBox size={15} />VRM</button>
         <button className={png ? 'on' : ''} aria-expanded={png} onClick={() => setPng((v) => !v)}><ImageIcon size={15} />{tr("PNG 立绘")}</button>

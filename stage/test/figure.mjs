@@ -103,10 +103,15 @@ try {
   await figureReady(elsewhere); report.opened = await elsewhere.evaluate(() => [...window.__stage.actors.values()].map((a) => a.format))
   assert.deepEqual(report.opened, ['figure']); await elsewhere.close()
 
-  // chosen by the Charamove button as its two files, as they are in an exported folder; one alone is said to be short of the other
-  const picked = await open(await context()), choose = async (names) => {
-    if (!await picked.locator('.card.add').isVisible()) await picked.getByRole('button', { name: /^(添加角色|角色|放一个角色)/ }).first().click()
-    const asked = picked.waitForEvent('filechooser'); await picked.locator('.imports').getByRole('button', { name: 'Charamove', exact: true }).click(); const chooser = await asked
+  // the A/B flag charamove-import: off, there is no Charamove button; ?flag=charamove-import brings it, and is kept
+  // until ?flag=-charamove-import
+  const picked = await open(await context()), charamove = picked.locator('.imports').getByRole('button', { name: 'Charamove', exact: true })
+  const card = async () => { if (!await picked.locator('.card.add').isVisible()) await picked.locator('[data-tool=add]').first().click(); await picked.locator('.imports').getByRole('button', { name: 'LivLiv', exact: true }).waitFor() }
+  const shown = async (query) => { await picked.goto(new URL(`/${query}`, picked.url()).href, { waitUntil: 'load' }); await picked.waitForFunction(() => window.__stage); await card(); return charamove.count() }
+  assert.deepEqual([await shown(''), await shown('?flag=charamove-import'), await shown(''), await shown('?flag=-charamove-import'), await shown(''), await shown('?flag=charamove-import')], [0, 1, 1, 0, 0, 1])
+  // its button takes a figure's two files, as they are in an exported folder; one alone is said to be short of the other
+  const choose = async (names) => {
+    await card(); const asked = picked.waitForEvent('filechooser'); await charamove.click(); const chooser = await asked
     assert.ok(chooser.isMultiple()); await chooser.setFiles(names.map((name) => ({ name, mimeType: name.endsWith('png') ? 'image/png' : 'application/json', buffer: files[name] })))
   }
   await picked.evaluate(async () => { const { store, emptyScene } = await import('/src/scene.ts'); window.__stage.talk.detach(); store.replace(emptyScene()) })
@@ -114,16 +119,7 @@ try {
   // two zips at once: said what to choose, of either kind
   await picked.locator('.card.add input[type=file][accept*=zip]').setInputFiles(['a.zip', 'b.zip'].map((name) => ({ name, mimeType: 'application/zip', buffer: Buffer.from('zip') })))
   await picked.getByText('没找到角色：选 LivLiv 模型包').waitFor()
-  await choose(['manifest.json', 'atlas.png']); await figureReady(picked)
-  // the A/B flag charamove-logo: off, the button is its name in text; ?flag=charamove-logo shows the logo, and is kept
-  // until ?flag=-charamove-logo; the button's name is the same either way
-  const logo = async (query) => {
-    await picked.goto(new URL(`/${query}`, picked.url()).href, { waitUntil: 'load' }); await picked.waitForFunction(() => window.__stage)
-    if (!await picked.locator('.card.add').isVisible()) await picked.locator('[data-tool=add]').click()
-    const button = picked.locator('.imports').getByRole('button', { name: 'Charamove', exact: true }); await button.waitFor(); return button.locator('img').count()
-  }
-  assert.deepEqual([await logo(''), await logo('?flag=charamove-logo'), await logo(''), await logo('?flag=-charamove-logo'), await logo('')], [0, 1, 1, 0, 0])
-  await picked.close()
+  await choose(['manifest.json', 'atlas.png']); await figureReady(picked); await picked.close()
 
   // one a later player wrote, in a project: the character says a newer Stage is needed, not to export it again
   const held = unzipSync(project), at = Object.keys(held).filter((name) => { try { return !!JSON.parse(Buffer.from(held[name]).toString()).anime25dPlayback } catch { return false } })

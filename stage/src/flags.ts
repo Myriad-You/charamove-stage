@@ -1,11 +1,12 @@
 // A/B flags: another look of something, off unless it is turned on, so the two can be compared. In this order:
-//  - the address: ?flag=charamove-logo turns it on, ?flag=-charamove-logo off (several: comma-separated); kept in this browser
+//  - the address: ?flag=charamove-import turns it on, ?flag=-charamove-import off (several: comma-separated); kept in this browser
 //  - what this browser kept
-//  - the build: VITE_STAGE_FLAGS=charamove-logo, for an app with no address bar
+//  - the build: VITE_STAGE_FLAGS=charamove-import, for an app with no address bar
 // Nobody is put on a side by chance and nothing is reported: Stage collects no usage data.
 
-/** charamove-logo: the import button of Charamove shows its logo (off: its name in plain text) */
-export type Flag = 'charamove-logo'
+/** charamove-import: the import row has a button for Charamove figures, with its logo (off: no such button; a figure's
+ *  zip or folder still comes in by the other buttons, told by what it holds) */
+export type Flag = 'charamove-import'
 
 const list = (value: string | null | undefined) => (value ?? '').split(',').map((s) => s.trim()).filter(Boolean)
 /** what a list says of a flag: on, off (-name), or nothing; the last word counts */
@@ -30,4 +31,4 @@ function read(flag: Flag): boolean {
 }
 
 /** decided once, as the page opens */
-export const flags = { charamoveLogo: read('charamove-logo') }
+export const flags = { charamoveImport: read('charamove-import') }
