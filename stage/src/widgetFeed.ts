@@ -5,6 +5,7 @@ import { useSyncExternalStore } from 'react'
 import { chatState, isBlocked, onAudienceEvent, onAudienceMessage, onChatState, type AudienceEvent } from './danmaku'
 import { getLocale, tr } from './i18n'
 import { isOutput, onMsg, outputOpen, post } from './link'
+import { wav } from './soundMake'
 import { store } from './scene'
 import { tierOf, type GoalOf, type Tier, type WidgetItem } from './widgets'
 
@@ -99,13 +100,7 @@ function makeBell() {
     gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(loud, at + .008); gain.gain.exponentialRampToValueAtTime(.0001, at + .95)
     tone.start(at); tone.stop(at + 1)
   }
-  return g.startRendering().then((buffer) => {
-    const pcm = buffer.getChannelData(0), out = new DataView(new ArrayBuffer(44 + pcm.length * 2)), text = (at: number, s: string) => [...s].forEach((c, i) => out.setUint8(at + i, c.charCodeAt(0)))
-    text(0, 'RIFF'); out.setUint32(4, 36 + pcm.length * 2, true); text(8, 'WAVEfmt '); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 1, true)
-    out.setUint32(24, rate, true); out.setUint32(28, rate * 2, true); out.setUint16(32, 2, true); out.setUint16(34, 16, true); text(36, 'data'); out.setUint32(40, pcm.length * 2, true)
-    pcm.forEach((v, i) => out.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 32767, true))
-    return new Blob([out.buffer], { type: 'audio/wav' })
-  })
+  return g.startRendering().then((buffer) => wav(buffer.getChannelData(0), rate))
 }
 export type Rung = { blob: Blob; at: number; volume: number }
 const ears = new Set<(r: Rung) => void>()

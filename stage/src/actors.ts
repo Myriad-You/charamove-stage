@@ -28,7 +28,9 @@ export const onActors = (f: () => void) => { listeners.add(f); return () => { li
 const changed = () => listeners.forEach((f) => f())
 const frameTaps = new Set<(a: Actor) => void>()
 export const onFrame = (f: (a: Actor) => void) => { frameTaps.add(f); return () => { frameTaps.delete(f) } }
-export type Heard = { who: string; blob: Blob; start: number; stop: number | null; ready?: Promise<unknown>; gain: { at: number; value: number }[] }
+export type Heard = { who: string; blob: Blob; start: number; stop: number | null; ready?: Promise<unknown>; gain: { at: number; value: number }[]
+  /** it plays on through a wait the video leaves out (a sound effect): its stop and its gains fall as long after its start as they did */
+  through?: boolean }
 const heardTaps = new Set<(h: Heard) => void>()
 export const onHeard = (f: (h: Heard) => void) => { heardTaps.add(f); return () => { heardTaps.delete(f) } }
 export type Take = { text: string; seconds: number; clip: Clip | null; aloud: boolean; mute?: boolean }

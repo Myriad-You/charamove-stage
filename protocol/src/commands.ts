@@ -5,18 +5,21 @@ export const ACTION_IDS = ['nod', 'shake', 'tilt', 'hop', 'shy', 'away'] as cons
 export type ActionId = (typeof ACTION_IDS)[number]
 type Plain = 'clear' | 'calibrate' | 'mic' | 'mute' | 'ai-pause' | 'ai-stop' | 'ptt' | 'throw' | 'throw-stop'
 const PLAIN: readonly Plain[] = ['clear', 'calibrate', 'mic', 'mute', 'ai-pause', 'ai-stop', 'ptt', 'throw', 'throw-stop']
-export type CmdBody = { do: 'expr'; id: string; on?: boolean } | { do: 'act'; id: ActionId } | { do: Plain }
+/** sound: a sound effect, by its number, from 1 */
+export type CmdBody = { do: 'expr'; id: string; on?: boolean } | { do: 'act'; id: ActionId } | { do: 'sound'; id: string } | { do: Plain }
 
 // the same grammar as livliv.ai's /api/live/cmd (a full match after trimming); `u`: 40 characters, not 40 UTF-16 units
-const DO = /^(?:(expr):([^:]{1,40})(?::(on|off))?|(act):([a-z]{3,5})|(clear|calibrate|mic|mute|ai-pause|ai-stop|ptt|throw|throw-stop))$/u
+const DO = /^(?:(expr):([^:]{1,40})(?::(on|off))?|(act):([a-z]{3,5})|(clear|calibrate|mic|mute|ai-pause|ai-stop|ptt|throw|throw-stop)|sound:([1-9]\d?))$/u
 
 /** expr:<number key, id or name>[:on|:off], act:<nod|shake|tilt|hop|shy|away>, clear, calibrate, mic…; Stage also
- *  throw (a prop at a character, as a viewer's cheer would) and throw-stop (clear them, pause until resumed) */
+ *  throw (a prop at a character, as a viewer's cheer would), throw-stop (clear them, pause until resumed) and
+ *  sound:<1-99> */
 export function parseDo(raw: string): CmdBody | null {
   const g = DO.exec(raw.trim())
   if (!g) return null
   if (g[1]) return { do: 'expr', id: g[2], ...(g[3] ? { on: g[3] === 'on' } : {}) }
   if (g[4]) return (ACTION_IDS as readonly string[]).includes(g[5]) ? { do: 'act', id: g[5] as ActionId } : null
+  if (g[7]) return { do: 'sound', id: g[7] }
   return { do: g[6] as Plain }
 }
 
@@ -26,6 +29,7 @@ export function isCmdBody(c: unknown): c is CmdBody {
   const o = c as Record<string, unknown>
   if (o.do === 'expr') return typeof o.id === 'string' && parseDo(`expr:${o.id}`) !== null && (o.on === undefined || typeof o.on === 'boolean')
   if (o.do === 'act') return typeof o.id === 'string' && (ACTION_IDS as readonly string[]).includes(o.id)
+  if (o.do === 'sound') return typeof o.id === 'string' && parseDo(`sound:${o.id}`)?.do === 'sound'
   return (PLAIN as readonly string[]).includes(String(o.do))
 }
 

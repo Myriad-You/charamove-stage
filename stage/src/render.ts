@@ -20,7 +20,7 @@ import { type CharacterItem, type Scene } from './scene'
 import type { AnchorName } from '@livliv-dev/player'
 import { GREEN, paintAiLabel, paintMark, pictures, showsAI, spans } from './paint'
 import { paintScene } from './paintScene'
-import { offTape, onTape, type Take, type Track } from './tape'
+import { clipOnTape, offTape, onTape, type Take, type Track } from './tape'
 import { flightsAt, paintFlights } from './throwPlan'
 import { propImagesReady } from './throwProps'
 import { NOTHING } from './widgetFeed'
@@ -66,7 +66,7 @@ async function sound(take: Take, n: number): Promise<{ pcm: Float32Array; missin
       const s = ctx.createBufferSource()
       const gain = ctx.createGain()
       s.buffer = buf; s.connect(gain); gain.connect(ctx.destination)
-      for (const point of gains) gain.gain.setValueAtTime(point.value, Math.max(0, onTape(take, point.at)))
+      for (const point of gains) gain.gain.setValueAtTime(point.value, Math.max(0, point.at))
       s.start(Math.max(0, at), Math.max(0, -at))
       if (until !== null) s.stop(Math.max(0, until))
     } catch (e) { missing++; console.warn('A sound left out of the video', e) }
@@ -74,8 +74,8 @@ async function sound(take: Take, n: number): Promise<{ pcm: Float32Array; missin
   await Promise.allSettled(take.clips.map((c) => c.ready))  // a line still coming in when the take ended
   const sec = (ms: number) => onTape(take, ms)
   await Promise.all([
-    ...take.clips.map((c) => place(c.blob, sec(c.start), c.stop === null ? null : sec(c.stop), c.gain)),
-    ...take.remote.filter((clip) => clip.blob.size).map((clip) => place(clip.blob, clip.at, null, clip.gain)),
+    ...take.clips.map((c) => { const on = clipOnTape(take, c); return place(c.blob, on.at, on.until, on.gain) }),
+    ...take.remote.filter((clip) => clip.blob.size).map((clip) => place(clip.blob, clip.at, null, clip.gain.map((g) => ({ at: sec(g.at), value: g.value })))),
     ...(take.mic ? [place(take.mic.blob, take.mic.at, null)] : []),
   ])
   return { pcm: (await ctx.startRendering()).getChannelData(0), missing }

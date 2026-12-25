@@ -13,11 +13,12 @@ export function readStageCommand(value: unknown): StageCommand | null {
   }
   if (!isCmdBody(value)) return null
   const raw = value as unknown as Record<string, unknown>
+  if (value.do === 'sound' && raw.character !== undefined) return null
   if (raw.character !== undefined && (typeof raw.character !== 'string' || !raw.character.length || raw.character.length > 160)) return null
   if (raw.weight !== undefined && (raw.do !== 'expr' || typeof raw.weight !== 'number' || !Number.isFinite(raw.weight) || raw.weight < 0 || raw.weight > 1)) return null
   if (raw.duration !== undefined && (raw.do !== 'expr' || raw.on === false || typeof raw.duration !== 'number' || !Number.isFinite(raw.duration) || raw.duration < .5 || raw.duration > 30)) return null
   if (raw.on !== undefined && ((raw.do !== 'expr' && raw.do !== 'mute' && raw.do !== 'ai-pause') || typeof raw.on !== 'boolean')) return null
-  const command: CmdBody = value.do === 'expr' ? { do: 'expr', id: value.id, ...(value.on === undefined ? {} : { on: value.on }) } : value.do === 'act' ? { do: 'act', id: value.id } : { do: value.do }
+  const command: CmdBody = value.do === 'expr' ? { do: 'expr', id: value.id, ...(value.on === undefined ? {} : { on: value.on }) } : value.do === 'act' || value.do === 'sound' ? { do: value.do, id: value.id } as CmdBody : { do: value.do }
   return { ...command, ...(raw.character === undefined ? {} : { character: raw.character as string }), ...(raw.weight === undefined ? {} : { weight: raw.weight as number }), ...(raw.on === undefined ? {} : { on: raw.on as boolean }), ...(raw.duration === undefined ? {} : { duration: raw.duration as number }) }
 }
 

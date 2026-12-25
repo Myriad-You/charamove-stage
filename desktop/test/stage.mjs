@@ -30,7 +30,7 @@ let app
 const until = async (condition, message, timeout = 2500) => {
   const deadline = Date.now() + timeout
   while (Date.now() < deadline) {
-    if (condition()) return
+    if (await condition()) return
     await new Promise((resolve) => setTimeout(resolve, 25))
   }
   throw new Error(message)
@@ -54,6 +54,13 @@ try {
   assert.ok(hotkeys.some((b) => b.do === 'mute' && b.ok))
   assert.ok(!hotkeys.some((b) => b.accelerator.endsWith('+Space')))
   assert.ok(await app.evaluate(({ globalShortcut }) => globalShortcut.isRegistered('Control+Alt+M')))
+  // each sound effect has a key, by its name
+  assert.deepEqual(hotkeys.filter((b) => b.do.startsWith('sound:')).map((b) => b.do + b.accelerator.at(-1)), ['sound:16', 'sound:27', 'sound:38', 'sound:49'])
+  // Settings: one emptied and saved has none, its row still there to give it one again
+  await page.locator('.topbar .more-button').click(); await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.settings').getByText('全局热键', { exact: true }).first().click()
+  const drums = page.getByLabel('音效 鼓点热键', { exact: true }), saved = (want) => until(async () => (await page.evaluate(() => window.livlivDesktop.hotkeys.list())).some((b) => b.do === 'sound:2' && b.ok) === want, 'sound hotkey not saved')
+  await drums.fill(''); await page.getByRole('button', { name: '保存热键', exact: true }).click(); await saved(false); await drums.fill('Control+Alt+7'); await page.getByRole('button', { name: '保存热键', exact: true }).click(); await saved(true)
+  await page.locator('.settings-head button[data-close]').click()
   report.hotkeys = { total: hotkeys.length, registered: hotkeys.filter((b) => b.ok).length }
   // the empty stage is the start page: a goal sets up the stage and opens its checklist
   await page.locator('.start-page .goal-tile', { hasText: '和角色聊天' }).click()

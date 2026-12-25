@@ -8,6 +8,7 @@ import { goTo } from './cut'
 import { getLocale } from './i18n'
 import { cancel as cancelPtt, canHear, pttState, togglePtt } from './ptt'
 import { store, type CharacterItem, type ExprMode } from './scene'
+import { playAt, soundName, sounds } from './sounds'
 import { stopThrows, tryThrow } from './throws'
 
 export function stageState() {
@@ -16,6 +17,7 @@ export function stageState() {
     apiVersion: 1, audio: mixer().settings,
     scene: { id: scene.id, name: scene.name, width: scene.width, height: scene.height },
     scenes: store.project().scenes.map((s) => ({ id: s.id, name: s.name })),
+    sounds: sounds().list.map((s) => ({ id: String(s.place), name: soundName(s) })),
     selected: store.selected(), voiceInput: { phase: pttState().phase, automatic: pttState().automatic, error: pttState().error ? 'Voice input failed; check Stage' : null }, conversation: { running: conv.running, paused: conv.paused, turns: conv.turns },
     characters: scene.items.filter((i): i is CharacterItem => i.kind === 'character').map((c) => {
       const actor = actors.get(c.id)
@@ -86,6 +88,7 @@ export function performStageCommand(cmd: StageCommand | KeyCommand): StageResult
     if (!store.project().scenes.some((s) => s.id === cmd.id)) return { ok: false, status: 404, error: 'Scene not found' }
     goTo(cmd.id); return { ok: true, scene: cmd.id }
   }
+  if (cmd.do === 'sound') return playAt(Number(cmd.id)) ? { ok: true } : { ok: false, status: 404, error: 'Sound not found' }
   const scene = store.get(), cast = scene.items.filter((i): i is CharacterItem => i.kind === 'character')
   if (cmd.do === 'ai-stop') { cancelPtt(); talk.stop(); return { ok: true } }
   if (cmd.do === 'throw-stop') { stopThrows(); return { ok: true } }

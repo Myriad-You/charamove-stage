@@ -20,7 +20,7 @@ const OPEN_AFTER = 90, CLOSE_AFTER = 320
 const MOST = 4
 /** what stands in it takes this much, and less where it is tight: the tools and 角色, and a face's cell with the gap after it,
  *  with room on either side for what their names add (the longest language's), and the 开播 steps' button */
-const WIDE = { tools: 354, cell: 59, guide: 122 }, TIGHT = { tools: 297, cell: 40, guide: 60 }
+const WIDE = { tools: 406, cell: 59, guide: 122 }, TIGHT = { tools: 341, cell: 40, guide: 60 }
 
 const middle = (e: Element) => { const box = e.getBoundingClientRect(); return box.x + box.width / 2 }
 
@@ -41,7 +41,7 @@ export function StageBar({ top, guide, onCard }: {
   const size = tight ? TIGHT : WIDE, places = Math.min(MOST, Math.floor((area - size.tools - (guide ? size.guide : 0)) / size.cell))
   const shown = cast.length > places ? cast.slice(0, Math.max(0, places - 1)) : cast, rest = cast.slice(shown.length)
   const more = asked && rest.length > 0
-  const opened = pop === 'add' || pop === 'widgets' || pop === 'collab' ? pop : null
+  const opened = pop === 'add' || pop === 'widgets' || pop === 'sounds' || pop === 'collab' ? pop : null
   const open = near || more || !!opened
 
   /** the bar as it stands closed or spread, with nothing moving, while `read` measures it */

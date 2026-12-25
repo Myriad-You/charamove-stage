@@ -52,7 +52,7 @@ try {
   assert.equal(await page.evaluate(() => [...document.querySelectorAll('.sb-name')].every((name) => name.offsetHeight === 0)), true)
   // at rest a tool is about as wide as its icon, all of them alike: their names' room is not kept
   const widths = () => page.evaluate(() => [...document.querySelectorAll('.stage-bar .tool')].map((tool) => tool.offsetWidth)); report.tools = await widths()
-  assert.equal(report.tools.length, 4); assert.ok(report.tools.every((w) => w === report.tools[0] && w <= 44), 'tools at rest ' + report.tools)
+  assert.equal(report.tools.length, 5); assert.ok(report.tools.every((w) => w === report.tools[0] && w <= 44), 'tools at rest ' + report.tools)
   // 角色 is a round + as large as the faces beside it
   assert.deepEqual(await page.evaluate(() => { const [face, add] = ['.actor-select .face', '[data-tool=add] .face > em'].map((sel) => document.querySelector(sel)), r = add.getBoundingClientRect(); return [add.offsetWidth === face.offsetWidth, r.width === r.height, getComputedStyle(add).borderRadius, !!add.querySelector('svg')] }), [true, true, '50%', true])
   report.held = {}
@@ -103,8 +103,8 @@ try {
   const friends = page.locator('.collab-panel'), onto = (id) => page.locator(`.card-pages [data-page=${id}]:visible`)
   await page.locator('[data-tool=add]').click(); await onto('collab').click(); await friends.waitFor(); await face(0).click(); await friends.waitFor({ state: 'hidden' })
 
-  // 角色 stands with the cast, after the last of them; the four that add things are on the other side of the line
-  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.sb-card button, .sb-card .sb-line')].map((e) => e.dataset.tool ?? (e.matches('.sb-line') ? '|' : 'face'))), ['face', 'face', 'face', 'add', '|', 'caption', 'text', 'widgets', 'picture'])
+  // 角色 stands with the cast, after the last of them; the five that add things are on the other side of the line
+  assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('.sb-card button, .sb-card .sb-line')].map((e) => e.dataset.tool ?? (e.matches('.sb-line') ? '|' : 'face'))), ['face', 'face', 'face', 'add', '|', 'caption', 'text', 'widgets', 'sounds', 'picture'])
   // one button for both ways onto the stage: two pages in the same place, what is typed on one kept while on the other,
   // the arrow keys between them with the focus, and the button closes either
   assert.equal(await page.locator('.cast-friend').count(), 0); await page.locator('[data-tool=add]').click(); const own = await box('.popover.add'); await friends.waitFor({ state: 'attached' })
@@ -125,7 +125,7 @@ try {
   // a card stands under its button and inside the window
   for (const width of [1440, 1100]) {
     await page.setViewportSize({ width, height: 760 }); await away()
-    for (const [tool, card] of [['[data-tool=add]', '.popover.add'], ['[data-tool=widgets]', '.widgets-panel']]) {
+    for (const [tool, card] of [['[data-tool=add]', '.popover.add'], ['[data-tool=widgets]', '.widgets-panel'], ['[data-tool=sounds]', '.sounds-panel']]) {
       await page.locator(tool).click(); await page.locator(card).waitFor(); await spread(true); const under = await box(card), button = await icon(tool), bar = await box('.sb-card')
       assert.ok(under.top >= bar.bottom && under.left >= 0 && under.right <= width && under.bottom <= 760, card + ' inside the window')
       assert.ok(under.left <= button.x && button.x <= under.right, card + ' under its button'); await page.locator(card + ' [data-close]').first().click(); await away()
@@ -174,7 +174,7 @@ try {
     for (const cell of ['.sb-cell', '[data-tool=add]', '[data-tool=picture]']) {
       const at = await icon(cell); await page.mouse.move(at.x, at.y); await spread(true)
       const fit = await page.evaluate(() => { const bar = document.querySelector('.sb-card').getBoundingClientRect(); return { left: Math.round(bar.left), clear: Math.round(document.querySelector('.panel').getBoundingClientRect().left - bar.right), names: [...document.querySelectorAll('.sb-add > .sb-name, .stage-bar .tool > span:last-child')].filter((name) => name.offsetHeight > 10 && name.scrollWidth <= name.offsetWidth && name.offsetWidth <= name.parentElement.offsetWidth).length } })
-      assert.ok(fit.left >= 0 && fit.clear >= 0 && fit.names === 5, locale + width + JSON.stringify(fit)); assert.ok(Math.abs((await icon(cell)).x - at.x) <= 1.5, `${cell} still under the pointer: ${locale} ${width}`)
+      assert.ok(fit.left >= 0 && fit.clear >= 0 && fit.names === 6, locale + width + JSON.stringify(fit)); assert.ok(Math.abs((await icon(cell)).x - at.x) <= 1.5, `${cell} still under the pointer: ${locale} ${width}`)
       await page.mouse.move(300, 740); await spread(false)
     }
   }
