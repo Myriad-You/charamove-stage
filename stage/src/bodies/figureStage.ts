@@ -2,8 +2,8 @@
 // (bodies/figure.ts). The stage draws the package on a canvas of its own; the driving only follows what the pose asks:
 // the idle motion, the blinks, the speech and the tracking are the BodyPlayer's, the same as every character's. The
 // breath, the hair's and the clothes' physics are the figure's own.
-import { Anime25DBasicDriving, Anime25DStage, isAnime25DPlayback, readAnime25DPlayback, type Anime25DPlayback, type Anime25DPlaybackDocument } from '@myriad-you/figure-player'
-import { playbackIn } from './figureFiles'
+import { ANIME25D_PLAYBACK_VERSIONS_READ, Anime25DBasicDriving, Anime25DStage, isAnime25DPlayback, readAnime25DPlayback, type Anime25DPlayback, type Anime25DPlaybackDocument } from '@myriad-you/figure-player'
+import { newerPlayback, playbackIn } from './figureFiles'
 import { figureExpressions, type DriverPatch, type FigureExpressions } from './figureMap'
 
 class PoseDriving extends Anime25DBasicDriving {
@@ -38,6 +38,9 @@ export function readPlayback(json: unknown): Anime25DPlaybackDocument | null {
   const playback = playbackIn(json)
   return isAnime25DPlayback(playback) ? playback : null
 }
+
+/** the version of a package only a later player reads; null for any other */
+export const newerPackage = (json: unknown) => newerPlayback(playbackIn(json), ANIME25D_PLAYBACK_VERSIONS_READ)
 
 /** a figure ready to draw. What fails leaves nothing behind */
 export async function loadFigure(playback: Anime25DPlaybackDocument, atlas: Blob): Promise<LoadedFigure> {

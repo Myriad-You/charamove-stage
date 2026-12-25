@@ -6,7 +6,7 @@
 import { unzipSync } from 'fflate'
 import { FORMAT, FORMAT_VERSION, LEGACY_FORMAT, LivLivError } from '@livliv-dev/player'
 import { tr } from './i18n'
-import { playbackIn } from './bodies/figureFiles'
+import { newerPlayback, playbackIn } from './bodies/figureFiles'
 import type { Format } from './bodies/formats'
 
 
@@ -105,8 +105,8 @@ export async function checkFigure(files: Map<string, Blob>) {
   let json: unknown
   try { json = JSON.parse(await manifest.text()) } catch (e) { throw refuse('invalid', 'manifest.json is not JSON', 'figure', e) }
   const { ANIME25D_PLAYBACK_VERSIONS_READ, isAnime25DPlayback } = await import('@myriad-you/figure-player')
-  const playback = playbackIn(json), version = (playback as { version?: unknown } | null)?.version
-  if (typeof version === 'number' && version > Math.max(...ANIME25D_PLAYBACK_VERSIONS_READ)) throw refuse('newer-format', `version ${version}`, 'figure')
+  const playback = playbackIn(json), version = newerPlayback(playback, ANIME25D_PLAYBACK_VERSIONS_READ)
+  if (version !== null) throw refuse('newer-format', `version ${version}`, 'figure')
   if (!isAnime25DPlayback(playback)) throw refuse('invalid', 'no figure this player reads', 'figure')
   if (!matches(await head(atlas, 8), 0, 0x89, ...ascii('PNG'), 0x0d, 0x0a, 0x1a, 0x0a)) throw refuse('invalid', 'atlas.png is not a PNG', 'figure')
 }
