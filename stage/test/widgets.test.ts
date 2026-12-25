@@ -87,6 +87,11 @@ test('a goal is kept for the next start', () => {
   feed.setGoal('g', -4); assert.equal(feed.liveNow().goals.g, 0)
 })
 
+test('a tab that takes over goes on from the goals as the other tab saved them', () => {
+  feed.setGoal('g', 10); kept.set('livliv-stage:goals', JSON.stringify({ g: 900 })); feed.reloadGoals()
+  assert.equal(feed.liveNow().goals.g, 900); feed.setGoal('g', feed.liveNow().goals.g + 5); assert.deepEqual(JSON.parse(kept.get('livliv-stage:goals')!), { g: 905 })
+})
+
 test('drawn only while something changes', () => {
   const item = (w: object) => ({ id: 'i', x: 0, y: 0, w: 1, h: 1, kind: 'widget', ...readWidget({ key: 'i', ...w }, WORDS, 'i')! }) as WidgetItem
   const live = { ...feed.NOTHING, chat: [{ id: '1', user: 'a', text: 'b', at: 0 }], alert: { id: '', user: '', gift: '', note: '', tier: 0 as const, at: 0, until: 6000 }, timers: { i: { ends: 10_500, left: 10 } } }
