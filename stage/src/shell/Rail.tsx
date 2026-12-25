@@ -98,7 +98,7 @@ export function AddCharacter({ onClose, onSignIn }: { onClose: () => void; onSig
       <p className="label first">{tr("导入")}</p>
       <div className="row imports">
         <button title={tr("LivLiv 模型包（文件夹）")} onClick={() => folder.current?.click()}><FolderOpen size={15} />{tr("模型文件夹")}</button>
-        <button title={tr(".livliv、zip（LivLiv 或 Myriad 形象包）或 VRM 文件")} onClick={() => file.current?.click()}><FileBox size={15} />.livliv / VRM</button>
+        <button title={tr(".livliv、zip（LivLiv 或 Charamove 形象包）或 VRM 文件")} onClick={() => file.current?.click()}><FileBox size={15} />.livliv / VRM</button>
         <button className={png ? 'on' : ''} aria-expanded={png} onClick={() => setPng((v) => !v)}><ImageIcon size={15} />{tr("PNG 立绘")}</button>
         <input ref={folder} type="file" hidden {...{ webkitdirectory: '' }} onChange={(e) => { void files(e.target.files); e.target.value = '' }} />
         <input ref={file} type="file" accept=".livliv,.zip,.vrm" hidden onChange={(e) => { void files(e.target.files); e.target.value = '' }} />

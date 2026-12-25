@@ -1,4 +1,4 @@
-// A Myriad figure through the whole app (src/bodies/figure.ts; the fixture is drawn by a script, test/fixtures/README.md):
+// A Charamove figure through the whole app (src/bodies/figure.ts; the fixture is drawn by a script, test/fixtures/README.md):
 // its zip imported from the add card, a refused one leaving the stage as it was, the player loaded with the first figure
 // and not before, expressions and blinks on the canvas, kept over a reload, saved in a project and opened elsewhere, in
 // the output window, in a recording, and a lost WebGL context said on the character.

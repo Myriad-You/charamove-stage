@@ -82,7 +82,7 @@ function fromCard(c: Card): Pick {
 }
 
 /** a model package from files: a picked folder, or a .livliv (or .zip) file; a .vrm file is a VRM; a zip or
- *  folder with a manifest.json and its atlas.png and no model.json is a Myriad figure */
+ *  folder with a manifest.json and its atlas.png and no model.json is a Charamove figure */
 export async function fromFiles(files: FileList | File[]): Promise<Pick> {
   const list = [...files]
   if (list.length === 1 && /\.vrm$/i.test(list[0].name)) { await checkVrm(list[0]); return fromVrm(list[0]) }
@@ -121,7 +121,7 @@ export async function fromVrm(file: File): Promise<Pick> {
   return { name, persona: '', model: { type: 'files', key, format: 'vrm' }, ...await keepHere({ key, name, at: Date.now(), format: 'vrm' }, map) }
 }
 
-/** a Myriad figure: its package's two files (bodies/figure.ts), kept in this browser like the others */
+/** a Charamove figure: its package's two files (bodies/figure.ts), kept in this browser like the others */
 async function fromFigure(files: Map<string, Blob>, name: string): Promise<Pick> {
   await checkFigure(files)
   const key = uid(), map = new Map([...files, ['name.txt', new Blob([name])]])

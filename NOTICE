@@ -11,7 +11,7 @@ stage/public/characters/CREDITS.md. For the LivLiv name and logo, see TRADEMARKS
 neuro/ follows the public Neuro API specification by Vedal AI (MIT License); that
 notice is in neuro/THIRD_PARTY_NOTICES.md.
 
-Myriad figures are drawn with @myriad-you/figure-player (MIT License,
+Charamove figures are drawn with @myriad-you/figure-player (MIT License,
 Copyright 2026 Myriad Contributors), from
 https://github.com/Myriad-You/myriad-figure-player; its own NOTICE is in that
 package. stage/test/fixtures/figure/ is that project's test figure,
