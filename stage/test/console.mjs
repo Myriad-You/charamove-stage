@@ -47,7 +47,7 @@ const open = async (options) => {
     if (locale === 'ja' || width === 390 || (!model && locale === 'en')) await page.screenshot({ path: join(artifacts, `before-${locale}-${width}${model ? '' : '-none'}.png`) })
   }
   await page.setViewportSize(size); await page.waitForTimeout(200)
-  // the second row is level whoever takes part and watches, for a start that is ready or lacks something (a camera)
+  // the second row is level whoever takes part and watches, for a start that is ready or lacks something (我也上镜 with no character of yours)
   if (!options) {
     const kinds = new Set()
     for (const goal of ['live', 'video', 'chat']) for (const audience of ['me', 'live']) for (const you of ['none', 'type', 'hold', 'handsfree', 'camera']) {
