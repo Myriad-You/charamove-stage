@@ -4,7 +4,7 @@
 .console { position: absolute; left: 24px; right: 336px; bottom: 14px; display: flex; flex-direction: column; gap: 6px; z-index: var(--z-panel); container: console / inline-size; pointer-events: none; }
 .console > .console-card, .over > * { pointer-events: auto; }
 /* its open list is over the cards beside it (对话记录, 开始选项) */
-.console:has(.pick) { z-index: var(--z-menu); }
+.console:has(.pick-list) { z-index: var(--z-menu); }
 .console-card { padding: 5px 7px 7px; background: var(--panel); border-radius: 18px; box-shadow: var(--shadow); transition: box-shadow .15s; }
 /* while a session runs: the microphone and the button that sends take the start's place */
 .console-card.on { display: grid; grid-template: 'say say' 'state keys' / minmax(0, 1fr) auto; column-gap: 8px; }
@@ -124,10 +124,10 @@ button.st-tag.bad, button.st-tag.bad:hover:not(:disabled) { background: #fdeeec;
 
 /* ---- a small list over its button */
 .pick-anchor { position: relative; display: inline-flex; }
-.pick { position: absolute; bottom: calc(100% + 8px); width: 272px; padding: 6px; z-index: var(--z-menu); }
-.pick.right { right: 0; } .pick.left { left: 0; }
+.pick-list { position: absolute; bottom: calc(100% + 8px); width: 272px; padding: 6px; z-index: var(--z-menu); }
+.pick-list.right { right: 0; } .pick-list.left { left: 0; }
 .pick-item { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 1px 9px; width: 100%; min-height: 34px; padding: 7px 10px; border: 0; border-radius: var(--r-s); background: none; color: var(--fg); font-size: 13px; line-height: 20px; text-align: left; box-sizing: border-box; }
-.pick button.pick-item:is(:hover, :focus-visible):not(:disabled) { background: var(--hover); }
+.pick-list button.pick-item:is(:hover, :focus-visible):not(:disabled) { background: var(--hover); }
 .pick-item > svg { color: var(--fg-2); }
 .pick-item .v { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-2); }
 .pick-item .v:is(.ok), .pick-item .v > svg { color: var(--ok); }
@@ -156,7 +156,7 @@ button.st-tag.bad, button.st-tag.bad:hover:not(:disabled) { background: #fdeeec;
   /* the microphone's list ends where the row does: from its own button it would leave a phone's screen */
   .go, .say-keys { position: relative; } .mic-pick .pick-anchor { position: static; }
 }
-@container console (max-width: 480px) { .console-card.on { grid-template: 'say keys' 'state state' / minmax(0, 1fr) auto; column-gap: 6px; } .say-keys { align-self: center; } .status-line { flex-wrap: wrap; } .topic-edit { width: 150px; } .pick { max-width: calc(100vw - 32px); } }
+@container console (max-width: 480px) { .console-card.on { grid-template: 'say keys' 'state state' / minmax(0, 1fr) auto; column-gap: 6px; } .say-keys { align-self: center; } .status-line { flex-wrap: wrap; } .topic-edit { width: 150px; } .pick-list { max-width: calc(100vw - 32px); } }
 @container console (max-width: 620px) { .over { flex-wrap: wrap; } .over .talk-err { flex-basis: 100%; max-width: none; } }
 /* a small phone: the four side by side whatever the language, on the smallest their names without the icons */
 @container console (max-width: 400px) { .st-tag > .pick-button .num { display: none; } .controls { max-width: 100%; box-sizing: border-box; } }
