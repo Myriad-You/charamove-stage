@@ -167,18 +167,19 @@ export async function deskFile(p: Palette, W: number, H: number, at = chatDesk(W
 export const kitSize = (W: number, H: number) => Math.max(16, Math.round(Math.min(W, H) * (H > W ? .031 : .024)))
 /** where the game shows in the game scene: most of the stage on the left, 16:9, with room above it for the frame and
  *  below it for the bar; OBS shows it through the hole the frame leaves (or a chroma key, through green). On a stage less
- *  wide than 16:9 it is less high, and it and its bar stand in the middle of the height. Upright: across the top,
+ *  wide than 16:9 it is less high, and it and its bar stand in the middle of the height. The frame starts under the
+ *  label that says the host is an AI (paint.ts aiLabelBox). Upright: across the top,
  *  nearly as wide as the stage, under where a phone's app has its own bar */
 export function gameBox(W: number, H: number) {
   if (H > W) { const h = Math.round(Math.min(W * .912 * 9 / 16, H * .29)), w = Math.round(h * 16 / 9); return { x: Math.round((W - w) / 2), y: Math.round(H * .12), w, h } }
   const w = Math.round(W * .715), h = Math.round(Math.min(w * 9 / 16, H * .713))
-  return { x: Math.round(W * .032), y: Math.round(H * .072 + (H * .713 - h) / 2), w, h }
+  return { x: Math.round(W * .032), y: Math.round(Math.max(H * .104, H * .08 + (H * .713 - h) / 2)), w, h }
 }
 /** the bar under the game the day's line is written on */
 export function gameBar(W: number, H: number) {
   const box = gameBox(W, H)
   if (H > W) return { x: Math.round(W * .03), y: Math.round(box.y + box.h + H * .043), w: Math.round(W * .94), h: Math.round(H * .058) }
-  return { x: Math.round(W * .04), y: Math.round(box.y + box.h + H * .075), w: Math.round(W * .7), h: Math.round(H * .095) }
+  return { x: Math.round(W * .04), y: Math.round(box.y + box.h + H * .06), w: Math.round(W * .7), h: Math.round(H * .095) }
 }
 
 /** the game scene's wall, a picture the stage's size: stripes and a floor. The frame, in front of it, opens it where the

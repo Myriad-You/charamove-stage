@@ -161,12 +161,23 @@ test('the gifts\' pictures go into both gift alerts; a set without them has aler
   assert.deepEqual(arts(pics.gifts), [art, art]); assert.deepEqual(arts([]), [undefined, undefined])
 })
 
+test('nothing that can be moved starts under the label that says the host is an AI', () => {
+  for (const [W, H] of [[1920, 1080], [1280, 720], [1440, 1080], [1080, 1080], [1080, 1920], [720, 1280]]) {
+    const on = { ...scene, width: W, height: H }, short = Math.min(W, H), size = Math.round(short * .026), at = Math.round(short * .022) /* paint.ts aiLabelBox */, right = at + size * 8, bottom = at + size * 1.85
+    const [chat, game] = assembleKit({ active: 's1', scenes: [on] }, on, base, { ...pics, things: six }, make)
+    for (const s of [chat, game]) for (const i of s.items) if (i.kind === 'image' && !i.locked && !i.hidden) assert.ok(i.x >= right || i.y >= bottom, `${W}×${H} ${s.name} ${i.name}: ${i.x},${i.y}`)
+  }
+})
+
 test('the game scene: a 16:9 hole the game shows through, the cast small in the right column behind a desk, the day\'s line on the bar', () => {
   for (const [W, H] of [[1920, 1080], [1280, 720], [1440, 1080], [1080, 1080]]) {
     const box = gameBox(W, H), bar = gameBar(W, H)
     assert.ok(box.x > 0 && box.y > 0 && box.x + box.w < W * .77 && box.y + box.h < bar.y && bar.y + bar.h < H, `${W}×${H} inside`)
     assert.ok(Math.abs(box.w / box.h - 16 / 9) < .01, `${box.w}×${box.h}`)
-    assert.ok(Math.abs(box.y - (H - bar.y - bar.h) - H * .027) <= 2 && bar.y - box.y - box.h < H * .08, 'the frame and its bar together in the middle of the height')
+    const under = H - bar.y - bar.h
+    if (W * 9 < H * 16) assert.ok(Math.abs(box.y - under - H * .027) <= 2, 'the frame and its bar together in the middle of the height')
+    else assert.ok(Math.abs(box.y - H * .104) <= 1 && under >= H * .025, 'as high as the label over them lets them')
+    assert.ok(bar.y - box.y - box.h < H * .08)
   }
   const project: Project = { active: 's1', scenes: [scene] }, before = JSON.stringify(project), W = 1920, H = 1080
   const [chat, game] = assembleKit(project, scene, base, pics, make), box = gameBox(W, H), bar = gameBar(W, H)

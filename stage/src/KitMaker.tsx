@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react'
 import { Wand2 } from 'lucide-react'
 import { modelOf, providerOf, type BrainConfig } from './brain'
-import { pictureService } from './drawPicture'
+import { pictureKeys, pictureService } from './drawPicture'
 import { tr } from './i18n'
 import { addLost, cancelKit, dropHeld, extrasNamed, finishKit, isDrawn, lostToDraw, putKit, redrawKit, startKit, toDraw, turned, useKit, waiting } from './kitMake'
 import { ModelList, ModelName, useImageModel } from './PictureMaker'
@@ -14,7 +14,7 @@ export function KitMaker({ brain, onSettings }: { brain: BrainConfig; onSettings
   const model = brain.kind === 'openai' ? modelOf(brain) : null, service = pictureService(model), pick = useImageModel(service, 'kit'), kit = useKit(), { scene } = useScene()
   const [words, setWords] = useState(''), [picked, setPicked] = useState(-1)
   useEffect(() => setPicked(-1), [kit.theme])
-  if (!model || !service) return <p className="hint">{tr('用 OpenAI、OpenRouter、智谱或阿里云百炼的密钥做文字模型时，可以在这里画背景和贴纸')} <button className="link" onClick={onSettings}>{tr('去设置')}</button></p>
+  if (!model || !service) return <p className="hint">{pictureKeys()} <button className="link" onClick={onSettings}>{tr('去设置')}</button></p>
   const upright = scene.height > scene.width, fits = kit.upright === upright, waits = waiting(kit), busy = !!kit.step, clear = service.clear(pick.id), key = tr(providerOf(model).label)
   const some = kit.sets.some(isDrawn), chosen = isDrawn(kit.sets[picked]), left = toDraw(kit.sets[picked], pick.id, clear), again = kit.lost ? lostToDraw(kit.lost, pick.id) : 0
   const status = kit.step === 'plan' ? tr('正在构思整套…') : kit.step === 'sets' ? tr('正在画样图：已画好 {0}/{1}。现在取消，服务商可能仍会收费', kit.drawn, kit.total)
