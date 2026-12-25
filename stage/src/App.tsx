@@ -62,6 +62,7 @@ import './shell/shell.css'
 import './shell/console.css'
 
 const WidgetsPanel = lazy(() => import('./WidgetsPanel').then((m) => ({ default: m.WidgetsPanel })))
+const SoundsPanel = lazy(() => import('./SoundsPanel').then((m) => ({ default: m.SoundsPanel })))
 const LivePanel = lazy(() => import('./LivePanel').then((m) => ({ default: m.LivePanel })))
 const RealtimePanel = lazy(() => import('./RealtimePanel').then((m) => ({ default: m.RealtimePanel })))
 const CollabPanel = lazy(() => import('./CollabPanel').then((m) => ({ default: m.CollabPanel })))
@@ -326,6 +327,7 @@ export default function App() {
         {log && <Suspense fallback={null}><Transcript view={logView} setView={(view) => ui.set({ logView: view })} onClose={() => ui.set({ log: false })} right={bare ? 12 : 324} /></Suspense>}
         {(pop === 'add' || (beside && pop === 'collab')) && <Kept on={pop === 'add'}><AddCharacter onClose={() => { if (ui.get().pop === 'add') ui.setPop(null) }} onSignIn={() => ui.set({ settingsTab: 'account', pop: 'settings' })} /></Kept>}
         {pop === 'widgets' && <Suspense fallback={null}><WidgetsPanel onClose={() => ui.setPop(null)} onSettings={() => ui.openModels('chat')} /></Suspense>}
+        {pop === 'sounds' && <Suspense fallback={null}><SoundsPanel onClose={() => ui.setPop(null)} onHotkeys={() => ui.set({ settingsTab: 'hotkeys', pop: 'settings', back: 'sounds' })} /></Suspense>}
         {pop === 'settings' && <><div className="scrim" onPointerDown={ui.closeSettings} /><Suspense fallback={<SettingsLoading />}><SettingsCard key={voiceSetup ?? 'settings'} forVoice={voiceSetup} initialTab={settingsTab} initialModel={settingsModel} forStart={forStart} returns={back !== null} onContinue={continueAfterModel} onResetLayout={resetLayout} onAdd={() => ui.set({ forStart: false, pop: 'add' })} onClose={ui.closeSettings} /></Suspense></>}
         {kept('record') && <Kept on={pop === 'record'}><RecordCard onClose={() => ui.setPop(null)} onVoices={() => ui.openModels('speech', false, 'record')} onModel={() => ui.openModels('chat', false, 'record')} /></Kept>}
         <OutputPanel open={pop === 'output'} onClose={() => ui.setPop(null)} />

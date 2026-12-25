@@ -53,6 +53,7 @@ export async function forget(key: string) {
   try { await run('readwrite', (s) => s.delete(key)) } catch { /* Already absent from this session's library. */ }
 }
 export const putAsset = (asset: StoredAsset) => run('readwrite', (s) => s.put(asset), ASSETS)
+export const dropAsset = (key: string) => run('readwrite', (s) => s.delete(key), ASSETS)
 export const getAsset = (key: string) => run<StoredAsset | undefined>('readonly', (s) => s.get(key), ASSETS)
 
 /** Publish all referenced resources together, only after the complete project has been read. */

@@ -979,6 +979,25 @@ a.account-signout:hover { text-decoration: underline; text-underline-offset: 3px
 :is(.popover.add, .collab-panel) .card-pages { margin: 10px 0 12px; }
 .widgets-panel .card-pages .busy::after { content: ''; width: 6px; height: 6px; margin-left: 5px; border-radius: 50%; background: var(--accent); }
 .widgets-panel .label { margin-top: 20px; }
+.sound-pads { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 8px 0 12px; }
+.sound-pad { flex-direction: column; justify-content: center; gap: 2px; min-width: 0; height: 78px; padding: 6px; border-radius: var(--r-m); white-space: normal; }
+.sound-pad svg { flex: none; margin-bottom: 2px; color: var(--fg-2); }
+.sound-pad b { max-width: 100%; overflow: hidden; font-size: 13px; line-height: 18px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.sound-pad small { font-size: 12px; line-height: 14px; color: var(--fg-3); }
+.sound-pad.on, .sound-pad.on:hover { border-color: var(--accent); background: var(--accent-soft); }
+.sound-pad.on svg { color: var(--accent); }
+.sound-pad.new { border-style: dashed; color: var(--fg-2); }
+.sound-rows { margin: 8px 0 12px; }
+.sound-rows > div { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.sound-rows > div > svg { flex: none; color: var(--fg-2); }
+.sound-rows :is(b, input) { flex: 1; min-width: 0; font-size: 13px; font-weight: 500; }
+.sound-sure { flex: none; height: 32px; min-height: 0; padding: 0 12px; border-color: var(--error); color: var(--error); font-size: 13px; }
+.sound-volume { display: flex; align-items: center; gap: 10px; color: var(--fg-2); }
+.sound-volume input { flex: 1; min-width: 0; }
+.sound-volume .num { width: 36px; font-size: 12px; text-align: right; }
+.sound-error { white-space: pre-line; overflow-wrap: anywhere; }
+.sounds-panel footer { display: flex; justify-content: space-between; margin-top: 10px; }
+.sound-sort { margin-left: auto; }
 .widget-kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
 .widget-kinds button { justify-content: flex-start; gap: 10px; height: auto; padding: 9px 11px; border-radius: var(--r-m); text-align: left; white-space: normal; }
 .widget-kinds svg { flex: none; color: var(--fg-2); }

@@ -61,6 +61,9 @@ try {
   assert.equal((await state()).characters[1].expression, expressions[0].id)
   await command({ do: 'clear', character: target.id }); assert.equal((await state()).characters[1].expression, null)
   await command({ do: 'mute', character: target.id, on: true }); assert.equal((await state()).characters[1].muted, true)
+  // a sound effect by the id the state gives it, as text
+  assert.deepEqual((await state()).sounds.map((s) => s.id + s.name), ['1叮', '2鼓点', '3掌声', '4失败'])
+  assert.equal((await command({ do: 'sound', id: '1' })).status, 200); assert.equal((await command({ do: 'sound', id: '9' })).status, 404); assert.equal((await command({ do: 'sound', id: 1 })).status, 400)
   assert.equal((await command({ do: 'ptt' })).status, 409); assert.equal((await state()).voiceInput.phase, 'idle')
   await page.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('Fixture permission refusal', 'NotAllowedError') } })
   const pending = await command({ do: 'mic', character: target.id }); assert.equal(pending.status, 202); assert.equal(pending.body.pending, 'microphone')
@@ -98,7 +101,7 @@ try {
     assert.equal(await page.evaluate(() => typeof window.__stage), 'undefined')
     await page.evaluate(() => { window.packagedCanvas = document.querySelector('canvas.character') })
     assert.equal(await page.locator('.stage-bar .actor-select').count(), 3)
-    assert.equal(await page.locator('.stage-bar .tool').count(), 4)
+    assert.equal(await page.locator('.stage-bar .tool').count(), 5)
     assert.equal(await page.locator('canvas.character:visible').count(), 3)
     await page.keyboard.press('Meta+Backslash'); assert.equal(await page.locator('.panel').count(), 0)
     assert.equal(await page.locator('canvas.character:visible').count(), 3)

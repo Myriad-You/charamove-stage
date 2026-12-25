@@ -48,20 +48,28 @@ export function checkAccelerator(a: string, platform: string = process.platform)
 
 export const defaultBindings = (prefix: string): Binding[] =>
   LIVE_KEYS.map((k) => ({ accelerator: prefix ? `${prefix}+${k.key}` : k.key, do: k.do }))
+/** the first four sound effects, on the numbers the expressions leave */
+const SOUND_KEYS = ['6', '7', '8', '9'].map((key, i) => ({ key, do: `sound:${i + 1}` }))
 /** Stage's prefix */
 export const stagePrefix = (platform: string = process.platform) => (platform === 'win32' ? 'Control+Shift+Alt' : 'Control+Alt')
 export const stageBindings = (prefix: string): Binding[] => [
   ...'12345'.split('').map((key) => ({ key, do: 'expr:' + key })),
   { key: '0', do: 'clear' }, { key: 'Q', do: 'act:nod' }, { key: 'W', do: 'act:shake' },
   { key: 'C', do: 'calibrate' }, { key: 'M', do: 'mute' }, { key: 'P', do: 'ai-pause' },
-  { key: 'S', do: 'ai-stop' }, { key: 'V', do: 'ptt' }, { key: 'X', do: 'throw-stop' },
+  { key: 'S', do: 'ai-stop' }, { key: 'V', do: 'ptt' }, { key: 'X', do: 'throw-stop' }, ...SOUND_KEYS,
 ].map((b) => ({ accelerator: prefix + '+' + b.key, do: b.do }))
 
+/** hotkeys saved before there were sound effects get theirs, but for a key they use already */
+function withSounds(bindings: Binding[], prefix: string, platform: string): Binding[] {
+  const mac = platform === 'darwin', used = new Set(bindings.map((b) => combo(b.accelerator, mac)))
+  return [...bindings, ...SOUND_KEYS.map((k) => ({ accelerator: `${prefix}+${k.key}`, do: k.do })).filter((b) => !checkAccelerator(b.accelerator, platform) && !used.has(combo(b.accelerator, mac)))].slice(0, 64)
+}
 /** Stage's saved hotkey settings. Settings saved before they started off (`current` false) had them on with
- *  Control+Alt whether or not anyone chose so: there, only bindings the user saved keep them on */
-export function readStageHotkeys(saved: { enabled?: unknown; prefix?: unknown }, bindings: Binding[] | null, current: boolean, platform: string = process.platform) {
+ *  Control+Alt whether or not anyone chose so: there, only bindings the user saved keep them on. `sounds` false: saved
+ *  before there were sound effects */
+export function readStageHotkeys(saved: { enabled?: unknown; prefix?: unknown }, bindings: Binding[] | null, current: boolean, platform: string = process.platform, sounds = true) {
   const prefix = typeof saved.prefix === 'string' && (current || saved.prefix !== 'Control+Alt') ? saved.prefix : stagePrefix(platform)
-  return { enabled: current ? saved.enabled === true : bindings !== null, prefix, bindings }
+  return { enabled: current ? saved.enabled === true : bindings !== null, prefix, bindings: bindings && !sounds ? withSounds(bindings, prefix, platform) : bindings }
 }
 
 let state: HotkeyState[] = []

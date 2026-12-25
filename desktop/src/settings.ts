@@ -16,7 +16,7 @@ export type Rect = { x: number; y: number; width: number; height: number }
 export type { Binding }
 
 export type Settings = {
-  /** 2: LivLiv Stage's global hotkeys start off */
+  /** 2: LivLiv Stage's global hotkeys start off; 3: the sound effects have theirs */
   format: number
   /** the local endpoint's token (?token=, or Authorization: Bearer) */
   token: string
@@ -36,7 +36,7 @@ export type Settings = {
   obs: { address: string; on: boolean }
 }
 
-const FORMAT = 2
+const FORMAT = 3
 const DEFAULTS = (): Settings => ({
   format: FORMAT,
   token: randomBytes(16).toString('hex'),
@@ -71,7 +71,7 @@ function merge(saved: Record<string, unknown>): Settings {
     localApi: { enabled: la.enabled !== false, port: Number.isInteger(port) && port >= 1024 && port < 65535 ? port : d.localApi.port },
     stageApi: { enabled: sa.enabled === true, port: Number.isInteger(sa.port) && Number(sa.port) >= 1024 && Number(sa.port) < 65535 ? Number(sa.port) : d.stageApi.port },
     trackingInput: readMotionSettings(saved.trackingInput) ?? d.trackingInput,
-    hotkeys: APP === 'stage' ? readStageHotkeys(hk, bindings, Number(saved.format) >= FORMAT)
+    hotkeys: APP === 'stage' ? readStageHotkeys(hk, bindings, Number(saved.format) >= 2, process.platform, Number(saved.format) >= 3)
       : { enabled: hk.enabled !== false, prefix: typeof hk.prefix === 'string' ? hk.prefix : d.hotkeys.prefix, bindings },
     stage: {
       clickThrough: st.clickThrough === 'all' || st.clickThrough === 'off' ? st.clickThrough : 'alpha',

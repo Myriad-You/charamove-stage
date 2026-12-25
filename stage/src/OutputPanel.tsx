@@ -47,7 +47,7 @@ export function OutputPanel({ open, onClose, onDesktop }: { open: boolean; onClo
     {!features.shell && <p className="hint output-web-note">{tr("别让其他窗口完全盖住输出窗口，否则画面会停住。")}</p>}
     {!features.shell && onDesktop && <button className="link output-desktop-link" onClick={onDesktop}>{tr("需要透明背景或后台不中断？了解桌面版")}</button>}
     <details className="output-help"><summary>{tr("声音与背景设置")}</summary>
-      <p className="hint">{tr("角色声音：采集 {0} 的应用音频。你的声音：添加麦克风音频输入。", PRODUCT.name)}</p>
+      <p className="hint">{tr("角色声音和音效：采集 {0} 的应用音频。你的声音：添加麦克风音频输入。", PRODUCT.name)}</p>
       <p className="hint">{tr("透明采集出现黑底时，切换绿幕并在 OBS 添加色度键滤镜。")}</p>
     </details>
     <button className="primary wide" onClick={() => { if (outputOpen()) closeOutput(); else openOutput(scene.width, scene.height, clear); setConnected(outputOpen()) }}>

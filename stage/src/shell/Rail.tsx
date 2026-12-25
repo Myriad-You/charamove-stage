@@ -1,6 +1,6 @@
 // The tools in the bar over the stage that add things (a caption, text, overlays, a picture), and the card that adds a character.
 import { useEffect, useRef, useState } from 'react'
-import { Captions, FolderOpen, Image as ImageIcon, FileBox, Plus, Radio, Type, X } from 'lucide-react'
+import { AudioLines, Captions, FolderOpen, Image as ImageIcon, FileBox, Plus, Radio, Type, X } from 'lucide-react'
 import { byId, fromFiles, fromKept, fromPngs, mine as accountCharacters, samples, UNSAVED, type Pick } from '../library'
 import { PNG_SLOTS, type PngSlot } from '../bodies/png'
 import { forget, kept, type Kept } from '../vault'
@@ -37,6 +37,7 @@ export function Rail({ onUse }: { onUse: () => void }) {
     { id: 'caption', label: tr("字幕"), icon: <Captions size={20} />, act: () => store.add(captionBar(store.get())) },
     { id: 'text', label: tr("文字"), icon: <Type size={20} />, act: addText },
     { id: 'widgets', label: tr('素材'), title: tr('直播素材'), icon: <Radio size={20} />, on: pop === 'widgets', act: () => toggle('widgets') },
+    { id: 'sounds', label: tr('音效'), icon: <AudioLines size={20} />, on: pop === 'sounds', act: () => toggle('sounds') },
     { id: 'picture', label: tr("图片"), icon: <ImageIcon size={20} />, act: () => { pictureScene.current = store.get().id; picture.current?.click() } },
   ]
   return (

@@ -3,7 +3,7 @@
 // note shown for a moment. Components read it with useUi() and change it through ui.*.
 import { useSyncExternalStore } from 'react'
 
-export type Pop = null | 'add' | 'widgets' | 'settings' | 'templates' | 'help' | 'record' | 'output' | 'live' | 'realtime' | 'collab' | 'scenes' | 'mixer' | 'checklist' | 'start-options' | 'start' | 'more'
+export type Pop = null | 'add' | 'widgets' | 'sounds' | 'settings' | 'templates' | 'help' | 'record' | 'output' | 'live' | 'realtime' | 'collab' | 'scenes' | 'mixer' | 'checklist' | 'start-options' | 'start' | 'more'
 export type SettingsTab = 'general' | 'ai' | 'hotkeys' | 'account'
 export type ModelTab = 'chat' | 'speech' | 'realtime'
 

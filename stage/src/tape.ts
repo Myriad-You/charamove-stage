@@ -17,6 +17,7 @@ import { onRemoteSounds, remoteSounds } from './collab/streams'
 import { onThrown } from './throws'
 import type { Flight } from './throwPlan'
 import { liveNow, onLive, onRung, type Live } from './widgetFeed'
+import { onSound } from './sounds'
 import { onWipe } from './cut'
 import { HOLD, type Taped } from './wipe'
 
@@ -62,6 +63,12 @@ export function onTape(take: Pick<Take, 't0' | 'cuts'>, ms: number) {
     else if (ms > c.from) { out -= ms - c.from; break }
   }
   return out / 1000
+}
+
+/** where a sound is in the video: its start, its stop (null: its own end) and its gains (s) */
+export function clipOnTape(take: Pick<Take, 't0' | 'cuts'>, c: Pick<Heard, 'start' | 'stop' | 'gain' | 'through'>) {
+  const at = onTape(take, c.start), on = (ms: number) => c.through ? at + (ms - c.start) / 1000 : onTape(take, ms)
+  return { at, until: c.stop === null ? null : on(c.stop), gain: c.gain.map((g) => ({ at: on(g.at), value: g.value })) }
 }
 
 /** the other way round: when a second of the video was (performance.now()) */
@@ -149,6 +156,7 @@ export async function record(mic: boolean, inputStatus?: (error: Error | null) =
     store.subscribe(() => { const s = store.get(); if (s !== take.scenes.at(-1)!.scene) take.scenes.push({ t: sec(), scene: s }) }),
     onConv(conv),
     onHeard((h) => take.clips.push(h)),
+    onSound((h) => take.clips.push(h)),
     onLive(() => take.widgets!.push({ t: sec(), live: liveNow() })),
     onRung((r) => take.clips.push({ who: 'widget', blob: r.blob, start: r.at, stop: null, gain: [{ at: r.at, value: r.volume }] })),
     onWipe((p) => {
