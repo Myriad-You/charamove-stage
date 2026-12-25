@@ -546,7 +546,7 @@ html.output .badge.err { display: none; }
 .settings-tabs button { flex: 1; }
 /* on or off stays in sight: the rows look the same either way */
 .hotkeys-on { position: sticky; top: 0; z-index: 1; padding-block: 8px; background: var(--panel); }
-.hotkey-settings section { scroll-margin-top: 40px; }
+.settings-body:has(.hotkeys-on) { scroll-padding-top: 40px; }
 .hotkey-settings h4 { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
 .hotkey-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; align-items: center; margin: 8px 0; font-size: 13px; }
 .hotkey-row small { grid-column: 1 / -1; }

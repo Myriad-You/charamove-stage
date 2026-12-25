@@ -38,7 +38,12 @@ export function HotkeysPanel() {
   }
   const toggle = async (next: boolean) => {
     if (!desktop?.hotkeys.enable) return
-    try { setBindings(await desktop.hotkeys.enable(next)); setOn(next); setError('') }
+    try {
+      const all = await desktop.hotkeys.enable(next)
+      // a key changed and not saved yet stays as typed
+      setBindings((mine) => mine?.map((b) => all.find((k) => k.do === b.do && k.accelerator === b.accelerator) ?? { ...b, ok: true }) ?? all)
+      setOn(next); setError('')
+    }
     catch (e) { setError((e as Error).message) }
   }
   if (!features.globalHotkeys || !desktop) return <p className="hint">{tr("切到游戏窗口也能控制角色")}</p>

@@ -25,7 +25,7 @@ try {
     const list = () => all.map(([cmd, k]) => ({ accelerator: P + k, do: cmd, ok: window.fake.on }))
     window.livlivDesktop = { version: 'test', platform: 'win32', requests: { begin: async () => 'r', cancel: async () => {} }, onCommand: () => () => {}, hotkeys: {
       list: async () => { await window.fake.wait; return list() }, set: async (b) => { window.fake.saved.push(b); return list() },
-      enabled: async () => window.fake.on, enable: async (on) => { window.fake.on = on; return list() }, reset: async () => list() } }
+      enabled: async () => window.fake.on, enable: async (on) => { window.fake.on = on; return list().map((k) => k.do === 'shot:4' ? { ...k, ok: false, why: '被占用' } : k) }, reset: async () => list() } }
   })
   await context.route('**/*', (route) => { const url = route.request().url(); return ['127.0.0.1', 'localhost'].includes(new URL(url).hostname) || /^(blob|data):/.test(url) ? route.continue() : route.abort() })
   const page = await context.newPage(); page.on('pageerror', (e) => errors.push(e.message))
@@ -57,7 +57,10 @@ try {
   })
   await page.screenshot({ path: join(artifacts, 'settings.png') })
   assert.deepEqual(seen, { off: true, switch: true, onTop: true, below: true, near: true, scrolled: true })
-  await save.click(); const saved = await page.evaluate(() => window.fake.saved.at(-1)); assert.equal(saved.length, 16)
+  // a key changed, then hotkeys turned on: what was typed stays, and is what is saved; the others say how they went
+  const chat = page.getByLabel('镜头 2 · 聊天热键', { exact: true }); await chat.fill('Control+Shift+Alt+T'); await page.locator('.hotkeys-on').click()
+  await page.locator('.hotkey-row .error').waitFor(); assert.equal(await page.locator('.hotkey-row .error').count(), 1); assert.equal(await chat.inputValue(), 'Control+Shift+Alt+T')
+  await save.click(); const saved = await page.evaluate(() => window.fake.saved.at(-1)); assert.equal(saved.length, 16); assert.equal(saved.find((b) => b.do === 'shot:2').accelerator, 'Control+Shift+Alt+T')
   assert.deepEqual(errors, [])
   console.log(JSON.stringify({ ok: true, artifacts }))
 } finally { await browser?.close(); server?.kill() }
