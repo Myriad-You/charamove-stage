@@ -164,8 +164,9 @@ test('the gifts\' pictures go into both gift alerts; a set without them has aler
 test('nothing that can be moved starts under the label that says the host is an AI', () => {
   for (const [W, H] of [[1920, 1080], [1280, 720], [1440, 1080], [1080, 1080], [1080, 1920], [720, 1280]]) {
     const on = { ...scene, width: W, height: H }, short = Math.min(W, H), size = Math.round(short * .026), at = Math.round(short * .022) /* paint.ts aiLabelBox */, right = at + size * 8, bottom = at + size * 1.85
-    const [chat, game] = assembleKit({ active: 's1', scenes: [on] }, on, base, { ...pics, things: six }, make)
-    for (const s of [chat, game]) for (const i of s.items) if (i.kind === 'image' && !i.locked && !i.hidden) assert.ok(i.x >= right || i.y >= bottom, `${W}×${H} ${s.name} ${i.name}: ${i.x},${i.y}`)
+    const made = assembleKit({ active: 's1', scenes: [on] }, on, base, { ...pics, things: six }, make)
+    // the quiet screens have no character in sight, so no label
+    for (const s of [made[0], made[1], made[5]]) for (const i of s.items) if (i.kind === 'image' && !i.locked && !i.hidden) assert.ok(i.x >= right || i.y >= bottom, `${W}×${H} ${s.name} ${i.name}: ${i.x},${i.y}`)
   }
 })
 
