@@ -77,6 +77,11 @@ try {
   assert.deepEqual(drawn.map((d) => [d.background, d.size]), [['transparent', '1024x1024'], ['opaque', '1536x864']]); assert.match(drawn[0].prompt, /^一只打瞌睡的水母\n[^]*dark blue, blue and turquoise/); assert.ok(drawn.every((d) => !d.images && d.to.endsWith('/generations')))
   assert.equal(await maker.locator('.switch').count(), 0, 'nobody on the stage to match')
   assert.deepEqual(await page.evaluate(() => { const { store } = window.__stage; store.undo(); store.undo(); const s = store.get(); return [s.backgroundAsset ?? null, s.items.some((i) => i.kind === 'image')] }), [null, false]); report.pictures = 'a sticker and a background'
+  // a browser that can't keep it (full, or a private window): paid for, so it is on the stage all the same, and that is said
+  await page.evaluate(() => { const put = window.__put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (...a) { if (this.name === 'assets') throw new DOMException('full', 'QuotaExceededError'); return put.apply(this, a) } })
+  await maker.getByRole('button', { name: '画一张', exact: true }).click(); await maker.getByRole('alert').getByText('没能存进这台电脑').waitFor()
+  assert.deepEqual([drawn.length, await page.evaluate(() => !!window.__stage.store.get().backgroundAsset)], [3, true])
+  await page.evaluate(() => { IDBObjectStore.prototype.put = window.__put; window.__stage.store.undo() }); report.unkept = 'a picture this browser can\'t keep is shown, and said'
   // with a character there: it is shown to the model where it stands, on grey; not once that is turned off
   await page.evaluate(async () => {
     const { store, newCharacter } = await import('/src/scene.ts'), { samples } = await import('/src/library.ts'), p = samples()[0]
@@ -108,7 +113,7 @@ try {
   await maker.getByLabel('图片模型', { exact: true }).selectOption('gpt-image-2.6-flare'); assert.equal(await maker.getByLabel('图片模型名称', { exact: true }).count(), 0)
   await maker.getByLabel('图片模型', { exact: true }).selectOption({ label: '其他' }); await maker.getByLabel('图片模型名称', { exact: true }).fill('gpt-image-9')
   await maker.locator('.switch').click(); await maker.getByRole('button', { name: '画一张', exact: true }).click(); await maker.getByRole('button', { name: '画一张', exact: true }).waitFor(); await page.waitForTimeout(300)
-  assert.equal(drawn.length, 4); assert.equal(drawn.at(-1).model, 'gpt-image-9'); assert.ok(!drawn.at(-1).images && drawn.at(-1).to.endsWith('/generations')); assert.doesNotMatch(drawn.at(-1).prompt, /attached/)
+  assert.equal(drawn.length, 5); assert.equal(drawn.at(-1).model, 'gpt-image-9'); assert.ok(!drawn.at(-1).images && drawn.at(-1).to.endsWith('/generations')); assert.doesNotMatch(drawn.at(-1).prompt, /attached/)
   await page.evaluate(async () => { const { store } = await import('/src/scene.ts'); store.remove(store.get().items.find((i) => i.kind === 'character').id); store.set({ background: '#8fb6c9', backgroundAsset: undefined }) }); report.alike = 'the cast shown to the model'
 
   // the output window, then a room: a line, a cheer with words, a command left out, a blocked viewer taken off
