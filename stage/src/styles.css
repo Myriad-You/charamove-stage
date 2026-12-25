@@ -544,6 +544,10 @@ html.output .badge.err { display: none; }
 .output-steps li { margin-bottom: 10px; }
 .settings-tabs { margin: 0 0 16px; }
 .settings-tabs button { flex: 1; }
+/* on or off stays in sight: the rows look the same either way */
+.hotkeys-on { position: sticky; top: 0; z-index: 1; padding-block: 8px; background: var(--panel); }
+.settings-body:has(.hotkeys-on) { scroll-padding-top: 40px; }
+.hotkey-settings h4 { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
 .hotkey-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; align-items: center; margin: 8px 0; font-size: 13px; }
 .hotkey-row small { grid-column: 1 / -1; }
 
@@ -742,12 +746,15 @@ a.account-signout:hover { text-decoration: underline; text-underline-offset: 3px
 .shots-menu > header { display: flex; align-items: center; gap: 7px; padding: 10px 10px 6px; color: var(--fg-3); font-size: 12px; }
 .shots-menu .shot-saved { margin-left: auto; }
 .shots-menu > header b { color: var(--fg); font-size: 13px; font-weight: 600; }
+.shots-menu.has-keys { width: max-content; min-width: 290px; max-width: min(420px, calc(100vw - 24px)); }
 .shots-list { max-height: min(420px, 55vh); overflow-y: auto; }
 .shot-row { display: flex; align-items: center; gap: 4px; border-radius: var(--r-m); padding: 3px; }
 .shot-row.active { background: var(--accent-soft); }
 .shot-row .shot-choice { flex: 1; min-width: 0; justify-content: flex-start; border: 0; background: transparent; box-shadow: none; padding: 7px 5px; gap: 9px; }
 .shot-choice > span:nth-child(2) { flex: 1; overflow: hidden; text-overflow: ellipsis; text-align: left; }
 .shot-number { display: grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-s); color: var(--fg-3); background: var(--bg); flex-shrink: 0; font-size: 12px; }
+.shot-key { flex: none; font-size: 12px; font-weight: 400; color: var(--fg-3); }
+.shot-hotkeys { display: block; margin: 8px 8px 4px auto; }
 .shot-row.active .shot-number { background: var(--accent); color: white; }
 .shot-wipe { flex: none; gap: 6px; padding: 0; color: var(--fg-2); font-size: 12px; }
 .shot-row .icon.danger { margin-left: 8px; }

@@ -5282,4 +5282,6 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "完成": {"zh-Hans": "完成", "zh-Hant": "完成", "en": "Done", "ja": "完了"},
   "删除「{0}」": {"zh-Hans": "删除「{0}」", "zh-Hant": "刪除「{0}」", "en": "Delete “{0}”", "ja": "「{0}」を削除"},
   "如 Control+Alt+T，留空就是不用": {"zh-Hans": "如 Control+Alt+T，留空就是不用", "zh-Hant": "如 Control+Alt+T，留空就是不用", "en": "E.g. Control+Alt+T, empty for none", "ja": "例：Control+Alt+T（空欄なら無し）"},
+  "聊天和直播": {"zh-Hans": "聊天和直播", "zh-Hant": "聊天和直播", "en": "Chat and live", "ja": "チャットと配信"},
+  "按镜头菜单里的顺序；删掉一个，后面的往前挪一位": {"zh-Hans": "按镜头菜单里的顺序；删掉一个，后面的往前挪一位", "zh-Hant": "依鏡頭選單裡的順序；刪掉一個，後面的往前移一位", "en": "In the order of the scenes menu; delete one and those after it move up", "ja": "シーンメニューの順番どおり。1つ削除すると、後ろが1つずつ繰り上がります"},
 }

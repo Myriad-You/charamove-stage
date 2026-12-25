@@ -88,6 +88,11 @@ export function performStageCommand(cmd: StageCommand | KeyCommand): StageResult
     if (!store.project().scenes.some((s) => s.id === cmd.id)) return { ok: false, status: 404, error: 'Scene not found' }
     goTo(cmd.id); return { ok: true, scene: cmd.id }
   }
+  if (cmd.do === 'shot') {
+    const shot = store.project().scenes[Number(cmd.id) - 1]
+    if (!shot) return { ok: false, status: 404, error: 'Scene not found' }
+    goTo(shot.id); return { ok: true, scene: shot.id }
+  }
   if (cmd.do === 'sound') return playAt(Number(cmd.id)) ? { ok: true } : { ok: false, status: 404, error: 'Sound not found' }
   const scene = store.get(), cast = scene.items.filter((i): i is CharacterItem => i.kind === 'character')
   if (cmd.do === 'ai-stop') { cancelPtt(); talk.stop(); return { ok: true } }

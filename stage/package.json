@@ -40,6 +40,7 @@
     "test:controls": "node test/controls.mjs",
     "test:console": "node test/console.mjs",
     "test:widgets": "node test/widgets.mjs",
+    "test:shot-keys": "node test/shot-keys.mjs",
     "test:sounds": "node test/sounds.mjs",
     "test:kit": "node test/kit.mjs && node test/kit-retry.mjs && node test/kit-upright.mjs && node test/wipe.mjs",
     "test:throws": "node test/throws.mjs",
