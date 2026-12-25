@@ -38,11 +38,11 @@ try {
   // the four that come with it: pressed, a long one plays until pressed again
   await open(); assert.deepEqual(await card.locator('.sound-pad b').allTextContents(), ['叮', '鼓点', '掌声', '失败', '加音效'])
   await page.screenshot({ path: join(artifacts, 'card.png') })
-  // their files: as long as the list says, equally loud, never clipped, silent at the end
+  // their files: as long as the list says, heard, never clipped, silent at the end
   report.files = await page.evaluate(async () => {
     const { MADE } = await import('/src/sounds.ts'), out = {}
     for (const s of MADE) {
-      const pcm = (await new OfflineAudioContext(1, 1, 48000).decodeAudioData(await (await fetch(`/sounds/${s.made}.mp3`)).arrayBuffer())).getChannelData(0)
+      const pcm = (await new OfflineAudioContext(1, 1, 48000).decodeAudioData(await (await fetch(`/src/assets/sounds/${s.made}.mp3`)).arrayBuffer())).getChannelData(0)
       let peak = 0, end = 0; pcm.forEach((v, i) => { peak = Math.max(peak, Math.abs(v)); if (i > pcm.length - 480) end = Math.max(end, Math.abs(v)) })
       out[s.id] = { off: Math.abs(pcm.length / 48000 - s.secs), peak, end }
     }
@@ -105,8 +105,8 @@ try {
   // by half seconds
   assert.deepEqual(report.wait.whole.slice(0, 6), [false, false, true, true, true, true]); assert.deepEqual(report.wait.stopped.slice(0, 6), [false, false, true, true, false, false]); assert.ok(report.wait.before[0] && report.wait.before[3])
   // its file can't be had: the card says so, and it plays once it can
-  await page.reload({ waitUntil: 'networkidle' }); await open(); const gone = (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' })
-  await page.route('**/sounds/ding.mp3', gone); await pad('叮').click(); await card.getByText('「叮」放不出来').waitFor(); await page.unroute('**/sounds/ding.mp3', gone)
+  const gone = (route) => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' })
+  await page.reload({ waitUntil: 'networkidle' }); await page.route('**/sounds/ding.mp3*', gone); const ready = page.waitForResponse(/applause\.mp3/); await open(); assert.equal((await ready).status(), 200, 'here before it is pressed'); await pad('叮').click(); await card.getByText('「叮」放不出来').waitFor(); await page.unroute('**/sounds/ding.mp3*', gone)
   await page.evaluate(async () => { window.heard = []; (await import('/src/sounds.ts')).onSound((h) => window.heard.push(h)) }); await pad('叮').click(); await page.waitForFunction(() => window.heard.length === 1)
   assert.deepEqual(errors, []); console.log(JSON.stringify(report, null, 1))
 } finally { await browser?.close(); server?.kill() }

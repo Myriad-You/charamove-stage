@@ -11,7 +11,7 @@ Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
 const { MADE, missingMade, MOST, nameAt, playAt, readSounds, reloadSounds, removeSound, restoreMade, setVolume, sounds } = await import('../src/sounds')
 
 test('the sounds Stage comes with: each has its file, credited, and a name in every language', () => {
-  const dir = new URL('../public/sounds/', import.meta.url), credits = readFileSync(new URL('CREDITS.md', dir), 'utf8')
+  const dir = new URL('../src/assets/sounds/', import.meta.url), credits = readFileSync(new URL('CREDITS.md', dir), 'utf8')
   assert.deepEqual(readdirSync(dir).filter((f) => f.endsWith('.mp3')).sort(), MADE.map((s) => s.made + '.mp3').sort())
   for (const s of MADE) { assert.ok(credits.includes(s.made + '.mp3'), s.id); assert.ok(LANGUAGES.every((l) => messages[s.name]?.[l.id]), s.name) }
 })

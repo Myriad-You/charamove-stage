@@ -1,9 +1,9 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { AudioLines, Bell, Drum, Frown, PartyPopper, Plus, Square, Trash2, Volume2, X } from 'lucide-react'
 import { desktop } from './desktop'
 import { useHotkeyNames } from './hotkeyKeys'
 import { tr } from './i18n'
-import { addSounds, LONG, missingMade, MOST, playSound, removeSound, renameSound, restoreMade, setVolume, soundName, useSounds, type Sound } from './sounds'
+import { addSounds, LONG, missingMade, MOST, playSound, readySounds, removeSound, renameSound, restoreMade, setVolume, soundName, useSounds, type Sound } from './sounds'
 
 const AGAIN = 500  // ms
 const ICONS = { ding: Bell, drums: Drum, applause: PartyPopper, fail: Frown }
@@ -13,6 +13,7 @@ export function SoundsPanel({ onClose, onHotkeys }: { onClose: () => void; onHot
   const { list, volume, playing, error } = useSounds()
   const [sorting, setSorting] = useState(false), [adding, setAdding] = useState(false)
   const keys = useHotkeyNames()
+  useEffect(readySounds, [])
   // one of your own asked to go, and when: its file goes with it, so it asks for a second press, which the second half of
   // a double click is not
   const [asked, setAsked] = useState({ id: '', at: 0 })

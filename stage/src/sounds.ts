@@ -2,7 +2,7 @@ import { tr } from './i18n'
 // Sound effects (音效): a pad each, pressed in its card (SoundsPanel.tsx), by a hotkey or through the control API
 // (control.ts `sound`, by its number). They play from the editor, as the characters' voices do, so OBS hears them, and a
 // recording takes them down (tape.ts). Four come with Stage: recordings anyone may use, in
-// public/sounds with where they are from (CREDITS.md). Your own are short sound files kept in this
+// assets/sounds with where they are from (CREDITS.md). Your own are short sound files kept in this
 // browser with the project's pictures (vault.ts), on this computer only: a project file doesn't carry them. Music is
 // not for here: a file is refused past MAX_SECONDS.
 import { useSyncExternalStore } from 'react'
@@ -77,19 +77,31 @@ export function onSound(f: (h: Heard) => void) {
   return () => { ears.delete(f) }
 }
 
-const made = new Map<MadeSound, Blob>()
-/** null: the file is gone */
-async function fileOf(sound: Sound): Promise<Blob | null> {
-  if (!sound.made) return (await getAsset(sound.id))?.blob ?? null
-  let blob = made.get(sound.made)
-  if (!blob) {
-    const file = await fetch(`${import.meta.env.BASE_URL}sounds/${sound.made}.mp3`)
-    // a server without the file may answer with the page
-    if (!file.ok || /html/.test(file.headers.get('content-type') ?? '')) throw new Error(`No sound file (${file.status})`)
-    made.set(sound.made, blob = await file.blob())
-  }
-  return blob
+/** built with their hash in the name, so a new recording is never the old one kept by a browser */
+const FILES: Record<MadeSound, string> = {
+  ding: new URL('./assets/sounds/ding.mp3', import.meta.url).href,
+  drums: new URL('./assets/sounds/drums.mp3', import.meta.url).href,
+  applause: new URL('./assets/sounds/applause.mp3', import.meta.url).href,
+  fail: new URL('./assets/sounds/fail.mp3', import.meta.url).href,
 }
+const made = new Map<MadeSound, Promise<Blob>>()
+/** fetched once; one that failed is asked for again the next time */
+function madeFile(id: MadeSound) {
+  let file = made.get(id)
+  if (!file) {
+    made.set(id, file = fetch(FILES[id], { signal: AbortSignal.timeout(15_000) }).then((r) => {
+      // a server without the file may answer with the page
+      if (!r.ok || /html/.test(r.headers.get('content-type') ?? '')) throw new Error(`No sound file (${r.status})`)
+      return r.blob()
+    }))
+    file.catch(() => made.delete(id))
+  }
+  return file
+}
+/** the card is open: the ones that come with Stage are here before they are pressed */
+export const readySounds = () => { for (const s of state.list) if (s.made) madeFile(s.made).catch(() => {}) }
+/** null: the file is gone */
+const fileOf = async (sound: Sound): Promise<Blob | null> => sound.made ? madeFile(sound.made) : (await getAsset(sound.id))?.blob ?? null
 
 type On = { audio: HTMLAudioElement; heard: Heard | null; end(): void }
 const on = new Map<string, On>()
