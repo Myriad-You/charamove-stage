@@ -130,6 +130,9 @@ test('Stage hotkeys: off until turned on, choices made before kept', () => {
   assert.deepEqual(readStageHotkeys({ enabled: true, prefix: 'Control+Alt' }, mine, 2, 'darwin').bindings, [...mine, ...added('Control+Alt').filter((b) => b.accelerator !== 'Control+Alt+9')])
   // saved with the sound effects' keys, one of them taken off: only the scenes' are new
   assert.deepEqual(readStageHotkeys({ prefix: 'Control+Alt' }, mine, 3, 'darwin').bindings, [...mine, ...shots('Control+Alt')])
+  // the version before this one keeps a scene's key and saves as 3: it gets no second one
+  const moved = [{ accelerator: 'Control+Alt+T', do: 'shot:1' }]
+  assert.deepEqual(readStageHotkeys({ prefix: 'Control+Alt' }, moved, 3, 'darwin').bindings, [...moved, ...shots('Control+Alt').slice(1)])
   // the same keys written another way are the same keys; a prefix that makes no hotkey adds none
   const written = [{ accelerator: 'Alt+Ctrl+6', do: 'mute' }]; assert.deepEqual(readStageHotkeys({ prefix: 'Control+Alt' }, written, 2, 'darwin').bindings, [...written, ...added('Control+Alt').slice(1)])
   for (const prefix of ['', 'Shift']) assert.deepEqual(readStageHotkeys({ prefix }, mine, 2, 'darwin').bindings, mine)

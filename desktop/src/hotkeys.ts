@@ -61,10 +61,11 @@ export const stageBindings = (prefix: string): Binding[] => [
   { key: 'S', do: 'ai-stop' }, { key: 'V', do: 'ptt' }, { key: 'X', do: 'throw-stop' }, ...SHOT_KEYS, ...SOUND_KEYS,
 ].map((b) => ({ accelerator: prefix + '+' + b.key, do: b.do }))
 
-/** hotkeys saved before there were `keys` get them, but for a key they use already */
+/** hotkeys saved before there were `keys` get them, but for a key they use already and what
+ *  has one already (written by this version, then changed in the one before) */
 function withKeys(bindings: Binding[], keys: typeof SHOT_KEYS, prefix: string, platform: string): Binding[] {
   const mac = platform === 'darwin', used = new Set(bindings.map((b) => combo(b.accelerator, mac)))
-  return [...bindings, ...keys.map((k) => ({ accelerator: `${prefix}+${k.key}`, do: k.do })).filter((b) => !checkAccelerator(b.accelerator, platform) && !used.has(combo(b.accelerator, mac)))].slice(0, 64)
+  return [...bindings, ...keys.map((k) => ({ accelerator: `${prefix}+${k.key}`, do: k.do })).filter((b) => !bindings.some((had) => had.do === b.do) && !checkAccelerator(b.accelerator, platform) && !used.has(combo(b.accelerator, mac)))].slice(0, 64)
 }
 /** Stage's saved hotkey settings. Settings saved before they started off (`format` under 2) had them on with
  *  Control+Alt whether or not anyone chose so: there, only bindings the user saved keep them on. The sound

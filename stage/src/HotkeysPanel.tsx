@@ -43,8 +43,9 @@ export function HotkeysPanel() {
   }
   if (!features.globalHotkeys || !desktop) return <p className="hint">{tr("切到游戏窗口也能控制角色")}</p>
   return <div className="hotkey-settings" ref={box}>
-    {desktop.hotkeys.enable && <label className="switch spaced"><span>{tr("启用全局热键")}</span><input type="checkbox" checked={!!on} disabled={on === null} onChange={(e) => void toggle(e.target.checked)} /><i /></label>}
+    {desktop.hotkeys.enable && <label className="switch spaced hotkeys-on"><span>{tr("启用全局热键")}</span><input type="checkbox" checked={!!on} disabled={on === null} onChange={(e) => void toggle(e.target.checked)} /><i /></label>}
     {rows && [GROUPS[3], GROUPS[0], GROUPS[1], GROUPS[2]].map((group) => <section key={group.label} data-group={group.from}><h4>{tr(group.label)}</h4>
+    {group === GROUPS[0] && <p className="hint">{tr("按镜头菜单里的顺序；删掉一个，后面的往前挪一位")}</p>}
     {group === GROUPS[3] && <p className="hint">{tr("作用于选中的角色，没选时是「我来演」的角色")}</p>}
     {rows.filter((b) => groupOf(b.do) === group).sort((a, b) => numbered(a) ? numberOf(a.do) - numberOf(b.do) : 0).map((binding) => <label className="hotkey-row" key={binding.do}><span>{shortcutName(binding.do)}</span>
       <input aria-label={shortcutName(binding.do) + tr("热键")} value={binding.accelerator} placeholder={numbered(binding) ? tr('如 Control+Alt+T，留空就是不用') : undefined} onChange={(e) => change(binding.do, e.target.value)} />

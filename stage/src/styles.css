@@ -544,6 +544,9 @@ html.output .badge.err { display: none; }
 .output-steps li { margin-bottom: 10px; }
 .settings-tabs { margin: 0 0 16px; }
 .settings-tabs button { flex: 1; }
+/* on or off stays in sight: the rows look the same either way */
+.hotkeys-on { position: sticky; top: 0; z-index: 1; padding-block: 8px; background: var(--panel); }
+.hotkey-settings section { scroll-margin-top: 40px; }
 .hotkey-settings h4 { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
 .hotkey-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; align-items: center; margin: 8px 0; font-size: 13px; }
 .hotkey-row small { grid-column: 1 / -1; }
@@ -743,6 +746,7 @@ a.account-signout:hover { text-decoration: underline; text-underline-offset: 3px
 .shots-menu > header { display: flex; align-items: center; gap: 7px; padding: 10px 10px 6px; color: var(--fg-3); font-size: 12px; }
 .shots-menu .shot-saved { margin-left: auto; }
 .shots-menu > header b { color: var(--fg); font-size: 13px; font-weight: 600; }
+.shots-menu.has-keys { width: max-content; min-width: 290px; max-width: min(420px, calc(100vw - 24px)); }
 .shots-list { max-height: min(420px, 55vh); overflow-y: auto; }
 .shot-row { display: flex; align-items: center; gap: 4px; border-radius: var(--r-m); padding: 3px; }
 .shot-row.active { background: var(--accent-soft); }

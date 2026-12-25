@@ -8,7 +8,7 @@ import { Menu } from './shell/Menu'
 export function ScenesMenu({ close, onStartPage, onHotkeys }: { close: () => void; onStartPage?: () => void; onHotkeys?: () => void }) {
   const keys = useHotkeyNames()
   const { scene, scenes } = useScene()
-  return <Menu className="shots-menu">
+  return <Menu className={`shots-menu${onHotkeys ? ' has-keys' : ''}`}>
     {onStartPage && <button className="shot-start" onClick={onStartPage}><Sparkles size={14} />{tr('开始页')}</button>}
     <header><b>{tr('镜头')}</b><span className="num">{scenes.length}</span><small className="shot-saved">{tr('已自动保存')}</small></header>
     <div className="shots-list">
