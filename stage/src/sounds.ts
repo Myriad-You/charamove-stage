@@ -1,23 +1,24 @@
 import { tr } from './i18n'
 // Sound effects (音效): a pad each, pressed in its card (SoundsPanel.tsx), by a hotkey or through the control API
 // (control.ts `sound`, by its number). They play from the editor, as the characters' voices do, so OBS hears them, and a
-// recording takes them down (tape.ts). Four come with Stage (soundMake.ts); your own are short sound files kept in this
+// recording takes them down (tape.ts). Four come with Stage: recordings anyone may use, in
+// public/sounds with where they are from (CREDITS.md). Your own are short sound files kept in this
 // browser with the project's pictures (vault.ts), on this computer only: a project file doesn't carry them. Music is
 // not for here: a file is refused past MAX_SECONDS.
 import { useSyncExternalStore } from 'react'
 import type { Heard } from './actors'
 import { ui } from './shell/ui'
-import { makeSound, wav, type MadeSound } from './soundMake'
 import { dropAsset, getAsset, putAsset } from './vault'
 
+export type MadeSound = 'ding' | 'drums' | 'applause' | 'fail'
 /** place: its number, from 1, what a hotkey and the control API know it by: it keeps it while others come and go.
  *  made: one Stage comes with; else your own, its file kept under `id` */
 export type Sound = { id: string; place: number; name: string; secs: number; made?: MadeSound }
 export const MADE: readonly (Sound & { made: MadeSound })[] = [
-  { id: 'ding', place: 1, name: '叮', secs: 1.5, made: 'ding' },
-  { id: 'drums', place: 2, name: '鼓点', secs: 1.7, made: 'drums' },
-  { id: 'applause', place: 3, name: '掌声', secs: 3, made: 'applause' },
-  { id: 'fail', place: 4, name: '失败', secs: 2.3, made: 'fail' },
+  { id: 'ding', place: 1, name: '叮', secs: 1.2, made: 'ding' },
+  { id: 'drums', place: 2, name: '鼓点', secs: 1.9, made: 'drums' },
+  { id: 'applause', place: 3, name: '掌声', secs: 4.5, made: 'applause' },
+  { id: 'fail', place: 4, name: '失败', secs: 4.8, made: 'fail' },
 ]
 export const MAX_SECONDS = 30, MOST = 24
 /** one longer than this is stopped by pressing it again; a shorter one starts again */
@@ -81,7 +82,12 @@ const made = new Map<MadeSound, Blob>()
 async function fileOf(sound: Sound): Promise<Blob | null> {
   if (!sound.made) return (await getAsset(sound.id))?.blob ?? null
   let blob = made.get(sound.made)
-  if (!blob) made.set(sound.made, blob = wav(makeSound(sound.made)))
+  if (!blob) {
+    const file = await fetch(`${import.meta.env.BASE_URL}sounds/${sound.made}.mp3`)
+    // a server without the file may answer with the page
+    if (!file.ok || /html/.test(file.headers.get('content-type') ?? '')) throw new Error(`No sound file (${file.status})`)
+    made.set(sound.made, blob = await file.blob())
+  }
   return blob
 }
 

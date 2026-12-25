@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react'
 import { chatState, isBlocked, onAudienceEvent, onAudienceMessage, onChatState, type AudienceEvent } from './danmaku'
 import { getLocale, tr } from './i18n'
 import { isOutput, onMsg, outputOpen, post } from './link'
-import { wav } from './soundMake'
+import { wav } from './wav'
 import { store } from './scene'
 import { tierOf, type GoalOf, type Tier, type WidgetItem } from './widgets'
 

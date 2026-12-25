@@ -79,6 +79,9 @@ try {
   await page.locator('.shot-hotkeys').click(); await page.getByLabel('镜头 2 · 游戏热键', { exact: true }).waitFor(); await page.screenshot({ path: join(artifacts, 'hotkeys.png') })
   assert.ok(await page.evaluate(() => { const at = document.querySelector('[data-group=scenes]').getBoundingClientRect(), card = document.querySelector('.settings').getBoundingClientRect(); return at.top > card.top && at.top < card.top + card.height / 2 }), 'opened at the scenes')
   await page.locator('.settings-head button[data-close]').click(); await page.locator('.shots-menu').waitFor(); await page.keyboard.press('Escape'); await hotkey({ do: 'shot', id: '1' }); await is(first)
+  // a sound effect that comes with Stage is played from the app's own files
+  await page.locator('[data-tool=sounds]').click(); const clap = page.locator('.sounds-panel .sound-pad', { hasText: '掌声' }); await clap.click(); await page.waitForTimeout(1500)
+  assert.equal(await clap.getAttribute('aria-pressed'), 'true', 'still playing: its file was found'); await clap.click(); assert.equal(await page.locator('.sounds-panel .error').count(), 0); await page.keyboard.press('Escape')
   await page.evaluate((origin) => localStorage.setItem('livliv-stage:brain', JSON.stringify({ kind: 'openai', provider: 'custom', base: origin + '/hold-ai', key: 'test-only', model: 'fixture-model', airi: false })), origin)
   await page.reload(); await page.waitForFunction(() => !document.querySelector('.badge'))
   const privateLine = 'Private desktop marker for the Stage fallback'
