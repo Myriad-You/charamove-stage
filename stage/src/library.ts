@@ -105,7 +105,8 @@ export async function fromFiles(files: FileList | File[]): Promise<Pick> {
     const folder = figure.manifest.split('/').slice(0, -1).filter((part) => part !== 'figure').pop()
     return fromFigure(new Map([['manifest.json', map.get(figure.manifest)!], ['atlas.png', map.get(figure.atlas)!]]), folder || tr("角色"))
   }
-  if (!json) throw new Error(tr("里面没有 model.json：选 LivLiv 导出的模型包（.livliv、zip 或文件夹）"))
+  if (!json && ['manifest.json', 'atlas.png'].some((name) => map.has(name))) throw new Error(tr("形象包缺少文件：要有 manifest.json 和 atlas.png"))
+  if (!json) throw new Error(tr("没找到角色：选 LivLiv 模型包（.livliv、zip 或文件夹），或 Charamove 形象包（一个 zip、文件夹，或 manifest.json 加 atlas.png）"))
   await checkModel(map.get(json)!)
   let name = tr("角色")
   try { name = JSON.parse(await map.get(json)!.text()).name || name } catch { /* the player says what is wrong */ }

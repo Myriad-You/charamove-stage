@@ -103,6 +103,19 @@ try {
   await figureReady(elsewhere); report.opened = await elsewhere.evaluate(() => [...window.__stage.actors.values()].map((a) => a.format))
   assert.deepEqual(report.opened, ['figure']); await elsewhere.close()
 
+  // chosen by the Charamove button as its two files, as they are in an exported folder; one alone is said to be short of the other
+  const picked = await open(await context()), choose = async (names) => {
+    if (!await picked.locator('.card.add').isVisible()) await picked.getByRole('button', { name: /^(添加角色|角色|放一个角色)/ }).first().click()
+    const asked = picked.waitForEvent('filechooser'); await picked.locator('.imports').getByRole('button', { name: 'Charamove', exact: true }).click(); const chooser = await asked
+    assert.ok(chooser.isMultiple()); await chooser.setFiles(names.map((name) => ({ name, mimeType: name.endsWith('png') ? 'image/png' : 'application/json', buffer: files[name] })))
+  }
+  await picked.evaluate(async () => { const { store, emptyScene } = await import('/src/scene.ts'); window.__stage.talk.detach(); store.replace(emptyScene()) })
+  await choose(['manifest.json']); await picked.getByText('形象包缺少文件：要有 manifest.json 和 atlas.png').waitFor()
+  // two zips at once: said what to choose, of either kind
+  await picked.locator('.card.add input[type=file][accept*=zip]').setInputFiles(['a.zip', 'b.zip'].map((name) => ({ name, mimeType: 'application/zip', buffer: Buffer.from('zip') })))
+  await picked.getByText('没找到角色：选 LivLiv 模型包').waitFor()
+  await choose(['manifest.json', 'atlas.png']); await figureReady(picked); await picked.close()
+
   // one a later player wrote, in a project: the character says a newer Stage is needed, not to export it again
   const held = unzipSync(project), at = Object.keys(held).filter((name) => { try { return !!JSON.parse(Buffer.from(held[name]).toString()).anime25dPlayback } catch { return false } })
   assert.equal(at.length, 1, `the project holds the figure's manifest: ${Object.keys(held)}`)
