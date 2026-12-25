@@ -1,4 +1,4 @@
-// A Myriad figure's words for the pose every character on the stage shares (the player's Params and expression weights):
+// A Charamove figure's words for the pose every character on the stage shares (the player's Params and expression weights):
 // what the driver of @myriad-you/figure-player is set to for them, which expressions a package has the drawings for, and
 // where a figure sits in its canvas. Pure: test/figure.test.ts.
 import type { Anime25DDriver } from '@myriad-you/figure-player'

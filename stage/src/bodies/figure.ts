@@ -1,4 +1,4 @@
-// A Myriad figure (a layered 2.5D portrait: docs/format.md of @myriad-you/figure-player) as a body on a BodyPlayer: its
+// A Charamove figure (a layered 2.5D portrait: docs/format.md of @myriad-you/figure-player) as a body on a BodyPlayer: its
 // package is manifest.json, which holds the playback, and atlas.png. The figure's player sizes the canvas it draws on by
 // its own picture, and the stage sizes a character's by its box, so the figure is drawn apart and copied in, placed and
 // scaled by the pose. The player is loaded with the first figure, so a stage without one doesn't carry it.

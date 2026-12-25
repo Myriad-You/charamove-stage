@@ -1,6 +1,6 @@
 // Is a file a character? What is imported is checked before it goes on the stage (library.ts): a LivLiv model package
 // (.livliv or zip) must be a ZIP holding a model.json the player reads (its format, a version it knows), a folder's
-// model.json the same, a VRM a binary glTF 2.0 (the player's own test, and its JSON part), a Myriad figure a
+// model.json the same, a VRM a binary glTF 2.0 (the player's own test, and its JSON part), a Charamove figure a
 // manifest.json its player reads beside a PNG atlas.png, PNGTuber pictures PNG, WebP or GIF. What isn't is refused in words in the add card, and nothing is placed or kept. A player's refusal reads the
 // same way on the canvas (actors.ts), worded for the character's format. Pure: test/modelCheck.test.ts.
 import { unzipSync } from 'fflate'
@@ -73,7 +73,7 @@ export async function checkVrm(file: Blob) {
   if (!glb) throw new Error(tr("这不是 VRM 文件"))
 }
 
-/** the two files of a Myriad figure's package among a folder's or a zip's paths: manifest.json and the atlas.png beside it,
+/** the two files of a Charamove figure's package among a folder's or a zip's paths: manifest.json and the atlas.png beside it,
  *  at the top, in figure/ or a folder further in (the shortest path wins, as a model.json's does). null: no figure here */
 export function figureFilesOf(paths: Iterable<string>): { manifest: string; atlas: string } | null {
   const all = new Set(paths)

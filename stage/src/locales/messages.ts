@@ -3,7 +3,7 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "形象包缺少文件：要有 manifest.json 和 atlas.png": {"zh-Hans": "形象包缺少文件：要有 manifest.json 和 atlas.png", "zh-Hant": "形象包缺少檔案：要有 manifest.json 和 atlas.png", "en": "The figure package is missing a file: it needs manifest.json and atlas.png", "ja": "フィギュアパッケージのファイルが足りません：manifest.json と atlas.png が必要です"},
   "形象包读不出来：请重新导出": {"zh-Hans": "形象包读不出来：请重新导出", "zh-Hant": "形象包讀不出來：請重新匯出", "en": "This figure package can't be read: export it again", "ja": "フィギュアパッケージを読み込めません：書き出し直してください"},
   "2.5D 形象": {"zh-Hans": "2.5D 形象", "zh-Hant": "2.5D 形象", "en": "2.5D figure", "ja": "2.5D フィギュア"},
-  ".livliv、zip（LivLiv 或 Myriad 形象包）或 VRM 文件": {"zh-Hans": ".livliv、zip（LivLiv 或 Myriad 形象包）或 VRM 文件", "zh-Hant": ".livliv、zip（LivLiv 或 Myriad 形象包）或 VRM 檔案", "en": ".livliv, zip (a LivLiv model or a Myriad figure) or VRM file", "ja": ".livliv・zip（LivLiv モデルか Myriad フィギュア）・VRM ファイル"},
+  ".livliv、zip（LivLiv 或 Charamove 形象包）或 VRM 文件": {"zh-Hans": ".livliv、zip（LivLiv 或 Charamove 形象包）或 VRM 文件", "zh-Hant": ".livliv、zip（LivLiv 或 Charamove 形象包）或 VRM 檔案", "en": ".livliv, zip (a LivLiv model or a Charamove figure) or VRM file", "ja": ".livliv・zip（LivLiv モデルか Charamove フィギュア）・VRM ファイル"},
   "直播": {"zh-Hans":"直播","zh-Hant":"直播","en":"Live","ja":"配信"},
   "游戏直播与观众弹幕": {"zh-Hans":"游戏直播与观众弹幕","zh-Hant":"遊戲直播與觀眾彈幕","en":"Game streaming and audience chat","ja":"ゲーム配信と視聴者コメント"},
   "和 {0} 聊天": {"zh-Hans":"和 {0} 聊天","zh-Hant":"和 {0} 聊天","en":"Chat with {0}","ja":"{0} と会話する"},

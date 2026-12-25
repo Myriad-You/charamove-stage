@@ -1,4 +1,4 @@
-// A Myriad figure on the stage (src/bodies/figure*.ts): how the pose every character shares is put to its driver, which
+// A Charamove figure on the stage (src/bodies/figure*.ts): how the pose every character shares is put to its driver, which
 // expressions a package offers, where it stands in its canvas, and what an import must hold (src/modelCheck.ts).
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'

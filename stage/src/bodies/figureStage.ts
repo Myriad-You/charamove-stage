@@ -1,4 +1,4 @@
-// The part of a Myriad figure that needs its player (@myriad-you/figure-player), loaded with the first figure
+// The part of a Charamove figure that needs its player (@myriad-you/figure-player), loaded with the first figure
 // (bodies/figure.ts). The stage draws the package on a canvas of its own; the driving only follows what the pose asks:
 // the idle motion, the blinks, the speech and the tracking are the BodyPlayer's, the same as every character's. The
 // breath, the hair's and the clothes' physics are the figure's own.
