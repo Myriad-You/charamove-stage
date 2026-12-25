@@ -653,32 +653,37 @@ input,textarea { min-width:0 }
 .settings-head>header { display:flex;align-items:center;justify-content:space-between;margin-bottom:8px }
 .settings-body { min-height:0;overflow-y:auto;padding:0 16px 16px;overscroll-behavior:contain }
 
-/* Account details use the same quiet palette, with a little color around the benefits. */
+/* LivLiv's wordmark in a line of text (LivLivMark.tsx) */
+.livliv-name { display:inline-flex;align-items:center;gap:5px }
+.livliv-name > span { position:relative;display:inline-flex }
+.livliv-mark { display:block;height:1.25em;width:auto }
 .language-select { width: 116px; flex: none; margin-left: auto; margin-right: 8px; }
+/* the livliv.ai account: the site's own warm white, ink and coral */
 .popover.settings .account-panel { margin-top:0 }
-.account-hero { position:relative;padding:20px 18px 18px;border-radius:var(--r-l);background:linear-gradient(120deg,#fff3ed,#fcf0f8 53%,#f0edff);overflow:hidden }
-.account-spark { position:absolute;right:18px;top:18px;display:grid;place-items:center;width:44px;height:44px;border:1px solid #ffffffb3;border-radius:var(--r-l);background:#ffffffb3;color:#9c75cf;transform:rotate(7deg) }
-.account-site { color:#80576f;font-size:12px;font-weight:600;letter-spacing:.03em }
-.popover.settings .account-hero h3 { font-size:16px;line-height:27px;margin:8px 38px 7px 0;text-wrap:balance;color:#4f3e58 }
-.account-hero p { font-size:12px;line-height:20px;color:#715d74;margin:0;max-width:340px;text-wrap:pretty }
-.account-connected { display:inline-flex;align-items:center;gap:5px;color:#367561;background:#ffffffb3;border-radius:999px;font-size:12px;line-height:20px;padding:1px 8px;margin-top:12px }
+.account-hero { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px;border-radius:var(--r-l);background:#f6f5f2 }
+.account-site { display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:18px;font-weight:600;color:var(--fg) }
+.popover.settings .account-hero h3 { font-size:14px;line-height:22px;font-weight:500;margin:8px 0 0;text-wrap:balance;color:var(--fg-2) }
+.account-hero > div { min-width:0 }
+.account-cast { flex:none;display:flex }
+.account-cast img { width:44px;height:44px;border:2px solid #fff;border-radius:50%;background:#fff;object-fit:cover }
+.account-cast img + img { margin-left:-12px }
+.account-connected { display:inline-flex;align-items:center;gap:4px;color:#367561;background:#fff;border-radius:999px;font-size:12px;line-height:20px;font-weight:500;padding:1px 8px }
 .account-login,.account-profile,.account-connect { margin:14px 0 }
 button.account-cta { width: 100%; }
 .account-unavailable { text-align:center;font-size:12px;margin:8px 0 0 }
 .account-benefits { display:grid;gap:14px;padding:2px 0 4px }
 .account-benefit { display:flex;align-items:flex-start;gap:11px }
-.benefit-icon { display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:var(--r-m) }
-.benefit-icon.peach { background:#fff0e5;color:#c2825b }
-.benefit-icon.lavender { background:#f0eaff;color:#9970be }
-.benefit-icon.mint { background:#e7f4ee;color:#6e9d87 }
+.benefit-icon { display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:var(--r-m);background:#f6f5f2;color:var(--fg) }
 .account-benefit b { font-size:13px;line-height:20px;font-weight:550;color:var(--fg) }
 .account-benefit p { font-size:12px;line-height:19px;color:var(--fg-3);margin:3px 0 0;text-wrap:pretty }
 .account-person { display:flex;align-items:center;gap:10px;margin:16px 0 12px;min-width:0 }
-.account-initial { display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:#f0eaff;color:#8762b2;font-weight:600 }
+.account-initial { display:grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;background:var(--fg);color:#fff;font-weight:600 }
 .account-person>span:last-child { display:grid;gap:3px;min-width:0 }
 .account-person b { font-size:12px;font-weight:500;overflow-wrap:anywhere }
 .account-person small { font-size:12px;color:var(--fg-3) }
 .account-signout { display: flex; margin: 6px auto 0; }
+a.account-signout { width: fit-content; align-items: center; gap: 5px; font-size: 12px; line-height: 28px; color: var(--accent); text-decoration: none; }
+a.account-signout:hover { text-decoration: underline; text-underline-offset: 3px; }
 .account-connect { padding:14px;background:var(--hover);border-radius:var(--r-m) }
 .account-connect-status { display:flex;align-items:center;gap:7px;font-size:13px;color:var(--fg-2) }
 .account-connect .hint { margin:7px 0;font-size:12px }

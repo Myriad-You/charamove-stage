@@ -9,6 +9,7 @@ import { checkConnect, useAccount } from '../livliv'
 import { pictureFile } from '../assets'
 import { checkPicture } from '../modelCheck'
 import { tr, getLocale } from '../i18n'
+import { LivLivName } from '../LivLivMark'
 import { features } from '../core/platform'
 import { ui, useUi } from './ui'
 import { can } from '../bodies/formats'
@@ -132,12 +133,12 @@ export function AddCharacter({ onClose, onSignIn }: { onClose: () => void; onSig
         </div>
       </>}
       {filteredOwn && filteredOwn.length > 0 && <>
-        <p className="label">{tr("你在 livliv.ai 的角色")}</p>
+        <p className="label"><LivLivName>{tr("你在 livliv.ai 的角色")}</LivLivName></p>
         <div className="grid">
           {filteredOwn.map((p) => <button key={p.id} className="pick" title={p.persona} onClick={() => take(p)}>{p.thumb && <img src={p.thumb} alt="" />}<span>{p.name}</span></button>)}
         </div>
       </>}
-      <p className="label split">{tr("从 livliv.ai 增加")}{account.status === 'out' && (closed ? <span>{tr("帐号登录暂未开放")}</span> : <button className="link" onClick={onSignIn}>{tr("登录 livliv.ai")}</button>)}</p>
+      <p className="label split"><LivLivName>{tr("从 livliv.ai 增加")}</LivLivName>{account.status === 'out' && (closed ? <span>{tr("帐号登录暂未开放")}</span> : <button className="link" onClick={onSignIn}>{tr("登录 livliv.ai")}</button>)}</p>
       <div className="row">
         <input value={id} disabled={!signed} placeholder={tr("角色 ID，网址里 /c/ 后面那段")} onChange={(e) => setId(e.target.value)} />
         <button disabled={!signed || !id.trim()} onClick={async () => { try { take(await byId(id.trim())) } catch (e) { setErr((e as Error).message) } }}>{tr("放上来")}</button>
