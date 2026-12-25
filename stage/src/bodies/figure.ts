@@ -42,7 +42,10 @@ export class FigureBody implements Body {
     if (!manifest || !atlas) throw new LivLivError('missing-file', 'a figure needs manifest.json and atlas.png')
     let json: unknown
     try { json = JSON.parse(await manifest.text()) } catch (e) { throw new LivLivError('invalid', 'manifest.json is not JSON', { cause: e }) }
-    const { loadFigure, readPlayback } = await part()
+    const { loadFigure, newerPackage, readPlayback } = await part()
+    // one that comes with a project or from a friend wasn't imported here, where modelCheck.ts says the same
+    const newer = newerPackage(json)
+    if (newer !== null) throw new LivLivError('newer-format', `version ${newer}`)
     const playback = readPlayback(json)
     if (!playback) throw new LivLivError('invalid', 'manifest.json holds no figure this player reads')
     let next: LoadedFigure

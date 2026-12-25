@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { zipSync } from 'fflate'
+import { unzipSync, zipSync } from 'fflate'
 import { chromium } from 'playwright-core'
 import { freePort, startVite, testTimeout } from './vite.mjs'
 
@@ -102,6 +102,15 @@ try {
   await elsewhere.locator('.topbar input[type=file]').setInputFiles({ name: 'mira.livstage', mimeType: 'application/zip', buffer: project })
   await figureReady(elsewhere); report.opened = await elsewhere.evaluate(() => [...window.__stage.actors.values()].map((a) => a.format))
   assert.deepEqual(report.opened, ['figure']); await elsewhere.close()
+
+  // one a later player wrote, in a project: the character says a newer Stage is needed, not to export it again
+  const held = unzipSync(project), at = Object.keys(held).filter((name) => { try { return !!JSON.parse(Buffer.from(held[name]).toString()).anime25dPlayback } catch { return false } })
+  assert.equal(at.length, 1, `the project holds the figure's manifest: ${Object.keys(held)}`)
+  const later = JSON.parse(Buffer.from(held[at[0]]).toString()); later.anime25dPlayback.version = 99
+  const older = await open(await context())
+  await older.locator('.topbar input[type=file]').setInputFiles({ name: 'later.livstage', mimeType: 'application/zip', buffer: Buffer.from(zipSync({ ...held, [at[0]]: Buffer.from(JSON.stringify(later)) })) })
+  await older.waitForFunction(() => [...window.__stage.actors.values()].some((a) => a.status === 'error'))
+  await older.getByText('这个模型需要更新版本的 Stage').first().waitFor(); await shot(older, '4-later'); await older.close()
 
   // the figure's own context, on a canvas nobody sees, is lost: the character says so and the page goes on
   const lost = await page.evaluate(async () => {

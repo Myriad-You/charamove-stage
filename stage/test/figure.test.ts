@@ -5,10 +5,11 @@ import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { zipSync } from 'fflate'
 import driver from '@myriad-you/figure-player/driver.json' with { type: 'json' }
+import { FigureBody } from '../src/bodies/figure'
 import { playbackIn } from '../src/bodies/figureFiles'
 import { driverOf, faceDriver, figureExpressions, placeFigure, similarity, spread, through } from '../src/bodies/figureMap'
 import { readManifest } from '../src/collab/protocol'
-import { checkFigure, figureFilesOf, figureInZip } from '../src/modelCheck'
+import { checkFigure, figureFilesOf, figureInZip, refused } from '../src/modelCheck'
 
 const file = (name: string) => new Uint8Array(readFileSync(new URL(`fixtures/figure/${name}`, import.meta.url)))
 const manifest = file('manifest.json'), atlas = file('atlas.png')
@@ -111,6 +112,16 @@ test('what is not a figure is refused in words', async () => {
   for (const bad of ['{ not json', '{"name": "an app"}', '[]', JSON.stringify({ anime25dPlayback: { ...playback, layers: 3 } })]) await fails(checkFigure(pack(bad)), '形象包读不出来：请重新导出')
   await fails(checkFigure(pack(manifest, 'GIF89a')), '形象包读不出来：请重新导出')
   await fails(checkFigure(pack(JSON.stringify({ anime25dPlayback: { ...playback, version: 99 } }))), '这个模型需要更新版本的 Stage')
+})
+
+test('one that comes with a project or from a friend is refused in the same words as an import', async () => {
+  const json = JSON.parse(new TextDecoder().decode(manifest)), said = async (m: unknown) => {
+    try { await new FigureBody().load(new Map([['manifest.json', new Blob([JSON.stringify(m)])], ['atlas.png', new Blob([atlas])]])) } catch (e) { return refused(e, 'figure') }
+  }
+  assert.equal(await said({ ...json, anime25dPlayback: { ...(playbackIn(json) as object), version: 99 } }), '这个模型需要更新版本的 Stage')
+  assert.equal(await said({ ...(playbackIn(json) as object), version: 99 }), '这个模型需要更新版本的 Stage')
+  assert.equal(await said({ ...json, anime25dPlayback: { ...(playbackIn(json) as object), version: 1 } }), '形象包读不出来：请重新导出')
+  assert.equal(await said({ name: 'an app' }), '形象包读不出来：请重新导出')
 })
 
 test('a figure can be shared in a co-stream', () => {
