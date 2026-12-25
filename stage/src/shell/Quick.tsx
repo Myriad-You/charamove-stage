@@ -37,9 +37,10 @@ export function Quick({ icon, label, name, className = '', title, disabled, guar
     {icon}<span className="quick-name"><span>{label}</span></span></button>
 }
 
-/** one of the running session's controls. `names`: every name it can have, so under a finger it is as wide as the longest */
-export function Control({ icon, label, name, names, badge, tone = '', disabled, free, onClick }: {
-  icon: ReactNode; label: string; name: string; names?: string[]; badge?: number; tone?: '' | 'end' | 'go'; disabled?: boolean
+/** one of the running session's controls. `names`: every name it can have, so under a finger it is as wide as the longest;
+ *  `room`: the names of the whole bar, a line each: under the pointer it is as wide as the longest of them */
+export function Control({ icon, label, name, names, room, badge, tone = '', disabled, free, onClick }: {
+  icon: ReactNode; label: string; name: string; names?: string[]; room?: string; badge?: number; tone?: '' | 'end' | 'go'; disabled?: boolean
   /** nothing is lost by a press in passing (对话记录) */
   free?: boolean; onClick: () => void
 }) {
@@ -55,7 +56,7 @@ export function Control({ icon, label, name, names, badge, tone = '', disabled, 
   return <button className={`control ${tone}${again ? ' again' : ''}`} aria-label={again ? `${name}：${once}` : name} disabled={disabled}
     onPointerEnter={on.onPointerEnter} onPointerDown={(e) => { on.onPointerDown(e); finger.current = e.pointerType !== 'mouse' }} onKeyDown={() => { finger.current = false }} onClick={press}>
     {[...new Set([label, ...(names ?? []), ...(tone === 'end' ? [once] : [])])].map((n) => <span className="control-room" aria-hidden="true" key={n}>{n}</span>)}
-    <span className="control-face">{icon}<span className="quick-name"><span>{again ? once : label}</span></span>{!!badge && <em>{badge > 99 ? '99+' : badge}</em>}</span>
+    <span className="control-face">{icon}<span className="quick-name"><span data-room={room}>{again ? once : label}</span></span>{!!badge && <em>{badge > 99 ? '99+' : badge}</em>}</span>
   </button>
 }
 

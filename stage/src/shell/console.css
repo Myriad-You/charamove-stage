@@ -6,6 +6,10 @@
 /* its open list is over the cards beside it (对话记录, 开始选项) */
 .console:has(.pick) { z-index: var(--z-menu); }
 .console-card { padding: 5px 7px 7px; background: var(--panel); border-radius: 18px; box-shadow: var(--shadow); transition: box-shadow .15s; }
+/* while a session runs: the microphone and the button that sends take the start's place */
+.console-card.on { display: grid; grid-template: 'say say' 'state keys' / minmax(0, 1fr) auto; column-gap: 8px; }
+.on > .say-line { grid-area: say; } .on > .state-line { grid-area: state; min-width: 0; }
+.say-keys { grid-area: keys; align-self: end; display: flex; align-items: center; gap: 6px; }
 .console-card.waiting { box-shadow: 0 0 0 2px var(--wait), var(--shadow); }
 .console-card.hearing { box-shadow: 0 0 0 2px var(--live), var(--shadow); }
 
@@ -87,10 +91,13 @@ button.st-tag.bad, button.st-tag.bad:hover:not(:disabled) { background: #fdeeec;
 /* room for the longest name, so the words in it don't wrap anew as a control grows */
 .over .talk-err { flex: 0 1 auto; max-width: calc(100% - 260px); margin: 0 auto 0 0; padding-block: 9px; border-radius: 18px; box-shadow: var(--shadow); }
 .controls { flex: none; display: flex; gap: 2px; padding: 3px 7px; border-radius: 19px; background: var(--panel); box-shadow: var(--shadow); }
-/* a round button that grows to its name, to the left: its right end stays where it is, so the pointer stays on it */
+/* a round button that grows to its name, to the left. All of them grow by as much (the longest name) and as fast as the
+   one before folds, so whichever icon the pointer goes to, along the bar either way, is still under it */
 .control { -webkit-tap-highlight-color: transparent; position: relative; display: grid; place-items: center; height: 32px; padding: 0; border: 0; border-radius: 16px; background: none; font-size: 13px; color: var(--fg-3); transition: color .15s, background .15s; }
 .control > * { grid-area: 1 / 1; white-space: nowrap; }
 .control-room { display: none; }
+.controls .quick-name { transition-delay: .05s; }
+.controls .quick-name > span::after { content: attr(data-room); display: block; height: 0; padding-left: 6px; white-space: pre; visibility: hidden; }
 .control-face { position: relative; display: inline-flex; align-items: center; height: 32px; padding: 0 8px; }
 .control:is(:hover, :focus-visible):not(:disabled) { color: var(--fg); background: var(--hover); }
 .control.go:not(:disabled), .control.go:is(:hover, :focus-visible):not(:disabled) { color: #fff; background: var(--fg); }
@@ -105,8 +112,9 @@ button.st-tag.bad, button.st-tag.bad:hover:not(:disabled) { background: #fdeeec;
   .controls .control-room { display: block; visibility: hidden; padding: 0 8px 0 30px; }
   .controls .quick-name { grid-template-columns: 1fr; }
   .controls .quick-name > span { opacity: 1; }
+  .controls .quick-name > span::after { content: none; }
   .control:is(:hover, :focus-visible):not(.go, .again, :disabled) { background: none; }
-  .control.end:not(.again), .control.end:hover:not(.again, :disabled) { color: var(--error); }
+  .control.end:not(.again), .control.end:is(:hover, :focus-visible):not(.again, :disabled) { color: var(--error); background: none; }
   /* and so does who hears the talk: a finger would change it to find out */
   .scope-tag .quick-name { grid-template-columns: 1fr; }
   .scope-tag .quick-name > span { opacity: 1; }
@@ -142,9 +150,10 @@ button.st-tag.bad, button.st-tag.bad:hover:not(:disabled) { background: #fdeeec;
 /* ---- less room: first the words the icons say by themselves, then the details; a phone's rows may wrap */
 @container console (max-width: 760px) { .mic-pick .word, .demo-own-model span { display: none; } .start-rows > span { max-width: 96px; } }
 @container console (max-width: 620px) { .start-rows > span:nth-of-type(n+2) { display: none; } .st-tag.need small:not(.num) { display: none; } }
-@container console (max-width: 480px) { .start-rows > span { display: none; } .start-rows > svg:first-child { margin-right: 0; } :is(.state-line, .status-line) { flex-wrap: wrap; } .topic-edit { width: 150px; } .pick { max-width: calc(100vw - 32px); } }
+@container console (max-width: 480px) { .console-card.on { grid-template: 'say keys' 'state state' / minmax(0, 1fr) auto; column-gap: 6px; } .say-keys { align-self: center; } .start-rows > span { display: none; } .start-rows > svg:first-child { margin-right: 0; } :is(.state-line, .status-line) { flex-wrap: wrap; } .topic-edit { width: 150px; } .pick { max-width: calc(100vw - 32px); } }
 @container console (max-width: 620px) { .over { flex-wrap: wrap; } .over .talk-err { flex-basis: 100%; max-width: none; } }
 /* a small phone: the four side by side whatever the language, on the smallest their names without the icons */
-@container console (max-width: 400px) { .st-tag > .pick-button .num { display: none; } .controls { max-width: 100%; box-sizing: border-box; } .controls > .control { padding: 0; } .controls .control-face { padding: 0 6px; } .controls .control-room { padding: 0 6px 0 28px; } }
+@container console (max-width: 400px) { .st-tag > .pick-button .num { display: none; } .controls { max-width: 100%; box-sizing: border-box; } }
+@media (hover: none) { @container console (max-width: 400px) { .controls > .control { padding: 0; } .controls .control-face { padding: 0 6px; } .controls .control-room { padding: 0 6px 0 28px; } } }
 @media (hover: none) { @container console (max-width: 342px) { .controls .control-face > svg { display: none; } .controls .control-room { padding: 0 6px; } .controls .quick-name > span::before { width: 0; } .controls em { display: none; } } }
 .app.narrow :is(.console, .solo-status) { left: 8px; right: 8px; }

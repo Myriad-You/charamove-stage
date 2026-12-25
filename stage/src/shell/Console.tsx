@@ -1,7 +1,8 @@
 // The console under the stage, two rows: what you say (as whom, typed, held to talk or hands-free) over where things
 // stand and what a start needs. Before a start the field takes the topic (和角色聊天 started by you: your first line,
 // which Enter or the button sends as the chat's start), and its button is at the end of the second row; after the demo,
-// watching it again or 用你的模型重来一遍 (the checklist). While a session runs, the four things you do to it (对话记录,
+// watching it again or 用你的模型重来一遍 (the checklist). While a session runs, the microphone and the button that sends are
+// at the end of the second row, where the start was (on a phone beside the field, for want of room), and the four things you do to it (对话记录,
 // 跳过这句, 暂停, 结束) are in a bar of their own over the console's right end, away from what you type.
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowUp, AudioLines, Bot, CircleAlert, Info, LoaderCircle, MessagesSquare, Mic, Pause, Play, SkipForward, Square } from 'lucide-react'
@@ -105,29 +106,32 @@ export function Console({ goal, partner, optionsOpen, onOptions, onChecklist, on
     </div>
   </div>
   const connecting = inRealtime && realtime.phase === 'connecting', closed = inRealtime && (connecting || conv.paused)
+  const room = ['记录', ...(inRealtime ? [] : ['跳过', '不说']), '暂停', '继续', '结束'].map((n) => tr(n)).join('\n')
   return <div className="console next running" ref={measure} onPointerDown={(e) => e.stopPropagation()}>
     {/* what went wrong stands beside the controls, which stay where they are */}
     <div className="over">{errors}<div className="controls" role="group" aria-label={tr('控制')}>
-      <Control free icon={<MessagesSquare size={16} />} label={tr('记录')} name={tr('对话记录')} badge={conv.lines.length} onClick={onLog} />
-      {!inRealtime && (conv.waiting ? <Control key="skip" icon={<SkipForward size={16} />} label={tr('不说')} names={[tr('跳过')]} name={tr('这次不说')} onClick={talk.skip} />
-        : <Control key="skip" icon={<SkipForward size={16} />} label={tr('跳过')} names={[tr('不说')]} name={tr('跳过这句')} onClick={talk.next} />)}
-      {conv.paused ? <Control key="pause" tone="go" icon={<Play size={16} />} label={tr('继续')} names={[tr('暂停')]} name={tr('继续')} disabled={connecting} onClick={talk.resume} />
-        : <Control key="pause" icon={<Pause size={16} />} label={tr('暂停')} names={[tr('继续')]} name={tr('暂停')} disabled={connecting} onClick={talk.pause} />}
-      <Control tone="end" icon={<Square size={16} />} label={tr('结束')} name={tr('结束')} onClick={() => { pttCancel(); talk.stop() }} />
+      <Control room={room} free icon={<MessagesSquare size={16} />} label={tr('记录')} name={tr('对话记录')} badge={conv.lines.length} onClick={onLog} />
+      {!inRealtime && (conv.waiting ? <Control room={room} key="skip" icon={<SkipForward size={16} />} label={tr('不说')} names={[tr('跳过')]} name={tr('这次不说')} onClick={talk.skip} />
+        : <Control room={room} key="skip" icon={<SkipForward size={16} />} label={tr('跳过')} names={[tr('不说')]} name={tr('跳过这句')} onClick={talk.next} />)}
+      {conv.paused ? <Control room={room} key="pause" tone="go" icon={<Play size={16} />} label={tr('继续')} names={[tr('暂停')]} name={tr('继续')} disabled={connecting} onClick={talk.resume} />
+        : <Control room={room} key="pause" icon={<Pause size={16} />} label={tr('暂停')} names={[tr('继续')]} name={tr('暂停')} disabled={connecting} onClick={talk.pause} />}
+      <Control room={room} tone="end" icon={<Square size={16} />} label={tr('结束')} name={tr('结束')} onClick={() => { pttCancel(); talk.stop() }} />
     </div></div>
-    <div className={`console-card${conv.waiting ? ' waiting' : ''}${listening ? ' hearing' : ''}`}>
+    <div className={`console-card on${conv.waiting ? ' waiting' : ''}${listening ? ' hearing' : ''}`}>
       <div className="say-line">
         {(yours.length > 0 || conv.mode === 'conversation') && <select className="as" value={as} aria-label={tr('以谁的身份说')} disabled={!!conv.waiting} onChange={(e) => talk.setAs(e.target.value)}>
           {yours.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}<option value="narrator">{tr('旁白')}</option>
         </select>}
         <input ref={input} value={mine} disabled={closed} aria-label={tr('你说的话')} placeholder={tr(ptt.phase === 'listening' ? ptt.automatic ? '正在听，停顿后自动发送' : '正在听，松开就说出去' : ptt.phase === 'recognizing' ? '正在识别…' : conv.waiting ? '轮到你了' : '说点什么…')} onChange={(e) => { setMine(e.target.value); pttClear() }}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) void send() }} />
+      </div>
+      {/* the topic stays at hand: the next line is made with it (a call takes it when it starts) */}
+      <div className="state-line">{status(!inRealtime)}</div>
+      <div className="say-keys">
         {/* a call listens by itself */}
         {!inRealtime && <MicButton hear={hear} before={false} choose={hear && conv.mode !== 'conversation'} free={ptt.automatic} setFree={(on) => void setHandsFree(on)} />}
         <button className="send" title={tr('说')} aria-label={tr('说')} disabled={!mine.trim() || closed} onClick={() => void send()}><ArrowUp size={16} /></button>
       </div>
-      {/* the topic stays at hand: the next line is made with it (a call takes it when it starts) */}
-      <div className="state-line">{status(!inRealtime)}</div>
     </div>
   </div>
 }
