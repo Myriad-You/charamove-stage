@@ -67,7 +67,7 @@ export function obsHost(deps: ObsDeps) {
     let asked = 0, ended = false, numbers: ReturnType<typeof setInterval> | undefined, wants = false
     const end = (code = 0) => {
       if (ended) return
-      ended = true; clearInterval(numbers); socket.terminate()
+      ended = true; clearInterval(numbers); clearTimeout(greeted); socket.terminate()
       for (const one of waiting.values()) { clearTimeout(one.late); one.no(new ObsError(0)) }
       waiting.clear()
       if (mine !== turn) return
@@ -76,6 +76,8 @@ export function obsHost(deps: ObsDeps) {
       else if (code >= 4000 && code !== 4011) gone('refused')  // 4011: let go by the streamer, in OBS
       else { gone('waiting'); timer = setTimeout(open, RETRY) }
     }
+    // it may take the connection and say nothing
+    const greeted = setTimeout(end, ANSWER)
     const ask: Ask = (requestType, requestData = {}) => new Promise((done, no) => {
       if (ended) { no(new ObsError(0)); return }
       const requestId = String(++asked)
@@ -138,7 +140,7 @@ export function obsHost(deps: ObsDeps) {
         const challenge = data.authentication ? object(data.authentication) : null
         if (challenge && !secret) { wants = true; end(); return }
         socket.send(JSON.stringify({ op: 1, d: { rpcVersion: 1, eventSubscriptions: GENERAL | SCENES | OUTPUTS, ...(challenge ? { authentication: answer(secret, string(challenge.salt), string(challenge.challenge)) } : {}) } }))
-      } else if (message.op === 2) greet().catch(() => end())
+      } else if (message.op === 2) { clearTimeout(greeted); greet().catch(() => end()) }
       else if (message.op === 5) event(string(data.eventType), object(data.eventData))
       else if (message.op === 7) {
         const one = waiting.get(string(data.requestId)), status = object(data.requestStatus)
