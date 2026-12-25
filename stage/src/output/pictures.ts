@@ -62,6 +62,19 @@ function editorCast(): Cast | null {
 }
 /** this is an output window with its editor in reach. Settled as it opens: it doesn't change over mid-stream */
 export const copiesPictures = !!editorCast()
+// …but for the web, where another tab can become the editor (tabs.ts) and this window can't reach it: poses then come for
+// a while with no pictures to copy, and the characters would stand still. Loaded again, it draws them itself. An editor
+// that only reloads sends no poses until its pictures are there
+if (copiesPictures) {
+  let since = 0, last = 0
+  onMsg((m) => {
+    if (m.t !== 'pose') return
+    const now = performance.now()
+    if (editorCast() || now - last > 500) since = now
+    last = now
+    if (now - since > 2000) { since = now; location.reload() }
+  })
+}
 
 export const editorParts = (id: string) => { try { return editorCast()?.parts(id) } catch { return undefined } }
 
