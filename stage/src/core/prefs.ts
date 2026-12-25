@@ -39,6 +39,7 @@ export const PREFS = {
   'livliv-stage:editor': { group: 'window', about: 'which tab holds the editor (a lock, not a preference)' },
   'livliv-stage:tabs': { group: 'window', about: 'the channel the editor\'s tabs talk on' },
   'livliv-stage:memory': { group: 'window', about: 'the channel memory changes are told on' },
+  'livliv-stage:flags': { group: 'dev', about: 'the A/B flags turned on or off by the address (flags.ts)' },
   'livliv-stage:fake-mic': { group: 'dev', about: 'a recording played as the microphone (the dev server only)' },
 } as const satisfies Record<string, { group: PrefGroup; about: string }>
 

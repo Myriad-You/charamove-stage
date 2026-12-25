@@ -9,7 +9,9 @@ import { checkConnect, useAccount } from '../livliv'
 import { pictureFile } from '../assets'
 import { checkPicture } from '../modelCheck'
 import { tr, getLocale } from '../i18n'
-import { LivLivName } from '../LivLivMark'
+import { LivLivMark, LivLivName } from '../LivLivMark'
+import charamove from '../assets/brand/charamove.svg'
+import { flags } from '../flags'
 import { features } from '../core/platform'
 import { ui, useUi } from './ui'
 import { can } from '../bodies/formats'
@@ -76,6 +78,8 @@ export function AddCharacter({ onClose, onSignIn }: { onClose: () => void; onSig
     if (!f?.length) return
     try { take(await fromFiles(f)) } catch (e) { setErr((e as Error).message) }
   }
+  // each button's picker offers its own kind of file; what is chosen is told by what it holds (fromFiles)
+  const choose = (accept: string, multiple = false) => { const input = file.current; if (input) { input.accept = accept; input.multiple = multiple; input.click() } }
   // a model package's zip or a .vrm dropped on the card
   const drop = (e: React.DragEvent) => {
     const f = [...e.dataTransfer.files].filter((x) => /\.(livliv|zip|vrm)$/i.test(x.name))
@@ -97,8 +101,12 @@ export function AddCharacter({ onClose, onSignIn }: { onClose: () => void; onSig
       <OntoStageHead page="add" onClose={onClose} />
       <p className="label first">{tr("导入")}</p>
       <div className="row imports">
-        <button title={tr("LivLiv 模型包（文件夹）")} onClick={() => folder.current?.click()}><FolderOpen size={15} />{tr("模型文件夹")}</button>
-        <button title={tr(".livliv、zip（LivLiv 或 Charamove 形象包）或 VRM 文件")} onClick={() => file.current?.click()}><FileBox size={15} />.livliv / VRM</button>
+        <div className="brands">
+          <button title={tr("LivLiv 模型包：.livliv 或 zip")} onClick={() => choose('.livliv,.zip')}><LivLivMark /><span className="sr-only">LivLiv</span></button>
+          {flags.charamoveImport && <button title={tr("Charamove 形象包：zip，或同时选中里面的 manifest.json 和 atlas.png")} onClick={() => choose('.zip,.json,.png', true)}><img src={charamove} alt="Charamove" draggable={false} /></button>}
+        </div>
+        <button title={tr("LivLiv 或 Charamove 的模型文件夹")} onClick={() => folder.current?.click()}><FolderOpen size={15} />{tr("模型文件夹")}</button>
+        <button title={tr("VRM 文件")} onClick={() => choose('.vrm')}><FileBox size={15} />VRM</button>
         <button className={png ? 'on' : ''} aria-expanded={png} onClick={() => setPng((v) => !v)}><ImageIcon size={15} />{tr("PNG 立绘")}</button>
         <input ref={folder} type="file" hidden {...{ webkitdirectory: '' }} onChange={(e) => { void files(e.target.files); e.target.value = '' }} />
         <input ref={file} type="file" accept=".livliv,.zip,.vrm" hidden onChange={(e) => { void files(e.target.files); e.target.value = '' }} />

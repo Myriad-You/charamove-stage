@@ -3,7 +3,6 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "形象包缺少文件：要有 manifest.json 和 atlas.png": {"zh-Hans": "形象包缺少文件：要有 manifest.json 和 atlas.png", "zh-Hant": "形象包缺少檔案：要有 manifest.json 和 atlas.png", "en": "The figure package is missing a file: it needs manifest.json and atlas.png", "ja": "フィギュアパッケージのファイルが足りません：manifest.json と atlas.png が必要です"},
   "形象包读不出来：请重新导出": {"zh-Hans": "形象包读不出来：请重新导出", "zh-Hant": "形象包讀不出來：請重新匯出", "en": "This figure package can't be read: export it again", "ja": "フィギュアパッケージを読み込めません：書き出し直してください"},
   "2.5D 形象": {"zh-Hans": "2.5D 形象", "zh-Hant": "2.5D 形象", "en": "2.5D figure", "ja": "2.5D フィギュア"},
-  ".livliv、zip（LivLiv 或 Charamove 形象包）或 VRM 文件": {"zh-Hans": ".livliv、zip（LivLiv 或 Charamove 形象包）或 VRM 文件", "zh-Hant": ".livliv、zip（LivLiv 或 Charamove 形象包）或 VRM 檔案", "en": ".livliv, zip (a LivLiv model or a Charamove figure) or VRM file", "ja": ".livliv・zip（LivLiv モデルか Charamove フィギュア）・VRM ファイル"},
   "直播": {"zh-Hans":"直播","zh-Hant":"直播","en":"Live","ja":"配信"},
   "游戏直播与观众弹幕": {"zh-Hans":"游戏直播与观众弹幕","zh-Hant":"遊戲直播與觀眾彈幕","en":"Game streaming and audience chat","ja":"ゲーム配信と視聴者コメント"},
   "和 {0} 聊天": {"zh-Hans":"和 {0} 聊天","zh-Hant":"和 {0} 聊天","en":"Chat with {0}","ja":"{0} と会話する"},
@@ -536,12 +535,6 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
     "zh-Hant": "匯入",
     "en": "Import",
     "ja": "インポート"
-  },
-  "LivLiv 模型包（文件夹）": {
-    "zh-Hans": "LivLiv 模型包（文件夹）",
-    "zh-Hant": "LivLiv 模型包（資料夾）",
-    "en": "LivLiv model folder",
-    "ja": "LivLivモデルフォルダー"
   },
   "模型文件夹": {
     "zh-Hans": "模型文件夹",
@@ -3591,12 +3584,6 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
     "en": "Could not load {0} ({1})",
     "ja": "{0}を取得できません（{1}）"
   },
-  "里面没有 model.json：选 LivLiv 导出的模型包（.livliv、zip 或文件夹）": {
-    "zh-Hans": "里面没有 model.json：选 LivLiv 导出的模型包（.livliv、zip 或文件夹）",
-    "zh-Hant": "裡面沒有 model.json：選 LivLiv 匯出的模型包（.livliv、zip 或資料夾）",
-    "en": "No model.json found. Choose a LivLiv .livliv, ZIP or model folder.",
-    "ja": "model.jsonがありません。LivLivの.livliv・ZIP・モデルフォルダーを選んでください。"
-  },
   "LivLiv 返回 {0}": {
     "zh-Hans": "LivLiv 返回 {0}",
     "zh-Hant": "LivLiv 傳回 {0}",
@@ -5284,4 +5271,9 @@ export const messages: Record<string, Record<'zh-Hans' | 'zh-Hant' | 'en' | 'ja'
   "如 Control+Alt+T，留空就是不用": {"zh-Hans": "如 Control+Alt+T，留空就是不用", "zh-Hant": "如 Control+Alt+T，留空就是不用", "en": "E.g. Control+Alt+T, empty for none", "ja": "例：Control+Alt+T（空欄なら無し）"},
   "聊天和直播": {"zh-Hans": "聊天和直播", "zh-Hant": "聊天和直播", "en": "Chat and live", "ja": "チャットと配信"},
   "按镜头菜单里的顺序；删掉一个，后面的往前挪一位": {"zh-Hans": "按镜头菜单里的顺序；删掉一个，后面的往前挪一位", "zh-Hant": "依鏡頭選單裡的順序；刪掉一個，後面的往前移一位", "en": "In the order of the scenes menu; delete one and those after it move up", "ja": "シーンメニューの順番どおり。1つ削除すると、後ろが1つずつ繰り上がります"},
+  "LivLiv 模型包：.livliv 或 zip": {"zh-Hans": "LivLiv 模型包：.livliv 或 zip", "zh-Hant": "LivLiv 模型包：.livliv 或 zip", "en": "A LivLiv model: .livliv or zip", "ja": "LivLiv モデル：.livliv または zip"},
+  "Charamove 形象包：zip，或同时选中里面的 manifest.json 和 atlas.png": {"zh-Hans": "Charamove 形象包：zip，或同时选中里面的 manifest.json 和 atlas.png", "zh-Hant": "Charamove 形象包：zip，或同時選取裡面的 manifest.json 和 atlas.png", "en": "A Charamove figure: a zip, or its manifest.json and atlas.png together", "ja": "Charamove フィギュア：zip、または中の manifest.json と atlas.png を両方選択"},
+  "LivLiv 或 Charamove 的模型文件夹": {"zh-Hans": "LivLiv 或 Charamove 的模型文件夹", "zh-Hant": "LivLiv 或 Charamove 的模型資料夾", "en": "The folder of a LivLiv model or a Charamove figure", "ja": "LivLiv モデルまたは Charamove フィギュアのフォルダー"},
+  "VRM 文件": {"zh-Hans": "VRM 文件", "zh-Hant": "VRM 檔案", "en": "A VRM file", "ja": "VRM ファイル"},
+  "没找到角色：选 LivLiv 模型包（.livliv、zip 或文件夹），或 Charamove 形象包（一个 zip、文件夹，或 manifest.json 加 atlas.png）": {"zh-Hans": "没找到角色：选 LivLiv 模型包（.livliv、zip 或文件夹），或 Charamove 形象包（一个 zip、文件夹，或 manifest.json 加 atlas.png）", "zh-Hant": "沒找到角色：選 LivLiv 模型包（.livliv、zip 或資料夾），或 Charamove 形象包（一個 zip、資料夾，或 manifest.json 加 atlas.png）", "en": "No character found. Choose a LivLiv model (.livliv, zip or folder) or a Charamove figure (one zip, a folder, or manifest.json with atlas.png)", "ja": "キャラクターが見つかりません。LivLiv モデル（.livliv・zip・フォルダー）か、Charamove フィギュア（zip 1つ・フォルダー・manifest.json と atlas.png）を選んでください"},
 }
