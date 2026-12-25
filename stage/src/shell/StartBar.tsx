@@ -33,12 +33,12 @@ export function StartButton({ goal, partner, onStart, onBlocked, onCall }: { goa
   // while the demo loads its card says so: no 设置模型 for a demo that needs none; once it failed to load, the start is
   // its 重试 (as on its card)
   const demo = useDemoLoad().phase
-  if (demo === 'failed') return <button className="primary start-button" onClick={retryDemo}><Play size={14} />{tr('重试')}</button>
+  if (demo === 'failed') return <button className="primary start-button" onClick={retryDemo}><Play size={16} />{tr('重试')}</button>
   if (!label || demo === 'loading') return null
   const plan = planNow(goal, options), blocked = 'blocked' in plan ? plan.blocked : ''
   const off = conv.running || (label === '设置模型' && recordingNow), press = () => { if (blocked) onBlocked?.(blocked); else onStart() }
   const button = <button className={`primary start-button${blocked ? ' blocked' : ''}`} disabled={off} title={blocked ? tr(blocked) : label === '设置模型' && recordingNow ? tr('正在录制，停止后再设置文字模型') : undefined}
-    onClick={press}><Play size={14} />{tr(label)}</button>
+    onClick={press}><Play size={16} />{tr(label)}</button>
   return onCall ? <span className="split">{button}<PickMenu name={tr('更多开始方式')} items={[
     { icon: <MessageCircle size={15} />, label: tr(label), hint: label === '开始聊天' ? tr('打字或说话，和角色聊') : undefined, disabled: off, onPick: press },
     { icon: <Phone size={15} />, label: tr('实时通话'), hint: tr('像打电话一样直接说'), onPick: onCall },
@@ -51,7 +51,7 @@ export function StartRows({ goal, partner, open, onToggle }: { goal: Goal; partn
   const cast = participants(scene).filter((c) => !c.remote && c.lines !== 'none')
   const who = cast.length ? cast.map((c) => c.name).join(tr('、')) : tr('还没有')
   return <button className={`start-rows${open ? ' on' : ''}`} aria-expanded={open} aria-label={tr('开始选项')} onClick={onToggle}>
-    <Users size={14} />
+    <Users size={16} />
     <span title={tr('谁上场')}>{who}</span>
     <span title={tr('谁在看')}>{tr(AUDIENCES.find((a) => a.id === options.audience)!.label)}</span>
     <span title={tr('你参与吗')}>{tr(YOUS.find((y) => y.id === options.you)!.label)}</span>

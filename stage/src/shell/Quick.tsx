@@ -1,7 +1,7 @@
 // Buttons that stay small until the pointer is on them, so nothing is pressed in passing: an icon at rest, its name too
 // under the pointer or the keyboard's focus. A press right after the pointer came (it was on its way elsewhere) does
-// nothing. Quick grows in its row; Control (跳过, 暂停, 结束 over the console) keeps the room for its name, so no button
-// moves; PickMenu is the small list over a button in the console.
+// nothing. Quick grows in its row, and so does Control (跳过, 暂停, 结束 over the console); under a finger Control's names stay
+// and no button moves. PickMenu is the small list over a button in the console.
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode, type Ref } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 import { tr } from '../i18n'
@@ -37,7 +37,7 @@ export function Quick({ icon, label, name, className = '', title, disabled, guar
     {icon}<span className="quick-name"><span>{label}</span></span></button>
 }
 
-/** one of the running session's controls. `names`: every name it can have, so it is as wide as the longest from the start */
+/** one of the running session's controls. `names`: every name it can have, so under a finger it is as wide as the longest */
 export function Control({ icon, label, name, names, badge, tone = '', disabled, free, onClick }: {
   icon: ReactNode; label: string; name: string; names?: string[]; badge?: number; tone?: '' | 'end' | 'go'; disabled?: boolean
   /** nothing is lost by a press in passing (对话记录) */

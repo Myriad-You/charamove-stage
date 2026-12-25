@@ -40,15 +40,26 @@ const names = (selector) => page.locator(selector).evaluateAll((all) => all.filt
 try {
   server = await startVite({ port }); browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
   await open()
-  // icons alone at rest; under the pointer its own name, whole, and the bar as it was
+  // icons alone at rest, round; under the pointer its own name, whole: it grows to the left, still under the pointer, and
+  // what is to its right stays where it is
   await page.mouse.move(400, 300); assert.deepEqual(await names('.control .quick-name > span'), [])
-  const bar = await box('.controls')
+  const bar = await box('.controls'), right = (b) => Math.round(b.x + b.width), rights = () => page.locator('.control').evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().right)))
+  assert.deepEqual(await page.locator('.control').evaluateAll((all) => all.map((e) => [e.offsetWidth, e.offsetHeight])), Array(4).fill([32, 32]))
+  const rest = await rights(), away = async () => { await page.mouse.move(400, 300); await page.waitForFunction((w) => document.querySelector('.controls').getBoundingClientRect().width === w, bar.width) }
   for (const [at, name] of ['记录', '跳过', '暂停', '结束'].entries()) {
-    await page.locator('.control').nth(at).hover()
+    const at0 = await page.locator('.control').nth(at).boundingBox(), spot = [at0.x + at0.width / 2, at0.y + 16]; await page.mouse.move(...spot)
     await page.waitForFunction(([at, name]) => { const e = document.querySelectorAll('.control .quick-name > span')[at]; return e.textContent === name && getComputedStyle(e).opacity === '1' && e.scrollWidth <= e.clientWidth }, [at, name])
-    assert.deepEqual(await box('.controls'), bar, name + ': the bar stays as it is')
+    await page.waitForTimeout(250)
+    assert.equal(right(await box('.controls')), right(bar), name); assert.deepEqual((await rights()).slice(at), rest.slice(at), name + ': its right end and what follows stay')
+    assert.equal(await page.evaluate(([at, x, y]) => document.querySelectorAll('.control')[at].contains(document.elementFromPoint(x, y)), [at, ...spot]), true, name + ' is still under the pointer')
+    if (at < 3) await away()
   }
   await page.screenshot({ path: join(artifacts, 'hover.png') })
+  // one height, and 结束 over the button that sends
+  const mid = async (selector) => { const b = await box(selector); return b.x + b.width / 2 }
+  await away()
+  assert.equal(await mid('.control.end'), await mid('.send'))
+  assert.deepEqual(await page.locator('.console :is(.control, .send, .mic-pick, .st-tag > button, .quick)').evaluateAll((all) => all.filter((e) => e.offsetHeight !== 32).map((e) => e.className)), [])
   for (const name of ['跳过这句', '暂停', '结束']) await press(page.locator('.controls').getByRole('button', { name, exact: true }))
   assert.deepEqual(await did(), ['next', 'pause', 'stop'])
   // the events' own times decide, so they are given: over the button at 1000, pressed at 1500 and 1600
@@ -60,8 +71,9 @@ try {
   assert.deepEqual(await did(), ['pause'], 'a double click is one press')
 
   // an error stands beside the controls: they and the stage's zoom stay where they are
-  await conv({ error: '模型的密钥不对，去设置里检查一下。'.repeat(6) }); await page.locator('.over .talk-err').waitFor()
+  await conv({ error: '模型的密钥不对，去设置里检查一下。'.repeat(6) }); await page.locator('.over .talk-err').waitFor(); await away()
   assert.deepEqual(await box('.controls'), bar); const said = await box('.talk-err'); assert.ok(said.x + said.width <= bar.x, 'beside them')
+  await page.locator('.control').nth(2).hover(); await page.waitForTimeout(250); assert.deepEqual(await box('.talk-err'), said, 'its words stay as they are while a control grows')
   await page.screenshot({ path: join(artifacts, 'error.png') }); await conv({ error: '' })
 
   // 对话记录 opens on what was said, whatever it showed last; the lists open over it, all of them within reach

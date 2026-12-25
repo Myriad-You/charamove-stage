@@ -36,7 +36,7 @@ function TopicTag() {
   if (writing) return <input className="topic topic-edit" data-owns-escape autoFocus value={scene.topic} placeholder={tr('比如：周末去哪儿玩')} aria-label={tr('话题')}
     onChange={(e) => store.set({ topic: e.target.value })} onBlur={() => setWriting(false)}
     onKeyDown={(e) => { if (e.nativeEvent.isComposing) return; if (e.key === 'Escape') store.set({ topic: was.current }); if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); back.current = true; setWriting(false) } }} />
-  return <Quick ref={tag} className="topic-tag" icon={<Hash size={14} />} name={scene.topic ? `${tr('话题')} · ${scene.topic}` : tr('话题')} label={scene.topic || tr('话题')} onClick={() => { was.current = scene.topic; setWriting(true) }} />
+  return <Quick ref={tag} className="topic-tag" icon={<Hash size={16} />} name={scene.topic ? `${tr('话题')} · ${scene.topic}` : tr('话题')} label={scene.topic || tr('话题')} onClick={() => { was.current = scene.topic; setWriting(true) }} />
 }
 
 export function StatusLine({ goal, partner, topic, options: rows, onModel, onVoice, onAudience, onChecklist, onRealtime }: {
@@ -76,9 +76,9 @@ export function StatusLine({ goal, partner, topic, options: rows, onModel, onVoi
     {conv.running && <span className="sr-only" role="status">{tr(now)}</span>}
     {rows}
     {topic && <TopicTag />}
-    {options.audience === 'live' && <Quick className="room-tag" icon={<Radio size={14} />} label={`${tr('直播间')} · ${rooms}`} onClick={onAudience} />}
+    {options.audience === 'live' && <Quick className="room-tag" icon={<Radio size={16} />} label={`${tr('直播间')} · ${rooms}`} onClick={onAudience} />}
     {/* the one place to choose private: only with no output on (OBS, a recording, 好友联播, a 直播间) */}
-    <Quick className={`scope-tag ${scope}`} guard icon={scope === 'public' ? <Globe size={14} /> : <Lock size={14} />} label={tr(scope === 'public' ? '公开对话' : '私聊')} disabled={conv.running || conv.output || goesOut}
+    <Quick className={`scope-tag ${scope}`} guard icon={scope === 'public' ? <Globe size={16} /> : <Lock size={16} />} label={tr(scope === 'public' ? '公开对话' : '私聊')} disabled={conv.running || conv.output || goesOut}
       title={tr(conv.output ? '输出开着，只用公开对话' : goesOut ? (goal === 'video' ? '录视频时只用公开对话' : '对直播间时只用公开对话') : conv.running ? '对话范围' : '切换私聊 / 公开对话')}
       onClick={() => void talk.setScope(scope === 'private' ? 'public' : 'private')} />
   </div>

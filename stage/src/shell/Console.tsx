@@ -35,12 +35,12 @@ function MicButton({ hear, before, model = true, choose, free, setFree }: {
 }) {
   const ptt = usePtt(), conv = useConversation()
   return <span className={`mic-pick${free && !before ? ' on' : ''}${ptt.phase === 'listening' && !free ? ' listening' : ''}`}>
-    {free && before ? <button title={tr('直接说，停顿后自动发送')} onClick={() => setFree(false)}><AudioLines size={15} /><span className="word">{tr('免按键')}</span></button>
-      : free ? <button className="handsfree on" aria-label={tr('免按键语音')} aria-pressed={true} title={tr('免按键 · Esc 关闭')} onClick={() => setFree(false)}><AudioLines size={15} /><span className="word">{tr(conv.paused ? '已暂停收音' : '免按键')}</span></button>
+    {free && before ? <button title={tr('直接说，停顿后自动发送')} onClick={() => setFree(false)}><AudioLines size={16} /><span className="word">{tr('免按键')}</span></button>
+      : free ? <button className="handsfree on" aria-label={tr('免按键语音')} aria-pressed={true} title={tr('免按键 · Esc 关闭')} onClick={() => setFree(false)}><AudioLines size={16} /><span className="word">{tr(conv.paused ? '已暂停收音' : '免按键')}</span></button>
       : <button className={`hold mic ${ptt.phase}`} aria-label={tr('按住说话')} disabled={!hear || !model || ptt.phase === 'recognizing'} style={{ ['--level' as string]: ptt.level }}
         title={tr(ptt.phase === 'recognizing' ? '正在识别，Esc 取消' : !model ? '需要接上 AI 模型' : hear ? '也可以按住 ` 键' : '需要语音识别')}
         onPointerDown={(e) => { e.currentTarget.setPointerCapture?.(e.pointerId); void pttPress() }} onPointerUp={() => void pttRelease()} onPointerCancel={pttCancel} onContextMenu={(e) => e.preventDefault()}>
-        {ptt.phase === 'recognizing' ? <LoaderCircle size={15} className="spin" /> : <Mic size={15} />}<span className="word">{tr('按住说话')}</span></button>}
+        {ptt.phase === 'recognizing' ? <LoaderCircle size={16} className="spin" /> : <Mic size={16} />}<span className="word">{tr('按住说话')}</span></button>}
     {(choose || free) && <PickMenu name={tr('说话方式')} choice items={[
       { icon: <Mic size={15} />, label: tr('按住说话'), hint: tr('按住按钮或 ` 键说话'), on: !free, onPick: () => { if (free) setFree(false) } },
       { icon: <AudioLines size={15} />, label: tr('免按键'), hint: `${tr('直接说，停顿后自动发送')} · ${tr('建议戴耳机')}`, on: free, onPick: () => setFree(true) },
@@ -94,11 +94,11 @@ export function Console({ goal, partner, optionsOpen, onOptions, onChecklist, on
       <div className="state-line">
         {status(typed, brain.kind !== 'demo' && <StartRows goal={goal} partner={partner} open={optionsOpen} onToggle={onOptions} />)}
         <div className="go">
-          <button className="icon" title={tr('对话记录')} aria-label={tr('对话记录')} onClick={onLog}><MessagesSquare size={16} />{conv.lines.length > 0 && <em>{conv.lines.length}</em>}</button>
+          <Control free icon={<MessagesSquare size={16} />} label={tr('记录')} name={tr('对话记录')} badge={conv.lines.length} onClick={onLog} />
           {brain.kind === 'demo' ? <>
             {/* after the demo: the same characters, with a model of one's own (its form, then the checklist and its start) */}
-            <button className="demo-own-model" aria-label={tr('用你的模型重来一遍')} title={tr('用你的模型重来一遍')} onClick={onOwnModel}><Bot size={14} /><span>{tr('用你的模型重来一遍')}</span></button>
-            <button className="primary" onClick={() => talk.start()}><Play size={14} />{tr('再看一次')}</button>
+            <button className="demo-own-model" aria-label={tr('用你的模型重来一遍')} title={tr('用你的模型重来一遍')} onClick={onOwnModel}><Bot size={16} /><span>{tr('用你的模型重来一遍')}</span></button>
+            <button className="primary" onClick={() => talk.start()}><Play size={16} />{tr('再看一次')}</button>
           </> : <StartButton goal={goal} partner={partner} onStart={start} onBlocked={onBlocked} onCall={goal === 'chat' ? onRealtime : undefined} />}
         </div>
       </div>
@@ -108,12 +108,12 @@ export function Console({ goal, partner, optionsOpen, onOptions, onChecklist, on
   return <div className="console next running" ref={measure} onPointerDown={(e) => e.stopPropagation()}>
     {/* what went wrong stands beside the controls, which stay where they are */}
     <div className="over">{errors}<div className="controls" role="group" aria-label={tr('控制')}>
-      <Control free icon={<MessagesSquare size={15} />} label={tr('记录')} name={tr('对话记录')} badge={conv.lines.length} onClick={onLog} />
-      {!inRealtime && (conv.waiting ? <Control key="skip" icon={<SkipForward size={15} />} label={tr('不说')} names={[tr('跳过')]} name={tr('这次不说')} onClick={talk.skip} />
-        : <Control key="skip" icon={<SkipForward size={15} />} label={tr('跳过')} names={[tr('不说')]} name={tr('跳过这句')} onClick={talk.next} />)}
-      {conv.paused ? <Control key="pause" tone="go" icon={<Play size={15} />} label={tr('继续')} names={[tr('暂停')]} name={tr('继续')} disabled={connecting} onClick={talk.resume} />
-        : <Control key="pause" icon={<Pause size={15} />} label={tr('暂停')} names={[tr('继续')]} name={tr('暂停')} disabled={connecting} onClick={talk.pause} />}
-      <Control tone="end" icon={<Square size={14} />} label={tr('结束')} name={tr('结束')} onClick={() => { pttCancel(); talk.stop() }} />
+      <Control free icon={<MessagesSquare size={16} />} label={tr('记录')} name={tr('对话记录')} badge={conv.lines.length} onClick={onLog} />
+      {!inRealtime && (conv.waiting ? <Control key="skip" icon={<SkipForward size={16} />} label={tr('不说')} names={[tr('跳过')]} name={tr('这次不说')} onClick={talk.skip} />
+        : <Control key="skip" icon={<SkipForward size={16} />} label={tr('跳过')} names={[tr('不说')]} name={tr('跳过这句')} onClick={talk.next} />)}
+      {conv.paused ? <Control key="pause" tone="go" icon={<Play size={16} />} label={tr('继续')} names={[tr('暂停')]} name={tr('继续')} disabled={connecting} onClick={talk.resume} />
+        : <Control key="pause" icon={<Pause size={16} />} label={tr('暂停')} names={[tr('继续')]} name={tr('暂停')} disabled={connecting} onClick={talk.pause} />}
+      <Control tone="end" icon={<Square size={16} />} label={tr('结束')} name={tr('结束')} onClick={() => { pttCancel(); talk.stop() }} />
     </div></div>
     <div className={`console-card${conv.waiting ? ' waiting' : ''}${listening ? ' hearing' : ''}`}>
       <div className="say-line">
