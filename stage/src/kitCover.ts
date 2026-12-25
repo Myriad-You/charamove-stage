@@ -3,7 +3,7 @@
 // of a thumbnail: a few big words, one face, a sticker or two. Nothing that platforms take a cover down for: no address,
 // code, corner tag or button.
 import { coverStrip } from './kitPictures'
-import { coverItems } from './kitRoom'
+import { coverItems, LABEL } from './kitRoom'
 import { BAR, type Theme } from './kitTheme'
 import type { CharacterItem, ImageItem, Item, Scene, TextItem } from './scene'
 
@@ -70,7 +70,7 @@ export function coverScene(from: Scene, cast: Item[], theme: Theme, pics: CoverP
 }
 
 /** two of the stickers: one at the title's first letter, one at the end of the strip. The first two stand on the desks, so
- *  others are taken where there are some */
+ *  others are taken where there are some. One that would reach the label that says the host is an AI hangs under it */
 export function coverStickers(pics: readonly Pic[], W: number, H: number, n: number, theme: Theme, { names, uid }: { names: Pick<CoverNames, 'sticker'>; uid: () => string }): ImageItem[] {
   const { words, bar } = coverLayout(W, H, n), size = Math.min(W, H) * .15, title = titleLines(theme.words.cover, words.w, words.h), lines = title.text.split('\n')
   // the corner of the title's first line as it is drawn: in the middle of its box
@@ -79,7 +79,7 @@ export function coverStickers(pics: readonly Pic[], W: number, H: number, n: num
     const p = pics[i]
     if (!p) return []
     const k = Math.min(size / p.w, size / p.h), w = p.w * k, h = p.h * k
-    const [x, y] = place ? [bar.x + bar.w - w * .55, bar.y + bar.h * .5 - h * .75] : [Math.max(W * .02, left - w * .8), top - h * .25]
-    return [{ id: uid(), kind: 'image' as const, asset: p.key, url: p.url, name: names.sticker(i + 1), rotation: place ? .16 : -.2, flip: false, x: Math.round(x), y: Math.round(Math.max(H * .02, y)), w: Math.round(w), h: Math.round(h) }]
+    const [x, y] = place ? [bar.x + bar.w - w * .55, bar.y + bar.h * .5 - h * .75] : [Math.max(W * .02, left - w * .8), top - h * .25], short = Math.min(W, H), over = x < LABEL.end * short ? LABEL.under * short : H * .02
+    return [{ id: uid(), kind: 'image' as const, asset: p.key, url: p.url, name: names.sticker(i + 1), rotation: place ? .16 : -.2, flip: false, x: Math.round(x), y: Math.round(Math.max(over, y)), w: Math.round(w), h: Math.round(h) }]
   })
 }

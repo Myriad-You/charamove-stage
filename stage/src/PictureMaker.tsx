@@ -5,7 +5,7 @@ import { ImagePlus } from 'lucide-react'
 import { modelOf, providerOf, type BrainConfig } from './brain'
 import { Seg, Switch } from './controls'
 import { tr } from './i18n'
-import { pictureService, type Draw } from './drawPicture'
+import { pictureKeys, pictureService, type Draw } from './drawPicture'
 import { cancelPicture, makePicture, placeHeld, useMaking } from './pictureMake'
 import { useScene } from './scene'
 import { shownCast } from './stagePicture'
@@ -32,7 +32,7 @@ export function PictureMaker({ brain, look, onSettings }: { brain: BrainConfig; 
   const [what, setWhat] = useState<Draw>('background'), [words, setWords] = useState(''), { busy, error, held } = useMaking()
   const [alike, setAlike] = useState(true), { scene: now } = useScene(), pick = useImageModel(service, 'picture'), clear = !!service?.clear(pick.id)
   useEffect(() => { if (!clear) setWhat('background') }, [clear])
-  if (!model || !service) return <p className="hint">{tr('用 OpenAI、OpenRouter、智谱或阿里云百炼的密钥做文字模型时，可以在这里画背景和贴纸')} <button className="link" onClick={onSettings}>{tr('去设置')}</button></p>
+  if (!model || !service) return <p className="hint">{pictureKeys()} <button className="link" onClick={onSettings}>{tr('去设置')}</button></p>
   const canSee = service.sees && shownCast(now).length > 0, like = canSee && alike
   return <div className="picture-maker">
     <p className="hint">{what === 'background' ? tr('画好直接换成当前镜头的背景，不满意可以撤销') : tr('画好直接放到当前镜头上，可以拖动、改大小')}</p>

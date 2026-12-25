@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { ModelConfig } from '../src/brain'
-import { drawnBox, drawPicture, pictureService, type Net } from '../src/drawPicture'
+import { drawnBox, drawPicture, pictureKeys, pictureService, type Net } from '../src/drawPicture'
 
 const config = (provider: string, base: string): ModelConfig => ({ kind: 'openai', provider, base, key: 'secret', model: 'm' })
 let net: Net
@@ -17,6 +17,14 @@ const inline = () => Response.json({ data: [{ b64_json: btoa('png') }] }), linke
 test('only services whose interface is known, and only with a key', () => {
   for (const id of ['openai', 'openrouter', 'zhipu', 'qwen']) assert.ok(pictureService(config(id, 'https://x/v1')))
   for (const c of [null, config('deepseek', 'https://x'), config('constructor', 'https://x'), { ...config('openai', 'https://x'), key: '' }]) assert.equal(pictureService(c), null)
+})
+
+test('on livliv.ai, whose pages may not fetch a picture from Bailian\'s storage, Bailian draws nothing', () => {
+  const qwen = config('qwen', 'https://dashscope.aliyuncs.com/compatible-mode/v1')
+  assert.equal(pictureService(qwen, 'site'), null)
+  for (const host of ['desktop', 'selfhosted'] as const) assert.ok(pictureService(qwen, host))
+  for (const id of ['openai', 'openrouter']) assert.ok(pictureService(config(id, 'https://x/v1'), 'site'))
+  assert.doesNotMatch(pictureKeys('site'), /智谱/); assert.match(pictureKeys('site'), /桌面版/); assert.match(pictureKeys('desktop'), /智谱或阿里云百炼/)
 })
 
 test('each service asked in its own way, for the stage\'s shape', async () => {

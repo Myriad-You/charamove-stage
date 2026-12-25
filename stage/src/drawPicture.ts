@@ -2,6 +2,7 @@
 // the streamer's own text model is with, with the same key. Only services whose documents were read are here; each has
 // its own request and answer (read 2026-12-21). What it is asked for: picturePrompt.ts.
 import type { ModelConfig } from './brain'
+import { features, type Host } from './core/platform'
 import { tr } from './i18n'
 
 /** sheet: several large things with nothing behind them, on one wider picture */
@@ -52,7 +53,12 @@ const SERVICES: Record<string, Service> = {
     body: (j) => ({ model: j.model, input: { messages: [{ role: 'user', content: [...(j.like ? [{ image: j.like }] : []), { text: j.prompt }] }] }, parameters: { n: 1, size: pick(j, '2688*1536', '1536*2688', '1024*1024', '2352*1568'), prompt_extend: false } }),
   },
 }
-export const pictureService = (c: ModelConfig | null) => c && c.key && Object.hasOwn(SERVICES, c.provider) ? SERVICES[c.provider] : null
+/** Bailian answers with the picture's address on its storage, which livliv.ai's pages may not fetch (their
+ *  Content-Security-Policy): drawn there, it would be paid for and lost */
+const here = (provider: string, host: Host) => host !== 'site' || provider !== 'qwen'
+export const pictureService = (c: ModelConfig | null, host = features.host) => c && c.key && Object.hasOwn(SERVICES, c.provider) && here(c.provider, host) ? SERVICES[c.provider] : null
+/** which keys can draw here, for whoever has none of them */
+export const pictureKeys = (host = features.host) => host === 'site' ? tr('用 OpenAI 或 OpenRouter 的密钥做文字模型时，可以在这里画背景和贴纸。阿里云百炼要在桌面版里画') : tr('用 OpenAI、OpenRouter、智谱或阿里云百炼的密钥做文字模型时，可以在这里画背景和贴纸')
 
 /** how a request goes out (brain.ts: through the desktop app when there is one), and what a refusal says */
 export type Net = { send: (url: string, init: RequestInit, wait: number) => Promise<Response>; failed: (r: Response) => Promise<Error> }
