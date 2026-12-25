@@ -49,6 +49,9 @@ try {
   assert.equal((await command({ do: 'scene', id: secondScene })).status, 200)
   await wait(state, (s) => s.scene.id === secondScene, 'second HTTP cut did not apply')
   assert.equal(await page.evaluate(() => window.initialNativeCanvas === document.querySelector('canvas.character')), true)
+  // by the number the scenes' menu gives it
+  const first = await command({ do: 'shot', id: '1' }); assert.equal(first.status, 200); assert.equal(first.body.scene, initialScene); assert.equal((await command({ do: 'shot', id: '3' })).status, 404); assert.equal((await command({ do: 'shot', id: '2' })).body.scene, secondScene)
+  await wait(state, (s) => s.scene.id === secondScene, 'cut by number did not apply')
   report.scenes = 'native HTTP cuts switch stable scene IDs and preserve the avatar canvas'
   let ids = value.characters.map((c) => c.id); const target = value.characters[1], expressions = target.expressions
   assert.ok(expressions.length > 1)

@@ -58,6 +58,8 @@ try {
   assert.equal(await page.locator('.placed.character').evaluate((e) => getComputedStyle(e).visibility), 'hidden')
   const cut = await page.evaluate(async () => { const { performStageCommand, stageState } = await import('/src/control.ts'); return { result: performStageCommand({ do: 'scene', id: window.secondScene }), state: stageState() } })
   assert.equal(cut.result.ok, true); assert.equal(cut.state.scene.id, cut.result.scene); assert.equal(cut.state.scenes.length, 2)
+  // by its number, as a hotkey asks: there and back, and one there isn't
+  assert.deepEqual(await page.evaluate(async () => { const { performStageCommand } = await import('/src/control.ts'), { store } = await import('/src/scene.ts'), ids = store.project().scenes.map((s) => s.id), at = (id) => { const r = performStageCommand({ do: 'shot', id }); return [r.ok ? ids.indexOf(r.scene) : r.status, ids.indexOf(store.get().id)] }; return [at('1'), at('3'), at('2')] }), [[0, 0], [404, 0], [1, 1]])
   await output.waitForFunction(() => window.__stage.store.get().name === 'Close-up')
   assert.equal(await output.evaluate(() => [...window.__stage.actors.values()][0].player.canvas === window.firstCanvas), true)
   assert.equal(await page.evaluate(() => window.__stage.actors.get(window.avatarId).player.canvas === window.originalCanvas), true)

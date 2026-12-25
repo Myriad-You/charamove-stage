@@ -40,7 +40,7 @@ test('another tab was editing: moved here, what it saved is what is changed from
   reloadSounds(); setVolume(.5); assert.deepEqual(readSounds(JSON.parse(kept.get('livliv-stage:sounds')!)), { list: [...MADE, own], volume: .5 })
 })
 
-test('the control API takes a sound by its number, for no character', () => {
-  assert.deepEqual(readStageCommand({ do: 'sound', id: '2' }), { do: 'sound', id: '2' })
-  for (const bad of [{ do: 'sound' }, { do: 'sound', id: 2 }, { do: 'sound', id: '0' }, { do: 'sound', id: '2', character: 'a' }, { do: 'sound', id: '2', on: true }]) assert.equal(readStageCommand(bad), null, JSON.stringify(bad))
+test('the control API takes a sound and a scene by its number, for no character', () => {
+  for (const what of ['sound', 'shot']) assert.deepEqual(readStageCommand({ do: what, id: '2' }), { do: what, id: '2' })
+  for (const bad of [{ do: 'shot', id: 2 }, { do: 'shot', id: '2', character: 'a' }, { do: 'sound' }, { do: 'sound', id: 2 }, { do: 'sound', id: '0' }, { do: 'sound', id: '2', character: 'a' }, { do: 'sound', id: '2', on: true }]) assert.equal(readStageCommand(bad), null, JSON.stringify(bad))
 })

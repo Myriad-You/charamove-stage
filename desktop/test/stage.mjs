@@ -69,6 +69,16 @@ try {
   await app.evaluate(async ({ app, BrowserWindow }) => { const main = BrowserWindow.getAllWindows()[0]; main.blur(); const load = process.getBuiltinModule('node:module').createRequire(app.getAppPath() + '/package.json'); load('./dist/mainWindow.js').deliverMain({ do: 'mute' }) })
   await page.waitForFunction(() => document.querySelector('.panel input[type="checkbox"]').checked)
   report.backgroundCommand = 'mute reaches the Stage renderer without focusing the editor'
+  // the scenes' menu says each one's hotkey; the hotkey goes to the scene with that number, and one there isn't changes nothing
+  const hotkey = (cmd) => app.evaluate(({ app }, cmd) => { process.getBuiltinModule('node:module').createRequire(app.getAppPath() + '/package.json')('./dist/mainWindow.js').deliverMain(cmd) }, cmd)
+  const number = () => page.evaluate(() => { const { active, scenes } = window.__stage.store.project(); return scenes.findIndex((s) => s.id === active) + 1 }), shotsMenu = page.getByRole('button', { name: '切换镜头', exact: true })
+  await page.locator('.popover [data-close]:visible').first().click({ timeout: 2000 }).catch(() => {})
+  for (const name of ['游戏', '休息一下']) { await shotsMenu.click(); await page.getByRole('button', { name: '复制当前镜头', exact: true }).click(); await page.getByLabel('舞台名字').fill(name) }
+  assert.equal(await number(), 3); await hotkey({ do: 'shot', id: '1' }); await until(async () => await number() === 1, 'shot 1 not shown'); await hotkey({ do: 'shot', id: '9' }); await hotkey({ do: 'shot', id: '2' }); await until(async () => await number() === 2, 'shot 2 not shown')
+  await shotsMenu.click(); await page.locator('.shot-key').nth(2).waitFor(); assert.deepEqual((await page.locator('.shot-key').allTextContents()).map((k) => k.at(-1)), ['D', 'F', 'G']); await page.screenshot({ path: join(artifacts, 'shots-menu.png') })
+  await page.locator('.shot-hotkeys').click(); await page.getByLabel('镜头 2 游戏热键', { exact: true }).waitFor(); await page.screenshot({ path: join(artifacts, 'hotkeys.png') })
+  assert.ok(await page.evaluate(() => { const at = document.querySelector('[data-group=scenes]').getBoundingClientRect(), card = document.querySelector('.settings').getBoundingClientRect(); return at.top > card.top && at.top < card.top + card.height / 2 }), 'opened at the scenes')
+  await page.locator('.settings-head button[data-close]').click(); await page.locator('.shots-menu').waitFor(); await page.keyboard.press('Escape'); await hotkey({ do: 'shot', id: '1' }); await until(async () => await number() === 1, 'back to shot 1')
   await page.evaluate((origin) => localStorage.setItem('livliv-stage:brain', JSON.stringify({ kind: 'openai', provider: 'custom', base: origin + '/hold-ai', key: 'test-only', model: 'fixture-model', airi: false })), origin)
   await page.reload(); await page.waitForFunction(() => !document.querySelector('.badge'))
   const privateLine = 'Private desktop marker for the Stage fallback'

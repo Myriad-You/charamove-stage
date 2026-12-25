@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { AudioLines, Bell, Drum, Frown, PartyPopper, Plus, Square, Trash2, Volume2, X } from 'lucide-react'
 import { desktop } from './desktop'
+import { useHotkeyNames } from './hotkeyKeys'
 import { tr } from './i18n'
 import { addSounds, LONG, missingMade, MOST, playSound, removeSound, renameSound, restoreMade, setVolume, soundName, useSounds, type Sound } from './sounds'
 
@@ -8,21 +9,14 @@ const AGAIN = 500  // ms
 const ICONS = { ding: Bell, drums: Drum, applause: PartyPopper, fail: Frown }
 const Icon = ({ sound }: { sound: Sound }) => { const I = sound.made ? ICONS[sound.made] : AudioLines; return <I size={18} /> }
 
-/** a hotkey as it is written on this system's keys */
-const keysOf = (accelerator: string) => /Mac/i.test(navigator.platform)
-  ? accelerator.split('+').map((k) => ({ control: '⌃', ctrl: '⌃', alt: '⌥', option: '⌥', shift: '⇧', command: '⌘', cmd: '⌘' })[k.toLowerCase()] ?? ` ${k}`).join('')
-  : accelerator.replace(/Control/i, 'Ctrl')
-
 export function SoundsPanel({ onClose, onHotkeys }: { onClose: () => void; onHotkeys: () => void }) {
   const { list, volume, playing, error } = useSounds()
   const [sorting, setSorting] = useState(false), [adding, setAdding] = useState(false)
-  // the hotkeys that work now, by the pad's place
-  const [keys, setKeys] = useState<Record<string, string>>({})
+  const keys = useHotkeyNames()
   // one of your own asked to go, and when: its file goes with it, so it asks for a second press, which the second half of
   // a double click is not
   const [asked, setAsked] = useState({ id: '', at: 0 })
   const file = useRef<HTMLInputElement>(null)
-  useEffect(() => { void desktop?.hotkeys.list().then((all) => setKeys(Object.fromEntries(all.filter((k) => k.ok).map((k) => [k.do, keysOf(k.accelerator)]))), () => {}) }, [])
   const add = async (files: FileList | null) => {
     if (!files?.length) return
     setAdding(true)

@@ -12,7 +12,7 @@ test('parseDo: the server grammar', () => {
   assert.deepEqual(parseDo('expr:smile:off'), { do: 'expr', id: 'smile', on: false })
   assert.deepEqual(parseDo('act:nod'), { do: 'act', id: 'nod' })
   assert.deepEqual(parseDo('act:away'), { do: 'act', id: 'away' })
-  assert.deepEqual(parseDo('sound:12'), { do: 'sound', id: '12' }); for (const bad of ['sound:', 'sound:0', 'sound:100', 'sound:x']) assert.equal(parseDo(bad), null, bad)
+  assert.deepEqual(parseDo('sound:12'), { do: 'sound', id: '12' }); assert.deepEqual(parseDo('shot:2'), { do: 'shot', id: '2' }); for (const bad of ['shot:0', 'shot:Opening', 'sound:', 'sound:0', 'sound:100', 'sound:x']) assert.equal(parseDo(bad), null, bad)
   for (const d of ['clear', 'calibrate', 'mic', 'mute', 'ai-pause', 'ai-stop', 'ptt', 'throw', 'throw-stop']) assert.deepEqual(parseDo(d), { do: d })
   for (const bad of ['', 'expr:', 'expr:a:maybe', 'act:dance', 'act:Nod', 'dance', 'clear:1', `expr:${'x'.repeat(41)}`, 'expr:a:b:c'])
     assert.equal(parseDo(bad), null, bad)
@@ -122,25 +122,28 @@ test('Stage shortcuts: no Space, and not AltGr on Windows', () => {
 test('Stage hotkeys: off until turned on, choices made before kept', () => {
   const mine = [{ accelerator: 'Control+Alt+9', do: 'expr:1' }]
   // saved before: on with Control+Alt for everyone, chosen or not
-  assert.deepEqual(readStageHotkeys({ enabled: true, prefix: 'Control+Alt' }, null, false, 'win32'), { enabled: false, prefix: 'Control+Shift+Alt', bindings: null })
-  // and the sound effects' keys put after them, but for one the user has on something else
-  const sounds = (prefix: string) => ['6', '7', '8', '9'].map((k, i) => ({ accelerator: `${prefix}+${k}`, do: `sound:${i + 1}` }))
-  assert.deepEqual(readStageHotkeys({ enabled: true, prefix: 'Control+Alt' }, mine, false, 'win32', false), { enabled: true, prefix: 'Control+Shift+Alt', bindings: [...mine, ...sounds('Control+Shift+Alt')] })
-  assert.deepEqual(readStageHotkeys({ enabled: true, prefix: 'Control+Alt' }, mine, true, 'darwin', false).bindings, [...mine, ...sounds('Control+Alt').slice(0, 3)])
+  assert.deepEqual(readStageHotkeys({ enabled: true, prefix: 'Control+Alt' }, null, 1, 'win32'), { enabled: false, prefix: 'Control+Shift+Alt', bindings: null })
+  // and the sound effects' keys and the scenes' put after them, but for one the user has on something else
+  const shots = (prefix: string) => [...'DFGHJK'].map((k, i) => ({ accelerator: `${prefix}+${k}`, do: `shot:${i + 1}` }))
+  const added = (prefix: string) => [...[...'6789'].map((k, i) => ({ accelerator: `${prefix}+${k}`, do: `sound:${i + 1}` })), ...shots(prefix)]
+  assert.deepEqual(readStageHotkeys({ enabled: true, prefix: 'Control+Alt' }, mine, 1, 'win32'), { enabled: true, prefix: 'Control+Shift+Alt', bindings: [...mine, ...added('Control+Shift+Alt')] })
+  assert.deepEqual(readStageHotkeys({ enabled: true, prefix: 'Control+Alt' }, mine, 2, 'darwin').bindings, [...mine, ...added('Control+Alt').filter((b) => b.accelerator !== 'Control+Alt+9')])
+  // saved with the sound effects' keys, one of them taken off: only the scenes' are new
+  assert.deepEqual(readStageHotkeys({ prefix: 'Control+Alt' }, mine, 3, 'darwin').bindings, [...mine, ...shots('Control+Alt')])
   // the same keys written another way are the same keys; a prefix that makes no hotkey adds none
-  const written = [{ accelerator: 'Alt+Ctrl+6', do: 'mute' }]; assert.deepEqual(readStageHotkeys({ prefix: 'Control+Alt' }, written, true, 'darwin', false).bindings, [...written, ...sounds('Control+Alt').slice(1)])
-  for (const prefix of ['', 'Shift']) assert.deepEqual(readStageHotkeys({ prefix }, mine, true, 'darwin', false).bindings, mine)
-  assert.deepEqual(readStageHotkeys({ enabled: true, prefix: 'Alt+Shift' }, null, false, 'win32'), { enabled: false, prefix: 'Alt+Shift', bindings: null })
+  const written = [{ accelerator: 'Alt+Ctrl+6', do: 'mute' }]; assert.deepEqual(readStageHotkeys({ prefix: 'Control+Alt' }, written, 2, 'darwin').bindings, [...written, ...added('Control+Alt').slice(1)])
+  for (const prefix of ['', 'Shift']) assert.deepEqual(readStageHotkeys({ prefix }, mine, 2, 'darwin').bindings, mine)
+  assert.deepEqual(readStageHotkeys({ enabled: true, prefix: 'Alt+Shift' }, null, 1, 'win32'), { enabled: false, prefix: 'Alt+Shift', bindings: null })
   // saved since: what the user turned on or off
-  assert.deepEqual(readStageHotkeys({ enabled: true, prefix: 'Control+Alt' }, null, true, 'darwin'), { enabled: true, prefix: 'Control+Alt', bindings: null })
-  assert.deepEqual(readStageHotkeys({ enabled: false, prefix: 'Control+Shift+Alt' }, mine, true, 'win32'), { enabled: false, prefix: 'Control+Shift+Alt', bindings: mine })
-  assert.deepEqual(readStageHotkeys({}, null, true, 'win32'), { enabled: false, prefix: 'Control+Shift+Alt', bindings: null })
+  assert.deepEqual(readStageHotkeys({ enabled: true, prefix: 'Control+Alt' }, null, 4, 'darwin'), { enabled: true, prefix: 'Control+Alt', bindings: null })
+  assert.deepEqual(readStageHotkeys({ enabled: false, prefix: 'Control+Shift+Alt' }, mine, 4, 'win32'), { enabled: false, prefix: 'Control+Shift+Alt', bindings: mine })
+  assert.deepEqual(readStageHotkeys({}, null, 4, 'win32'), { enabled: false, prefix: 'Control+Shift+Alt', bindings: null })
 })
 
 test('Stage shortcuts validate and include performance and session controls', () => {
   const bindings = stageBindings('Control+Alt')
   assert.ok(bindings.every((b) => checkAccelerator(b.accelerator) === null && parseDo(b.do)))
   assert.equal(cleanBindings(bindings)?.length, bindings.length)
-  for (const cmd of ['calibrate', 'mute', 'ai-pause', 'ai-stop', 'ptt', 'throw-stop', 'sound:1', 'sound:4']) assert.ok(bindings.some((b) => b.do === cmd))
+  for (const cmd of ['calibrate', 'mute', 'ai-pause', 'ai-stop', 'ptt', 'throw-stop', 'sound:1', 'sound:4', 'shot:1', 'shot:6']) assert.ok(bindings.some((b) => b.do === cmd))
   assert.ok(bindings.some((b) => b.accelerator === 'Control+Alt+X' && b.do === 'throw-stop'), 'Ctrl+Alt+0 is already 恢复表情')
 })
