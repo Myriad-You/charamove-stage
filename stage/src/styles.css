@@ -568,8 +568,8 @@ html.output .badge.err { display: none; }
 .audience-panel ul.chat { padding:0;list-style:none }
 .audience-panel ul.chat li { display:flex;align-items:flex-start;gap:8px;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line) }
 .audience-panel ul.chat li>div { display:grid;gap:3px;min-width:0;overflow-wrap:anywhere }
-.blocked { margin-top: 12px; }
-.blocked .chip { margin:8px 5px 0 0 }
+details.blocked { margin-top: 12px; }
+details.blocked .chip { margin:8px 5px 0 0 }
 
 /* its 重新加载 at the badge's own size (the badge is drawn in the stage's pixels, so a 13 px button shrank with the
    zoom), on a line of its own */
