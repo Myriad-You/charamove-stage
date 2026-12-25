@@ -9,7 +9,7 @@
 .voice-dialog > header { align-items: flex-start; margin: 0; gap: 16px; }
 .voice-dialog h2 { font-size: 16px; line-height: 24px; margin: 0 0 5px; text-wrap: balance; }
 .voice-dialog header p { margin: 0; color: var(--fg-2); font-size: 13px; line-height: 1.6; text-wrap: balance; }
-.voice-provider { margin: 0; color: var(--accent); font-size: 12px; flex: none; }
+.voice-provider { margin: 0; color: var(--fg); font-size: 12px; flex: none; }
 .voice-dialog .voice-search { flex: none; }
 .voice-filters { display: flex; flex-wrap: wrap; gap: 5px; flex: none; }
 .voice-results { min-height: 100px; max-height: 420px; overflow-y: auto; overscroll-behavior: contain; min-width: 0; }

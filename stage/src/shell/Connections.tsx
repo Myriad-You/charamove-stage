@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ExternalLink, LoaderCircle } from 'lucide-react'
 import { tr } from '../i18n'
+import { LivLivName } from '../LivLivMark'
 import { setLivLiv, useBrainConfig, useLivLiv, wantLivLiv } from '../brain'
 import { features } from '../core/platform'
 import { accountKnown, cancelConnect, connect, openConnect, signedIn, useAccount } from '../livliv'
@@ -74,7 +75,7 @@ function LivLivSection({ forStart, onContinue, onDone }: { forStart?: boolean; o
   const part = (p: 'text' | 'voice', value: boolean) => setLivLiv({ ...livliv.chosen, [p]: value })
   return <section className="connect-section livliv" data-section="livliv">
     {/* on, the prices are by its two parts */}
-    <label className="switch main"><span>{tr('用 livliv.ai')}{!on && <small className="hint">{tr('按积分')}</small>}</span>
+    <label className="switch main"><span><LivLivName>{tr('用 livliv.ai')}</LivLivName>{!on && <small className="hint">{tr('按积分')}</small>}</span>
       {account.status === 'in' && <b className="balance num">{tr('{0} 积分', account.points)}</b>}
       <input type="checkbox" checked={on} disabled={waiting && !account.connect} onChange={(e) => void turn(e.target.checked)} /><i /></label>
     {account.connect && <div className="connect-wait">
