@@ -505,6 +505,7 @@ html.output .badge.err { display: none; }
 .row.imports > button { flex: 1 1 0; min-height: 32px; padding-inline: 8px; justify-content: center; white-space: nowrap; }
 .row.imports > .brand { flex-basis: calc(50% - 3px); }
 .brand .livliv-mark { height: 16px; }
+.brand img { display: block; height: 15.5px; width: auto; }
 .kept-row .fmt { font-style: normal; margin-left: 6px; font-size: 11px; line-height: 16px; padding: 0 6px; border-radius: 999px; background: var(--hover); color: var(--fg-3); }
 .png-form { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
 .png-form .slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }

@@ -114,7 +114,16 @@ try {
   // two zips at once: said what to choose, of either kind
   await picked.locator('.card.add input[type=file][accept*=zip]').setInputFiles(['a.zip', 'b.zip'].map((name) => ({ name, mimeType: 'application/zip', buffer: Buffer.from('zip') })))
   await picked.getByText('没找到角色：选 LivLiv 模型包').waitFor()
-  await choose(['manifest.json', 'atlas.png']); await figureReady(picked); await picked.close()
+  await choose(['manifest.json', 'atlas.png']); await figureReady(picked)
+  // the A/B flag charamove-logo: off, the button is its name in text; ?flag=charamove-logo shows the logo, and is kept
+  // until ?flag=-charamove-logo; the button's name is the same either way
+  const logo = async (query) => {
+    await picked.goto(new URL(`/${query}`, picked.url()).href, { waitUntil: 'load' }); await picked.waitForFunction(() => window.__stage)
+    if (!await picked.locator('.card.add').isVisible()) await picked.locator('[data-tool=add]').click()
+    const button = picked.locator('.imports').getByRole('button', { name: 'Charamove', exact: true }); await button.waitFor(); return button.locator('img').count()
+  }
+  assert.deepEqual([await logo(''), await logo('?flag=charamove-logo'), await logo(''), await logo('?flag=-charamove-logo'), await logo('')], [0, 1, 1, 0, 0])
+  await picked.close()
 
   // one a later player wrote, in a project: the character says a newer Stage is needed, not to export it again
   const held = unzipSync(project), at = Object.keys(held).filter((name) => { try { return !!JSON.parse(Buffer.from(held[name]).toString()).anime25dPlayback } catch { return false } })
