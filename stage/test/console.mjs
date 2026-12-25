@@ -28,6 +28,25 @@ const open = async (options) => {
     // what the controls do, counted: the session here is only its state
     window.did = []; for (const name of ['stop', 'pause', 'resume', 'next']) window.__stage.talk[name] = () => { window.did.push(name) }
   })
+  assert.deepEqual(await page.locator('.console :is(.control, .mic-pick, .st-tag, .start-rows, .start-button, .quick)').evaluateAll((all) => all.filter((e) => e.offsetHeight !== 32).map((e) => e.className)), [], 'one height before a start')
+  // before a start the microphone is beside its button, in the second row
+  const start = await page.evaluate(() => ['.mic-pick', '.split', '.st-tag', '.first-line'].map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { left: r.left, right: r.right, mid: Math.round(r.top + r.height / 2) } }))
+  assert.equal(start[0].mid, start[1].mid, 'one row'); assert.ok(start[1].left - start[0].right <= 8, 'side by side'); assert.ok(start[3].mid < start[0].mid - 20); if (!options) assert.equal(start[2].mid, start[0].mid)
+  // all of it on the screen and nothing over anything, from a phone to a wide window, in each language
+  const size = page.viewportSize()
+  for (const model of [false, true]) for (const locale of ['ja', 'en', 'zh-Hans']) for (const width of options ? [390, 320] : [1440, 1100, 890, 860, 830]) {
+    await page.evaluate(async (model) => { const b = await import('/src/brain.ts'); window.own ??= b.loadBrainConfig(); b.saveBrainConfig({ ...window.own, key: model ? window.own.key : '', model: model ? window.own.model : '' }) }, model)
+    await page.evaluate(async (l) => (await import('/src/i18n.ts')).setLocale(l), locale); await page.setViewportSize({ width, height: 700 }); await page.waitForTimeout(200)
+    const bad = await page.evaluate(() => { const all = [...document.querySelectorAll('.console :is(.st-tag, .start-rows, .quick, .go > *, .first-line)')].map((e) => [e.className, e.getBoundingClientRect()]), over = all.filter(([, r]) => r.left < 0 || r.right > innerWidth).map(([c]) => c)
+      for (const [i, [c, a]] of all.entries()) for (const [d, b] of all.slice(i + 1)) if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) over.push(c + ' / ' + d); return over })
+    assert.deepEqual(bad, [], locale + width + (model ? '' : ' with no model'))
+    // the lists over the two buttons are whole
+    if (options) for (const list of ['.mic-pick .pick-button', '.split .pick-button']) {
+      await page.locator(list).click(); const r = await box('.pick'); assert.ok(r.x >= 0 && r.x + r.width <= width, list + locale + width + ': ' + r.x); await page.keyboard.press('Escape')
+    }
+    if (locale === 'ja' || width === 390 || (!model && locale === 'en')) await page.screenshot({ path: join(artifacts, `before-${locale}-${width}${model ? '' : '-none'}.png`) })
+  }
+  await page.setViewportSize(size); await page.waitForTimeout(200)
   await conv({ running: true, mode: 'chat', waitingInput: true, generations: 3, generationLimit: 100, scope: 'private', lines: Array.from({ length: 128 }, (_, i) => ({ id: 'l' + i, who: 'x', name: 'x', text: 'x', human: false })) })
   await page.locator('.controls').waitFor()
 }
@@ -40,15 +59,55 @@ const names = (selector) => page.locator(selector).evaluateAll((all) => all.filt
 try {
   server = await startVite({ port }); browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
   await open()
-  // icons alone at rest; under the pointer its own name, whole, and the bar as it was
+  // icons alone at rest, round; under the pointer its own name, whole: it grows to the left, still under the pointer, and
+  // what is to its right stays where it is
   await page.mouse.move(400, 300); assert.deepEqual(await names('.control .quick-name > span'), [])
-  const bar = await box('.controls')
+  const bar = await box('.controls'), right = (b) => Math.round(b.x + b.width), rights = () => page.locator('.control').evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().right)))
+  assert.deepEqual(await page.locator('.control').evaluateAll((all) => all.map((e) => [e.offsetWidth, e.offsetHeight])), Array(4).fill([32, 32]))
+  const rest = await rights(), away = async () => { await page.mouse.move(400, 300); await page.waitForFunction((w) => document.querySelector('.controls').getBoundingClientRect().width === w, bar.width) }
   for (const [at, name] of ['记录', '跳过', '暂停', '结束'].entries()) {
-    await page.locator('.control').nth(at).hover()
+    const at0 = await page.locator('.control').nth(at).boundingBox(), spot = [at0.x + at0.width / 2, at0.y + 16]; await page.mouse.move(...spot)
     await page.waitForFunction(([at, name]) => { const e = document.querySelectorAll('.control .quick-name > span')[at]; return e.textContent === name && getComputedStyle(e).opacity === '1' && e.scrollWidth <= e.clientWidth }, [at, name])
-    assert.deepEqual(await box('.controls'), bar, name + ': the bar stays as it is')
+    await page.waitForTimeout(250)
+    assert.equal(right(await box('.controls')), right(bar), name); assert.deepEqual((await rights()).slice(at), rest.slice(at), name + ': its right end and what follows stay')
+    assert.equal(await page.evaluate(([at, x, y]) => document.querySelectorAll('.control')[at].contains(document.elementFromPoint(x, y)), [at, ...spot]), true, name + ' is still under the pointer')
+    if (at < 3) await away()
   }
   await page.screenshot({ path: join(artifacts, 'hover.png') })
+  // along the bar both ways without leaving it, in a language whose names differ in length: the icon the pointer goes to
+  // stays under it, all the way through the change; and 继续 in place of 暂停 leaves it there too
+  await page.evaluate(async () => (await import('/src/i18n.ts')).setLocale('ja')); await away()
+  const under = (x, y) => page.evaluate(([x, y]) => [...document.querySelectorAll('.control')].findIndex((e) => e.contains(document.elementFromPoint(x, y))), [x, y])
+  const still = () => page.evaluate(() => Promise.all(document.querySelector('.controls').getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))))
+  for (const at of [3, 2, 1, 0, 1, 2, 3, 1, 3, 0, 2]) {
+    const icon = await page.locator('.control-face > svg').nth(at).boundingBox(), to = [icon.x + icon.width / 2, icon.y + icon.height / 2]; await page.mouse.move(...to)
+    await page.waitForFunction((at) => document.querySelectorAll('.control')[at].matches(':hover'), at)
+    for (let i = 0; i < 8; i++) { assert.equal(await under(...to), at, 'on the icon it went to'); await page.waitForTimeout(20) }
+    await still(); assert.equal(await under(...to), at, 'there at the end')
+    if (at === 2) for (const paused of [true, false]) { await conv({ paused }); await still(); assert.equal(await under(...to), 2, 'paused ' + paused) }
+  }
+  await page.evaluate(async () => (await import('/src/i18n.ts')).setLocale('zh-Hans')); await away()
+  // a narrow window with a mouse: round all the same
+  await page.setViewportSize({ width: 390, height: 700 }); await page.waitForTimeout(250)
+  assert.deepEqual(await page.locator('.control').evaluateAll((all) => all.map((e) => [e.offsetWidth, e.offsetHeight])), Array(4).fill([32, 32]), 'narrow')
+  await page.setViewportSize({ width: 1100, height: 700 }); await page.waitForTimeout(250); await away()
+  // one height, and 结束 over the button that sends
+  const mid = async (selector) => { const b = await box(selector); return b.x + b.width / 2 }
+  await away()
+  assert.equal(await mid('.control.end'), await mid('.send'))
+  // the microphone and the button that sends are in the second row, at its right end; the field has the first to itself
+  const row = async (selector) => { const b = await box(selector); return Math.round(b.y + b.height / 2) }, state = await row('.st-tag')
+  assert.deepEqual([await row('.mic-pick'), await row('.send')], [state, state]); assert.ok(await row('.say-line input') < state - 20)
+  const card = await box('.console-card'); assert.equal(right(card) - right(await box('.send')), 7); assert.equal(right(card) - right(await box('.say-line input')), 7)
+  // where the row is at its tightest: a long topic, all of it out under the pointer, keeps clear of them
+  await page.evaluate(() => window.__stage.store.set({ topic: '周末去哪儿玩'.repeat(8) })); await page.setViewportSize({ width: 860, height: 700 }); await page.waitForTimeout(250)
+  assert.equal(await row('.send'), await row('.st-tag'), 'still in the second row')
+  await page.locator('.topic-tag').hover(); await page.waitForFunction(() => document.querySelector('.topic-tag').matches(':hover') && document.querySelector('.topic-tag').offsetWidth > 60)
+  await page.evaluate(() => Promise.all(document.querySelector('.topic-tag').getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))))
+  const left = await page.locator('.status-line > *').evaluateAll((all) => Math.max(...all.filter((e) => !e.classList.contains('sr-only')).map((e) => e.getBoundingClientRect().right)))
+  assert.ok(left <= (await box('.mic-pick')).x, 'clear of the microphone'); await page.screenshot({ path: join(artifacts, 'topic.png') })
+  await page.evaluate(() => window.__stage.store.set({ topic: '' })); await page.setViewportSize({ width: 1100, height: 700 }); await page.waitForTimeout(250)
+  assert.deepEqual(await page.locator('.console :is(.control, .send, .mic-pick, .st-tag > button, .quick)').evaluateAll((all) => all.filter((e) => e.offsetHeight !== 32).map((e) => e.className)), [])
   for (const name of ['跳过这句', '暂停', '结束']) await press(page.locator('.controls').getByRole('button', { name, exact: true }))
   assert.deepEqual(await did(), ['next', 'pause', 'stop'])
   // the events' own times decide, so they are given: over the button at 1000, pressed at 1500 and 1600
@@ -60,8 +119,9 @@ try {
   assert.deepEqual(await did(), ['pause'], 'a double click is one press')
 
   // an error stands beside the controls: they and the stage's zoom stay where they are
-  await conv({ error: '模型的密钥不对，去设置里检查一下。'.repeat(6) }); await page.locator('.over .talk-err').waitFor()
+  await conv({ error: '模型的密钥不对，去设置里检查一下。'.repeat(6) }); await page.locator('.over .talk-err').waitFor(); await away()
   assert.deepEqual(await box('.controls'), bar); const said = await box('.talk-err'); assert.ok(said.x + said.width <= bar.x, 'beside them')
+  await page.locator('.control').nth(2).hover(); await page.waitForTimeout(250); assert.deepEqual(await box('.talk-err'), said, 'its words stay as they are while a control grows')
   await page.screenshot({ path: join(artifacts, 'error.png') }); await conv({ error: '' })
 
   // 对话记录 opens on what was said, whatever it showed last; the lists open over it, all of them within reach
@@ -92,6 +152,7 @@ try {
       const out = await page.locator('.console button, .console input, .controls').evaluateAll((all) => all.map((e) => [e.className, e.getBoundingClientRect()]).filter(([, r]) => r.width && (r.left < 0 || r.right > innerWidth)).map(([c, r]) => [c, r.left, r.right]))
       assert.deepEqual(out, [], locale + width)
       const cut = await page.locator('.control .quick-name > span').evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent)); assert.deepEqual(cut, [], locale + width)
+      assert.ok(Math.abs(await page.evaluate(() => { const y = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return b.top + b.height / 2 }; return y('.send') - y('.say-line input') })) < 1, 'beside the field on a phone')
       if (width !== 390) await page.screenshot({ path: join(artifacts, `phone-${locale}-${width}.png`), clip: { x: 0, y: 480, width, height: 220 } })
     }
   }
@@ -99,8 +160,11 @@ try {
   await page.clock.install(); await page.clock.pauseAt(await page.evaluate(() => Date.now() + 60000))
   const end = page.locator('.control.end'); await end.tap(); assert.deepEqual(await did(), []); assert.match(await end.getAttribute('aria-label'), /再点一次/)
   await page.screenshot({ path: join(artifacts, 'again.png') })
-  await page.clock.runFor(2500); await end.tap(); assert.deepEqual(await did(), ['stop'])
+  const look = () => end.evaluate(async (e) => { await Promise.all(e.getAnimations().map((a) => a.finished.catch(() => {}))); const s = getComputedStyle(e); return [s.color, s.backgroundColor] })
+  await page.clock.runFor(500); assert.equal((await look())[0], 'rgb(255, 255, 255)', 'white on red while it asks')
+  await page.clock.runFor(2000); await end.tap(); assert.deepEqual(await did(), ['stop'])
   await end.tap(); await page.clock.runFor(3100); assert.equal(await page.locator('.control.again').count(), 0)
+  await page.clock.runFor(500); assert.equal((await look())[1], 'rgba(0, 0, 0, 0)', 'red words, not on red, though the finger was there')
   await end.tap(); assert.deepEqual(await did(), [], 'two taps far apart end nothing')
   assert.deepEqual(errors, []); console.log(JSON.stringify({ ok: true, artifacts }))
 } catch (error) { await page?.screenshot({ path: join(artifacts, 'failure.png') }).catch(() => {}); console.error(artifacts, errors); throw error }
