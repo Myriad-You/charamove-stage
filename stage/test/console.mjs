@@ -34,11 +34,17 @@ const open = async (options) => {
   assert.equal(start[0].mid, start[1].mid, 'one row'); assert.ok(start[1].left - start[0].right <= 8, 'side by side'); assert.ok(start[3].mid < start[0].mid - 20); if (!options) assert.equal(start[2].mid, start[0].mid)
   // all of it on the screen and nothing over anything, from a phone to a wide window, in each language
   const size = page.viewportSize()
-  for (const locale of ['ja', 'en', 'zh-Hans']) for (const width of options ? [390, 320] : [1440, 1100, 860, 830]) {
+  for (const model of [false, true]) for (const locale of ['ja', 'en', 'zh-Hans']) for (const width of options ? [390, 320] : [1440, 1100, 890, 860, 830]) {
+    await page.evaluate(async (model) => { const b = await import('/src/brain.ts'); window.own ??= b.loadBrainConfig(); b.saveBrainConfig({ ...window.own, key: model ? window.own.key : '', model: model ? window.own.model : '' }) }, model)
     await page.evaluate(async (l) => (await import('/src/i18n.ts')).setLocale(l), locale); await page.setViewportSize({ width, height: 700 }); await page.waitForTimeout(200)
     const bad = await page.evaluate(() => { const all = [...document.querySelectorAll('.console :is(.st-tag, .start-rows, .quick, .go > *, .first-line)')].map((e) => [e.className, e.getBoundingClientRect()]), over = all.filter(([, r]) => r.left < 0 || r.right > innerWidth).map(([c]) => c)
       for (const [i, [c, a]] of all.entries()) for (const [d, b] of all.slice(i + 1)) if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) over.push(c + ' / ' + d); return over })
-    assert.deepEqual(bad, [], locale + width); if (locale === 'ja' || width === 390) await page.screenshot({ path: join(artifacts, `before-${locale}-${width}.png`) })
+    assert.deepEqual(bad, [], locale + width + (model ? '' : ' with no model'))
+    // the lists over the two buttons are whole
+    if (options) for (const list of ['.mic-pick .pick-button', '.split .pick-button']) {
+      await page.locator(list).click(); const r = await box('.pick'); assert.ok(r.x >= 0 && r.x + r.width <= width, list + locale + width + ': ' + r.x); await page.keyboard.press('Escape')
+    }
+    if (locale === 'ja' || width === 390 || (!model && locale === 'en')) await page.screenshot({ path: join(artifacts, `before-${locale}-${width}${model ? '' : '-none'}.png`) })
   }
   await page.setViewportSize(size); await page.waitForTimeout(200)
   await conv({ running: true, mode: 'chat', waitingInput: true, generations: 3, generationLimit: 100, scope: 'private', lines: Array.from({ length: 128 }, (_, i) => ({ id: 'l' + i, who: 'x', name: 'x', text: 'x', human: false })) })
