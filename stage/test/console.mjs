@@ -81,9 +81,11 @@ try {
   const row = async (selector) => { const b = await box(selector); return Math.round(b.y + b.height / 2) }, state = await row('.st-tag')
   assert.deepEqual([await row('.mic-pick'), await row('.send')], [state, state]); assert.ok(await row('.say-line input') < state - 20)
   const card = await box('.console-card'); assert.equal(right(card) - right(await box('.send')), 7); assert.equal(right(card) - right(await box('.say-line input')), 7)
-  // the smallest window it is all in: a long topic under the pointer keeps clear of them
+  // where the row is at its tightest: a long topic, all of it out under the pointer, keeps clear of them
   await page.evaluate(() => window.__stage.store.set({ topic: '周末去哪儿玩'.repeat(8) })); await page.setViewportSize({ width: 860, height: 700 }); await page.waitForTimeout(250)
-  await page.locator('.topic-tag').hover(); await page.waitForTimeout(400)
+  assert.equal(await row('.send'), await row('.st-tag'), 'still in the second row')
+  await page.locator('.topic-tag').hover(); await page.waitForFunction(() => document.querySelector('.topic-tag').matches(':hover') && document.querySelector('.topic-tag').offsetWidth > 60)
+  await page.evaluate(() => Promise.all(document.querySelector('.topic-tag').getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))))
   const left = await page.locator('.status-line > *').evaluateAll((all) => Math.max(...all.filter((e) => !e.classList.contains('sr-only')).map((e) => e.getBoundingClientRect().right)))
   assert.ok(left <= (await box('.mic-pick')).x, 'clear of the microphone'); await page.screenshot({ path: join(artifacts, 'topic.png') })
   await page.evaluate(() => window.__stage.store.set({ topic: '' })); await page.setViewportSize({ width: 1100, height: 700 }); await page.waitForTimeout(250)

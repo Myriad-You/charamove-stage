@@ -75,9 +75,10 @@ button.st-tag.bad, button.st-tag.bad:hover:not(:disabled) { background: #fdeeec;
 
 /* ---- a button that shows its name under the pointer (Quick) */
 .quick { flex: none; height: 32px; min-width: 32px; gap: 0; padding: 0 8px; border: 0; border-radius: 16px; background: none; color: var(--fg-3); font-size: 13px; transition: color .15s, background .15s; }
+.status-line > .quick { flex-shrink: 1; }  /* a long topic is cut short where there is no room for it */
 .quick > svg { flex: none; }
 .quick:disabled { opacity: 1; }
-.quick-name { display: grid; grid-template-columns: 0fr; transition: grid-template-columns .18s cubic-bezier(.3, 0, .2, 1); }
+.quick-name { display: grid; min-width: 0; grid-template-columns: 0fr; transition: grid-template-columns .18s cubic-bezier(.3, 0, .2, 1); }
 .quick-name > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0; transition: opacity .12s; }
 .quick-name > span::before { content: ''; display: inline-block; width: 6px; }
 .quick .quick-name > span { max-width: 240px; }
