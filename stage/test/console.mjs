@@ -47,6 +47,19 @@ const open = async (options) => {
     if (locale === 'ja' || width === 390 || (!model && locale === 'en')) await page.screenshot({ path: join(artifacts, `before-${locale}-${width}${model ? '' : '-none'}.png`) })
   }
   await page.setViewportSize(size); await page.waitForTimeout(200)
+  // the second row is level whoever takes part and watches, for a start that is ready or lacks something (a camera)
+  if (!options) {
+    const kinds = new Set()
+    for (const goal of ['live', 'video', 'chat']) for (const audience of ['me', 'live']) for (const you of ['none', 'type', 'hold', 'handsfree', 'camera']) {
+      await page.evaluate((talk) => { window.__stage.store.setTalk(talk) }, { goal, audience, you }); await page.waitForTimeout(80)
+      const row = await page.locator('.console :is(.st-tag, .start-rows, .quick, .go > *, .start-button)').evaluateAll((all) => all.map((e) => { const r = e.getBoundingClientRect(); return [e.className, r.top + r.height / 2] }))
+      assert.deepEqual(row.filter(([, mid]) => Math.abs(mid - row[0][1]) > .5), [], [goal, audience, you].join(' '))
+      kinds.add(await page.locator('.start-button').evaluate((e) => e.classList.contains('blocked')))
+    }
+    await page.screenshot({ path: join(artifacts, 'level.png') })
+    assert.equal(kinds.size, 2, 'a start that is ready, and one that lacks something')
+    await page.evaluate(() => window.__stage.store.setTalk({ goal: 'chat', audience: 'me', you: 'type' }))
+  }
   await conv({ running: true, mode: 'chat', waitingInput: true, generations: 3, generationLimit: 100, scope: 'private', lines: Array.from({ length: 128 }, (_, i) => ({ id: 'l' + i, who: 'x', name: 'x', text: 'x', human: false })) })
   await page.locator('.controls').waitFor()
 }
