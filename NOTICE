@@ -16,3 +16,6 @@ Copyright 2026 Myriad Contributors), from
 https://github.com/Myriad-You/myriad-figure-player; its own NOTICE is in that
 package. stage/test/fixtures/figure/ is that project's test figure,
 drawn by a script, under the same license.
+
+The sound effects in stage/src/assets/sounds/ are recordings in the public domain
+(CC0 1.0), listed in stage/src/assets/sounds/CREDITS.md.

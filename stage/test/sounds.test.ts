@@ -1,25 +1,24 @@
 import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
 import { test } from 'node:test'
 import { readStageCommand } from '../../protocol/src/stageCommands'
 import { LANGUAGES } from '../src/i18n'
 import { messages } from '../src/locales/messages'
-import { makeSound, SOUND_RATE, wav } from '../src/soundMake'
+import { wav } from '../src/wav'
 
 const kept = new Map<string, string>()
 Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: (key: string) => kept.get(key) ?? null, setItem: (key: string, value: string) => { kept.set(key, value) }, removeItem: (key: string) => { kept.delete(key) } } })
 const { MADE, missingMade, MOST, nameAt, playAt, readSounds, reloadSounds, removeSound, restoreMade, setVolume, sounds } = await import('../src/sounds')
 
-test('the sounds Stage comes with: as long as they say, heard, never clipped, silent at the end, the same each time, named in every language', () => {
-  for (const s of MADE) {
-    const pcm = makeSound(s.made), peak = pcm.reduce((most, v) => Math.max(most, Math.abs(v)), 0)
-    assert.ok(Math.abs(pcm.length / SOUND_RATE - s.secs) < .01, s.id); assert.ok(peak > .3 && peak < .5, `${s.id} ${peak}`); assert.ok(Math.abs(pcm.at(-1)!) < .001, s.id)
-    assert.deepEqual(makeSound(s.made), pcm, s.id); assert.ok(LANGUAGES.every((l) => messages[s.name]?.[l.id]), s.name)
-  }
+test('the sounds Stage comes with: each has its file, credited, and a name in every language', () => {
+  const dir = new URL('../src/assets/sounds/', import.meta.url), credits = readFileSync(new URL('CREDITS.md', dir), 'utf8')
+  assert.deepEqual(readdirSync(dir).filter((f) => f.endsWith('.mp3')).sort(), MADE.map((s) => s.made + '.mp3').sort())
+  for (const s of MADE) { assert.ok(credits.includes(s.made + '.mp3'), s.id); assert.ok(LANGUAGES.every((l) => messages[s.name]?.[l.id]), s.name) }
 })
 
 test('a WAV: its header and its samples', async () => {
-  const bytes = new DataView(await wav(new Float32Array([0, 1, -2])).arrayBuffer())
-  assert.deepEqual([bytes.byteLength, bytes.getUint32(24, true), bytes.getInt16(44, true), bytes.getInt16(46, true), bytes.getInt16(48, true)], [50, SOUND_RATE, 0, 32767, -32767])
+  const bytes = new DataView(await wav(new Float32Array([0, 1, -2]), 24_000).arrayBuffer())
+  assert.deepEqual([bytes.byteLength, bytes.getUint32(24, true), bytes.getInt16(44, true), bytes.getInt16(46, true), bytes.getInt16(48, true)], [50, 24_000, 0, 32767, -32767])
 })
 
 test('saved sounds are read whole: nothing saved is the four, a broken one is left out', () => {
