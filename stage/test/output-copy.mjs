@@ -1,6 +1,7 @@
 // The output window as the editor opens it: it copies the characters the editor drew (src/output/pictures.ts). No
 // character, model or WebGL context of its own; the same pixels, however small the editor shows them; a prop on a
-// character follows it; another kind of model shows on the same canvas; and an editor that reloads is found again.
+// character follows it; another kind of model shows on the same canvas; an editor that reloads is found again; and one
+// that is another tab from now on is followed too.
 // (An output opened by its address draws for itself: figure, props, throws… test that one.)
 import assert from 'node:assert/strict'
 import { mkdtemp, writeFile } from 'node:fs/promises'
@@ -118,7 +119,15 @@ try {
   assert.equal(await output.evaluate(() => window.__same), true); await still(10); assert.deepEqual(await different(), [0, 0, 0])
   report.reload = 'an editor that reloaded is found again'
 
-  const closed = output.waitForEvent('close'); await page.evaluate(async () => { const { closeOutput } = await import('/src/link.ts'); closeOutput() })
+  // another tab goes on with the editing (tabs.ts): this window can't reach it, so it loads again and draws them itself
+  const other = await context.newPage(); other.on('pageerror', (e) => errors.push('other: ' + e.message))
+  await other.goto('http://127.0.0.1:' + port); await other.getByRole('button', { name: '在这里继续', exact: true }).click()
+  await output.waitForFunction(() => !window.__same && window.__stage?.actors.size === 3 && [...window.__stage.actors.values()].every((a) => a.status === 'ready'))
+  const pose = () => output.evaluate(() => JSON.stringify([...window.__stage.actors.values()].map((a) => a.lastPose.params))), was = await pose()
+  await output.waitForFunction((was) => JSON.stringify([...window.__stage.actors.values()].map((a) => a.lastPose.params)) !== was, was)
+  await output.screenshot({ path: join(artifacts, 'taken-over.png') }); report.takenOver = 'edited in another tab: the output draws the characters itself'
+
+  const closed = output.waitForEvent('close'); await other.evaluate(async () => { const { closeOutput } = await import('/src/link.ts'); closeOutput() })
   await closed; output = null
   assert.deepEqual(errors, [])
   await writeFile(join(artifacts, 'results.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify(report, null, 2))

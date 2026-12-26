@@ -123,19 +123,15 @@ test('Stage hotkeys: off until turned on, choices made before kept', () => {
   const mine = [{ accelerator: 'Control+Alt+9', do: 'expr:1' }]
   // saved before: on with Control+Alt for everyone, chosen or not
   assert.deepEqual(readStageHotkeys({ enabled: true, prefix: 'Control+Alt' }, null, 1, 'win32'), { enabled: false, prefix: 'Control+Shift+Alt', bindings: null })
-  // and the sound effects' keys and the scenes' put after them, but for one the user has on something else
-  const shots = (prefix: string) => [...'DFGHJK'].map((k, i) => ({ accelerator: `${prefix}+${k}`, do: `shot:${i + 1}` }))
-  const added = (prefix: string) => [...[...'6789'].map((k, i) => ({ accelerator: `${prefix}+${k}`, do: `sound:${i + 1}` })), ...shots(prefix)]
-  assert.deepEqual(readStageHotkeys({ enabled: true, prefix: 'Control+Alt' }, mine, 1, 'win32'), { enabled: true, prefix: 'Control+Shift+Alt', bindings: [...mine, ...added('Control+Shift+Alt')] })
-  assert.deepEqual(readStageHotkeys({ enabled: true, prefix: 'Control+Alt' }, mine, 2, 'darwin').bindings, [...mine, ...added('Control+Alt').filter((b) => b.accelerator !== 'Control+Alt+9')])
-  // saved with the sound effects' keys, one of them taken off: only the scenes' are new
-  assert.deepEqual(readStageHotkeys({ prefix: 'Control+Alt' }, mine, 3, 'darwin').bindings, [...mine, ...shots('Control+Alt')])
-  // the version before this one keeps a scene's key and saves as 3: it gets no second one
-  const moved = [{ accelerator: 'Control+Alt+T', do: 'shot:1' }]
-  assert.deepEqual(readStageHotkeys({ prefix: 'Control+Alt' }, moved, 3, 'darwin').bindings, [...moved, ...shots('Control+Alt').slice(1)])
-  // the same keys written another way are the same keys; a prefix that makes no hotkey adds none
-  const written = [{ accelerator: 'Alt+Ctrl+6', do: 'mute' }]; assert.deepEqual(readStageHotkeys({ prefix: 'Control+Alt' }, written, 2, 'darwin').bindings, [...written, ...added('Control+Alt').slice(1)])
-  for (const prefix of ['', 'Shift']) assert.deepEqual(readStageHotkeys({ prefix }, mine, 2, 'darwin').bindings, mine)
+  // global hotkeys take their keys from every other program: whoever had them on before the sound effects and the scenes
+  // had any keeps the ones there were, whether changed or not. The new ones wait in the settings with no key
+  for (const format of [1, 2, 3]) assert.deepEqual(readStageHotkeys({ enabled: true, prefix: 'Control+Alt' }, mine, format, 'darwin'), { enabled: true, prefix: 'Control+Alt', bindings: mine })
+  assert.deepEqual(readStageHotkeys({ enabled: true, prefix: 'Control+Alt' }, mine, 1, 'win32'), { enabled: true, prefix: 'Control+Shift+Alt', bindings: mine })
+  const had = readStageHotkeys({ enabled: true, prefix: 'Control+Shift+Alt' }, null, 2, 'win32')
+  assert.deepEqual([had.enabled, had.prefix, had.bindings?.map((b) => b.accelerator.replace('Control+Shift+Alt+', '')).join('')], [true, 'Control+Shift+Alt', '123450QWCMPSVX'])
+  assert.ok(!had.bindings!.some((b) => /^(sound|shot):/.test(b.do)))
+  // off, or never touched: turned on from here on, they are all there
+  assert.equal(readStageHotkeys({ enabled: false, prefix: 'Control+Alt' }, null, 2, 'darwin').bindings, null)
   assert.deepEqual(readStageHotkeys({ enabled: true, prefix: 'Alt+Shift' }, null, 1, 'win32'), { enabled: false, prefix: 'Alt+Shift', bindings: null })
   // saved since: what the user turned on or off
   assert.deepEqual(readStageHotkeys({ enabled: true, prefix: 'Control+Alt' }, null, 4, 'darwin'), { enabled: true, prefix: 'Control+Alt', bindings: null })

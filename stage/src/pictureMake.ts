@@ -5,6 +5,7 @@ import { imageBackground, pictureFile } from './assets'
 import { aiFetch, failed, type ModelConfig } from './brain'
 import { drawPicture, pictureService, type Draw } from './drawPicture'
 import { tr } from './i18n'
+import { UNSAVED } from './library'
 import { picturePrompt } from './picturePrompt'
 import { store, uid, type Scene } from './scene'
 import { ui } from './shell/ui'
@@ -43,10 +44,11 @@ export async function makePicture(c: ModelConfig, { model, what, words, look, li
     if (like && !shown) throw new Error(tr('没拿到台上角色的画面，等角色出现后再试，或先关掉「照着台上角色的画风」'))
     const file = await drawPicture(c, { model, what, upright, ...(shown ? { like: shown } : {}), prompt: picturePrompt(words, what, look, { like: !!shown, cast: standing(scene), upright, most: pictureService(c)?.most }) }, control.signal, { send: aiFetch, failed })
     const cut = what === 'sticker' ? await trimmed(file) : { file, clear: true }
-    const picture = { ...await pictureFile(cut.file), what, name: [...words.trim()].slice(0, 20).join('') }, there = store.project().scenes.find((s) => s.id === scene.id)
+    const picture = { ...await pictureFile(cut.file, true), what, name: [...words.trim()].slice(0, 20).join('') }, there = store.project().scenes.find((s) => s.id === scene.id)
     if (!here()) return
     if (!there) { set({ held: picture }); tell(tr('原来的镜头不在了，画好的图还留着')); return }
     place(picture, there)
-    if (!cut.clear) tell(tr('这张没有透明底，已照样放到舞台上；不想要可以撤销'))
+    if (picture.unsaved) tell(tr(UNSAVED))
+    else if (!cut.clear) tell(tr('这张没有透明底，已照样放到舞台上；不想要可以撤销'))
   } catch (e) { if (here()) tell((e as Error).message) } finally { if (here()) { run = null; set({ busy: false }) } }
 }

@@ -46,6 +46,18 @@ test('no picture, a refusal, a picture that can\'t be fetched: said, not put on 
   answers(linked, () => new Response('', { status: 403 })); await assert.rejects(draw(c), /没能取回来/)
 })
 
+test('a picture drawn and paid for is asked for again when its address fails once; the service is asked only once', async () => {
+  const c = config('zhipu', 'https://open.bigmodel.cn/api/paas/v4'), drops = () => { throw new Error('dropped') }
+  for (const fails of [[drops], [() => new Response('', { status: 503 })], [drops, drops]]) {
+    const calls = answers(linked, ...fails, file)
+    assert.equal(await (await draw(c)).text(), 'png'); assert.equal(calls.filter((x) => x.body).length, 1, 'drawn once'); assert.equal(calls.length, 2 + fails.length)
+  }
+  const calls = answers(linked, drops, drops, drops); await assert.rejects(draw(c), /没能取回来/); assert.equal(calls.length, 4)
+  // cancelled while it waits to ask again: no more is asked for
+  const control = new AbortController(), few = answers(linked, () => { setTimeout(() => control.abort(), 20); throw new Error('dropped') }, file)
+  await assert.rejects(drawPicture(c, { model: 'glm-image', prompt: 'p', what: 'background', upright: false }, control.signal, net)); assert.equal(few.length, 2)
+})
+
 test('shown the cast, each service in its own way; a model gets only the settings it lists', async () => {
   const like = 'data:image/png;base64,AAAA', open = config('openai', 'https://api.openai.com/v1'), router = config('openrouter', 'https://openrouter.ai/api/v1'), qwen = config('qwen', 'https://dashscope.aliyuncs.com/compatible-mode/v1')
   let calls = answers(inline, inline)

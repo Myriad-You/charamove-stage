@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { test, type TestContext } from 'node:test'
 import { onThisComputer, readObsAddress, type ObsState } from '#protocol/obs'
-import { answer, obsHost, type ObsSocket } from '../obs'
+import { ANSWER, answer, obsHost, RETRY, type ObsSocket } from '../obs'
 import type { OutputWindow } from '../obsSetup'
 
 type Input = { kind: string; settings: Record<string, unknown>; muted: boolean; shown?: unknown }
@@ -44,6 +44,16 @@ test('the password answers the challenge, is kept for its address alone, and is 
   await host.connect('127.0.0.1:' + other.port, null); await until((s) => s.status === 'password'); assert.equal(host.state().password, false)
   await assert.rejects(host.connect('not an address!', 'x'))
   assert.equal((await host.forget()).status, 'off'); assert.deepEqual([at.secret, at.settings.on], [null, false])
+})
+
+test('one that takes the connection and never greets is given up and looked for again, not waited for without end', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  let lines = 0, open = 0
+  const silent = (): ObsSocket => { lines++; open++; return { on() {}, send() {}, terminate() { open-- } } }
+  const host = obsHost({ connect: silent, settings: () => ({ address: '', on: true }), keep() {}, load: () => null, save: async () => true, window: async () => null, platform: 'darwin', name: 'Stage', tell() {} })
+  host.resume(); assert.equal(host.state().status, 'connecting')
+  t.mock.timers.tick(ANSWER); assert.deepEqual([host.state().status, lines, open], ['waiting', 1, 0])
+  t.mock.timers.tick(RETRY); assert.deepEqual([lines, open], [2, 1]); host.close(); assert.equal(open, 0)
 })
 
 test('the scene, on macOS: made once with the window in it, found again however it is renamed, the streamer\'s own untouched', async (t) => {
