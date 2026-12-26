@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ChevronDown, LoaderCircle, Play, Search, Square, X } from 'lucide-react'
+import { Check, ChevronDown, LoaderCircle, Play, Square, X } from 'lucide-react'
 import { tr } from './i18n'
+import { LivLivName } from './LivLivMark'
 import type { Voices } from './livliv'
 import './voices.css'
+import { SearchBox } from './controls'
 
 const RECENT = 'livliv-stage:recent-livliv-voices'
 const GROUPS = [{ id: 'girl', label: '少女' }, { id: 'woman', label: '姐姐' }, { id: 'man', label: '男声' }, { id: 'other', label: '特色' }]
@@ -65,11 +67,11 @@ function VoiceDialog({ value, catalog, loading, error, disabledReason, onRetry, 
     const rect = event.currentTarget.getBoundingClientRect()
     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) close()
   }}>
-    <header><div><h2 id={title}>{tr('选择角色音色')}</h2></div><button className="icon" aria-label={tr('关闭')} onClick={close}><X size={18} /></button></header>
-    <p className="voice-provider">{tr('livliv.ai 音色')}</p>
-    <div className="voice-search"><Search size={16} /><input autoFocus type="search" aria-label={tr('搜索音色')} placeholder={tr('搜名字或声音特点，如温柔、低沉')} value={query} onChange={(event) => setQuery(event.target.value)} /></div>
+    <header><div><h2 id={title}>{tr('选择角色音色')}</h2></div><button className="icon" aria-label={tr('关闭')} onClick={close}><X size={16} /></button></header>
+    <p className="voice-provider"><LivLivName>{tr('livliv.ai 音色')}</LivLivName></p>
+    <SearchBox className="voice-search" autoFocus label="搜索音色" hint="搜名字或声音特点，如温柔、低沉" value={query} set={setQuery} />
     <div className="voice-filters" aria-label={tr('音色分类')}>
-      {[{ id: 'all', label: '全部' }, { id: 'recent', label: '最近使用' }, ...GROUPS.filter((entry) => catalog?.voices.some((voice) => voice.group === entry.id))].map((entry) => <button key={entry.id} aria-pressed={filter === entry.id} onClick={() => setFilter(entry.id)}>{tr(entry.label)}</button>)}
+      {[{ id: 'all', label: '全部' }, { id: 'recent', label: '最近使用' }, ...GROUPS.filter((entry) => catalog?.voices.some((voice) => voice.group === entry.id))].map((entry) => <button key={entry.id} className={filter === entry.id ? 'on' : ''} aria-pressed={filter === entry.id} onClick={() => setFilter(entry.id)}>{tr(entry.label)}</button>)}
     </div>
     <div className="voice-results" aria-busy={loading}>
       {loading ? <p role="status" className="voice-empty"><LoaderCircle size={18} className="spin" />{tr('正在读取音色…')}</p> : error ? <div className="voice-empty"><p className="error" role="alert">{tr('音色读取失败：{0}', error)}</p><button onClick={onRetry}>{tr('重试')}</button></div> : <>

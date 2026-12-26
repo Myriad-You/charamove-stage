@@ -16,7 +16,8 @@ export type Rect = { x: number; y: number; width: number; height: number }
 export type { Binding }
 
 export type Settings = {
-  /** 2: LivLiv Stage's global hotkeys start off */
+  /** 2: LivLiv Stage's global hotkeys start off; 4: the sound effects and the scenes have theirs, for whoever turns them on
+   *  from here on (hotkeys.ts readStageHotkeys) */
   format: number
   /** the local endpoint's token (?token=, or Authorization: Bearer) */
   token: string
@@ -30,9 +31,13 @@ export type Settings = {
   stage: { clickThrough: ClickMode; alwaysOnTop: boolean; bounds: Record<string, Rect> }
   /** LivLiv Stage's check for a newer release, once a day (updates.ts) */
   updates: UpdateSettings
+  /** the blivechat folder Stage's plugin was put in, or '' (blivechat.ts) */
+  blivechat: string
+  /** where OBS is, and whether Stage looks for it as it starts (obs.ts); its password is in secrets.ts */
+  obs: { address: string; on: boolean }
 }
 
-const FORMAT = 2
+const FORMAT = 4
 const DEFAULTS = (): Settings => ({
   format: FORMAT,
   token: randomBytes(16).toString('hex'),
@@ -42,6 +47,8 @@ const DEFAULTS = (): Settings => ({
   hotkeys: APP === 'stage' ? { enabled: false, prefix: stagePrefix(), bindings: null } : { enabled: true, prefix: 'Control+Alt', bindings: null },
   stage: { clickThrough: 'alpha', alwaysOnTop: true, bounds: {} },
   updates: defaultUpdates(),
+  blivechat: '',
+  obs: { address: '', on: false },
 })
 
 const file = () => join(app.getPath('userData'), 'settings.json')
@@ -65,7 +72,7 @@ function merge(saved: Record<string, unknown>): Settings {
     localApi: { enabled: la.enabled !== false, port: Number.isInteger(port) && port >= 1024 && port < 65535 ? port : d.localApi.port },
     stageApi: { enabled: sa.enabled === true, port: Number.isInteger(sa.port) && Number(sa.port) >= 1024 && Number(sa.port) < 65535 ? Number(sa.port) : d.stageApi.port },
     trackingInput: readMotionSettings(saved.trackingInput) ?? d.trackingInput,
-    hotkeys: APP === 'stage' ? readStageHotkeys(hk, bindings, Number(saved.format) >= FORMAT)
+    hotkeys: APP === 'stage' ? readStageHotkeys(hk, bindings, Number(saved.format))
       : { enabled: hk.enabled !== false, prefix: typeof hk.prefix === 'string' ? hk.prefix : d.hotkeys.prefix, bindings },
     stage: {
       clickThrough: st.clickThrough === 'all' || st.clickThrough === 'off' ? st.clickThrough : 'alpha',
@@ -73,6 +80,8 @@ function merge(saved: Record<string, unknown>): Settings {
       bounds: Object.fromEntries(Object.entries(o<Record<string, unknown>>(st.bounds)).filter((e): e is [string, Rect] => isRect(e[1])).slice(-50)),
     },
     updates: readUpdates(saved.updates),
+    blivechat: typeof saved.blivechat === 'string' ? saved.blivechat : '',
+    obs: { address: typeof o<Settings['obs']>(saved.obs).address === 'string' ? o<Settings['obs']>(saved.obs).address! : '', on: o<Settings['obs']>(saved.obs).on === true },
   }
 }
 

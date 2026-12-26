@@ -4,8 +4,9 @@ import { getLocale, tr } from './i18n'
 // The right panel. With something selected, its settings: a character's look, who gives it its lines (and its voice),
 // what moves it, how it moves and looks; a subtitle's speaker and style; a text's words. With nothing selected, the
 // stage's: shape, background, and the talk rules (order, cutting in, language, length).
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, Captions, Copy, Crosshair, Eye, EyeOff, Image as ImageIcon, ImagePlus, LayoutGrid, Lock, LockOpen, Trash, Type, UserRound, Volume2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Captions, Copy, Crosshair, Eye, EyeOff, Image as ImageIcon, ImageDown, ImagePlus, LayoutGrid, Lock, LockOpen, Radio, Trash, Type, UserRound, Volume2 } from 'lucide-react'
+import { Backward, Forward } from './layerIcons'
 import { actors, onActors } from './actors'
 import { talk, useConversation } from './conversation'
 import {
@@ -25,33 +26,39 @@ import { NetworkPanel } from './NetworkPanel'
 import { motionSupported } from './networkTracking'
 import { GamepadPanel } from './GamepadPanel'
 import { PropPanel } from './PropPanel'
+import { Section, Seg, Slider, Switch } from './controls'
+import { WidgetPanel } from './WidgetSettings'
+import { WIDGET_LABEL } from './widgets'
 import { AvatarView } from './AvatarView'
-import { SidebarToggle } from './SidebarToggle'
 import { CONTROLS, controlOf, controlSettings } from './workflow'
 import { keysOf, MOVE_KEYS } from './characterKeys'
 import { modeOf } from './control'
 import { readReactionSettings, type ReactionFeeling } from './reactions'
 import { showCardPage, useCardPage } from './shell/cardPage'
+import { ui } from './shell/ui'
+import { savePicture } from './scenePicture'
 import { CardImport } from './CardImport'
 import { CARD_LIMITS } from './characterCard'
 import { SITE } from './host'
+import { can } from './bodies/formats'
 
-const settingsLabel = (item?: Item) => tr(item ? ({ character: '角色设置', subtitle: '字幕设置', text: '文字设置', image: '图片设置' })[item.kind] : '舞台设置')
+/** what the panel is of: the stage, or what is selected */
+export const settingsLabel = (item?: Item) => tr(item ? ({ character: '角色设置', subtitle: '字幕设置', text: '文字设置', image: '图片设置', widget: '直播素材设置' })[item.kind] : '舞台设置')
 
-export function Panel({ onFold, onAccount, onVoice }: { onFold: () => void; onAccount: () => void; onVoice: (character: string) => void }) {
+export function Panel({ onAccount, onVoice }: { onAccount: () => void; onVoice: (character: string) => void }) {
   const { scene, selected } = useScene()
   const item = scene.items.find((i) => i.id === selected)
   const patch = (p: Partial<Item>) => { if (item) store.patch(item.id, p) }
   return <>
-    <SidebarToggle side="right" folded={false} label={settingsLabel(item)} onToggle={onFold} />
     <aside className="panel" onPointerDown={(e) => e.stopPropagation()}>
       {item ? <>
         <header className="panel-head">
-          <span className="panel-identity"><b>{item.kind === 'character' ? item.name : settingsLabel(item)}</b>{item.kind === 'character' && <small>{settingsLabel(item)}</small>}</span>
+          <span className="panel-identity"><b>{item.kind === 'text' || item.kind === 'subtitle' ? settingsLabel(item) : itemName(item, scene.items)}</b>{item.kind !== 'text' && item.kind !== 'subtitle' && <small>{settingsLabel(item)}</small>}</span>
           <span className="tools">
             <button disabled={item.kind === 'character' && !!item.remote} className="icon" title={tr("复制（⌘D）")} onClick={() => store.duplicate(item.id)}><Copy size={15} /></button>
-            <button className="icon" title={tr("往前一层")} onClick={() => store.restack(item.id, 1)}><ArrowUp size={15} /></button>
-            <button className="icon" title={tr("往后一层")} onClick={() => store.restack(item.id, -1)}><ArrowDown size={15} /></button>
+            <button className="icon" title={tr("往前一层")} onClick={() => store.restack(item.id, 1)}><Forward /></button>
+            <button className="icon" title={tr("往后一层")} onClick={() => store.restack(item.id, -1)}><Backward /></button>
+            {!(item.kind === 'character' && item.remote) && <button className={`icon${item.hidden ? ' on' : ''}`} title={item.hidden ? tr("显示") : tr("隐藏")} onClick={() => { store.patch(item.id, { hidden: !item.hidden }); if (!item.hidden) ui.say(tr('藏起来了，点「图层」里的眼睛就回来')) }}>{item.hidden ? <EyeOff size={15} /> : <Eye size={15} />}</button>}
             <button className="icon danger" title={item.kind === 'character' && item.remote ? tr("隐藏朋友角色") : tr("删除（Delete）")} onClick={() => store.remove(item.id)}>{item.kind === 'character' && item.remote ? <EyeOff size={15} /> : <Trash size={15} />}</button>
           </span>
         </header>
@@ -59,41 +66,12 @@ export function Panel({ onFold, onAccount, onVoice }: { onFold: () => void; onAc
         {item.kind === 'subtitle' && <SubtitlePanel s={item} patch={patch} />}
         {item.kind === 'text' && <TextPanel t={item} patch={patch} />}
         {item.kind === 'image' && <PropPanel item={item} />}
+        {item.kind === 'widget' && <WidgetPanel key={item.id} it={item} patch={patch} />}
+        <details className="advanced layers-fold"><summary>{tr("图层（{0}）", scene.items.length)}</summary><LayerRows /></details>
       </> : <SceneSettings />}
     </aside>
   </>
 }
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return <section className="section"><h3>{tr(title)}</h3>{children}</section>
-}
-
-function Seg<T extends string | number>({ value, options, set }: { value: T; options: readonly { id: T; label: string; title?: string; hint?: string; disabled?: boolean }[]; set: (v: T) => void }) {
-  return <div className="seg">{options.map((o) => <button key={String(o.id)} className={o.id === value ? 'on' : ''} title={tr(o.title ?? o.hint ?? '')} disabled={o.disabled} onClick={() => set(o.id)}>{tr(o.label ?? '')}</button>)}</div>
-}
-
-function Switch({ label, on, set, hint }: { label: string; on: boolean; set: (on: boolean) => void; hint?: string }) {
-  return (
-    <label className="switch" title={hint ? tr(hint) : undefined}>
-      <span>{tr(label)}</span>
-      <input type="checkbox" checked={on} onChange={(e) => set(e.target.checked)} /><i />
-    </label>
-  )
-}
-
-function Slider({ label, value, min, max, step, show, set, commit = false }: { label: string; value: number; min: number; max: number; step?: number; show: string | ((value: number) => string); set: (v: number) => void; commit?: boolean }) {
-  const [draft, setDraft] = useState(value)
-  useEffect(() => setDraft(value), [value])
-  const release = () => { if (commit && draft !== value) set(draft) }
-  const current = commit ? draft : value
-  return (
-    <label className="field"><span>{tr(label)} <b>{typeof show === 'function' ? show(current) : show}</b></span>
-      <input type="range" min={min} max={max} step={step ?? 1} value={current} onChange={(e) => { const next = +e.target.value; setDraft(next); if (!commit) set(next) }} onPointerUp={release} onKeyUp={release} onBlur={release}
-        style={{ ['--p' as string]: `${((current - min) / (max - min)) * 100}%` }} />
-    </label>
-  )
-}
-
 
 /** The character's voice: livliv.ai's (its own on the site, else a system voice) while livliv.ai's voices are on, your
  *  own speech service, or the system's. */
@@ -216,7 +194,7 @@ function ReactionSection({ c, patch }: { c: CharacterItem; patch: (value: Partia
       <details className="advanced reaction-details"><summary>{tr('调整表情与节奏')}</summary>
         <Slider label={tr('反应强度')} value={settings.intensity} min={0} max={1} step={0.1} show={`${Math.round(settings.intensity * 100)}%`} set={(intensity) => patch({ reactions: { ...settings, intensity } })} />
         <Slider label={tr('小动作幅度')} value={settings.motion ?? 0.85} min={0} max={1} step={0.05} show={`${Math.round((settings.motion ?? 0.85) * 100)}%`} set={(motion) => patch({ reactions: { ...settings, motion } })} />
-        {a?.format !== 'png' && a?.status === 'ready' && (Object.entries({ happy: '开心', shy: '害羞', angry: '生气', sad: '难过', surprised: '惊讶', curious: '好奇', confused: '疑惑', amused: '好笑', proud: '得意', thoughtful: '思考' }) as [ReactionFeeling, string][]).map(([feeling, label]) => <label className="field" key={feeling}><span>{tr(label)}</span><select aria-label={tr('{0}时的表情', tr(label))} value={a.player.expressions.some((expression) => expression.id === settings.mapping?.[feeling]) ? settings.mapping?.[feeling] : ''} onChange={(event) => patch({ reactions: { ...settings, mapping: { ...settings.mapping, [feeling]: event.target.value } } })}><option value="">{tr('自动选择')}</option>{a.player.expressions.map((expression) => <option key={expression.id} value={expression.id}>{expression.labels?.[getLocale()] ?? expression.label}</option>)}</select></label>)}
+        {a?.status === 'ready' && can(a.format).expressions && (Object.entries({ happy: '开心', shy: '害羞', angry: '生气', sad: '难过', surprised: '惊讶', curious: '好奇', confused: '疑惑', amused: '好笑', proud: '得意', thoughtful: '思考' }) as [ReactionFeeling, string][]).map(([feeling, label]) => <label className="field" key={feeling}><span>{tr(label)}</span><select aria-label={tr('{0}时的表情', tr(label))} value={a.player.expressions.some((expression) => expression.id === settings.mapping?.[feeling]) ? settings.mapping?.[feeling] : ''} onChange={(event) => patch({ reactions: { ...settings, mapping: { ...settings.mapping, [feeling]: event.target.value } } })}><option value="">{tr('自动选择')}</option>{a.player.expressions.map((expression) => <option key={expression.id} value={expression.id}>{expression.labels?.[getLocale()] ?? expression.label}</option>)}</select></label>)}
         <Slider label={tr('默认保持时间')} value={settings.holdSeconds ?? 1.8} min={0.2} max={8} step={0.2} show={tr('{0} 秒', (settings.holdSeconds ?? 1.8).toFixed(1))} set={(holdSeconds) => patch({ reactions: { ...settings, holdSeconds } })} />
         <Slider label={tr('反应间隔')} value={settings.cooldownSeconds ?? 1.6} min={0} max={8} step={0.2} show={tr('{0} 秒', (settings.cooldownSeconds ?? 1.6).toFixed(1))} set={(cooldownSeconds) => patch({ reactions: { ...settings, cooldownSeconds } })} />
       </details>
@@ -310,9 +288,9 @@ function CharacterPanel({ c, patch, onAccount, onVoice }: { c: CharacterItem; pa
       {talkMotion && <Slider label={tr("说话时的动作")} value={c.talk} min={0} max={1.5} step={0.05} show={`${Math.round(c.talk * 100)}%`} set={(t) => patch({ talk: t })} />}
       {!tracked && c.driver !== 'pointer' && c.tuning.idle && <div className="field"><span>{tr("眼神")}</span><Seg value={c.gaze} options={GAZES} set={(gaze) => patch({ gaze })} /></div>}
     </Section>
-  const expressions = a?.status === 'ready' && <Section title={a.format === 'png' ? tr("动作") : tr("表情与动作")}>
-      {a.format !== 'png' && <Slider label={tr("表情强度")} value={c.tuning.expressionStrength} min={0} max={1} step={.05} show={`${Math.round(c.tuning.expressionStrength * 100)}%`} set={(expressionStrength) => patch({ tuning: { ...c.tuning, expressionStrength } })} />}
-      {a.format !== 'png' && <div className="chips">
+  const expressions = a?.status === 'ready' && <Section title={can(a.format).expressions ? tr("表情与动作") : tr("动作")}>
+      {can(a.format).expressions && <Slider label={tr("表情强度")} value={c.tuning.expressionStrength} min={0} max={1} step={.05} show={`${Math.round(c.tuning.expressionStrength * 100)}%`} set={(expressionStrength) => patch({ tuning: { ...c.tuning, expressionStrength } })} />}
+      {can(a.format).expressions && <div className="chips">
         {a.player.expressions.map((x) => <button key={x.id} className={a.expression === x.id ? 'on' : ''} onClick={() => a.setExpression(x.id)}>{nameOf(x)}{keys.get(x.id) && <kbd>{keys.get(x.id)}</kbd>}</button>)}
         <button onClick={() => a.setExpression(null)}>{tr("恢复")}<kbd>0</kbd></button>
       </div>}
@@ -370,14 +348,20 @@ function SubtitlePanel({ s, patch }: { s: SubtitleItem; patch: (p: Partial<Subti
 function TextPanel({ t, patch }: { t: TextItem; patch: (p: Partial<TextItem>) => void }) {
   return <Section title={tr("文字")}>
     <label className="field"><span>{tr("内容")}</span><textarea rows={2} value={t.text} onChange={(e) => patch({ text: e.target.value })} /></label>
-    <Slider label={tr("字号")} value={t.size} min={16} max={160} show={String(t.size)} set={(size) => patch({ size })} />
+    <Slider label={tr("字号")} value={t.size} min={16} max={160} show={String(Math.round(t.size))} set={(size) => patch({ size })} />
     <div className="field"><span>{tr("颜色")}</span>
-      <div className="row">
+      <div className="swatches">
         {['#1f1d1a', '#ffffff', ...COLORS].map((col) => <button key={col} className={`swatch${t.color === col ? ' on' : ''}`} style={{ background: col }} aria-label={col} onClick={() => patch({ color: col })} />)}
       </div>
     </div>
+    <div className="field"><span>{tr("描边")}</span>
+      <div className="swatches">
+        <button className={`swatch clear${t.edge ? '' : ' on'}`} aria-label={tr("不描边")} title={tr("不描边")} onClick={() => patch({ edge: undefined })} />
+        {['#ffffff', '#1f1d1a', ...COLORS].map((col) => <button key={col} className={`swatch${t.edge === col ? ' on' : ''}`} style={{ background: col }} aria-label={col} onClick={() => patch({ edge: col })} />)}
+      </div>
+    </div>
     <div className="field"><span>{tr("底色")}</span>
-      <div className="row">
+      <div className="swatches">
         {['transparent', '#ffffff', '#1f1d1a', ...COLORS].map((col) => <button key={col} className={`swatch${t.bg === col ? ' on' : ''}${col === 'transparent' ? ' clear' : ''}`}
           style={col === 'transparent' ? {} : { background: col }} aria-label={col} onClick={() => patch({ bg: col })} />)}
       </div>
@@ -395,14 +379,6 @@ export const BACKGROUNDS: { c: string; t: string }[] = [
   { c: 'linear-gradient(180deg, #e7f1ff 0%, #fbfdff 70%)', t: '晴空' }, { c: 'radial-gradient(circle at 50% 25%, #3a3157 0%, #15131c 70%)', t: '夜晚' },
   { c: '#1b1b20', t: '深色' }, { c: '#00b140', t: '绿幕' }, { c: 'transparent', t: '透明（给 OBS）' },
 ]
-
-/** the panel folded: a small tab at the right edge, like the tools on the left, saying what the panel holds */
-export function PanelTab({ onOpen }: { onOpen: () => void }) {
-  const { scene, selected } = useScene(), item = scene.items.find((i) => i.id === selected)
-  return <nav className="rail right" onPointerDown={(e) => e.stopPropagation()} aria-label={settingsLabel(item)}>
-    <SidebarToggle side="right" folded label={settingsLabel(item)} onToggle={onOpen} />
-  </nav>
-}
 
 function SceneSettings() {
   const { scene } = useScene()
@@ -425,7 +401,7 @@ function SceneSettings() {
         store.set({ width: r.w, height: r.h, items: arrange({ ...scene, width: r.w, height: r.h, items }) }, 'shape')
       }} />
       <div className="field spaced"><span>{tr("背景")}</span>
-        <div className="row">
+        <div className="swatches">
           {BACKGROUNDS.filter((b) => features.shell || b.c !== 'transparent' || scene.background === 'transparent').map((b) => <button key={b.c} className={`swatch${scene.background === b.c ? ' on' : ''}${b.c === 'transparent' ? ' clear' : ''}`}
             style={b.c === 'transparent' ? {} : { background: b.c }} title={tr(b.t)} aria-label={tr(b.t)} onClick={() => { store.set({ background: b.c, backgroundAsset: undefined }); setPictureError('') }} />)}
           <button className="swatch add" title={tr("用一张图片")} aria-label={tr("用一张图片")} onClick={() => { pictureScene.current = scene.id; pic.current?.click() }}><ImagePlus size={13} /></button>
@@ -434,7 +410,8 @@ function SceneSettings() {
         {!features.shell && scene.background === 'transparent' && <p className="hint">{tr("网页版输出到 OBS 请改用绿幕背景")}</p>}
       </div>
       {(pictureError || background.error) && <p className="error" role="alert">{pictureError || background.error}</p>}
-      <button className="wide" disabled={!characters(scene).length} onClick={() => store.set({ items: arrange(scene) }, 'arrange')}><LayoutGrid size={14} />{tr("自动排好角色")}</button>
+      <div className="row pair"><button disabled={!characters(scene).length} onClick={() => store.set({ items: arrange(scene) }, 'arrange')}><LayoutGrid size={14} />{tr("自动排好角色")}</button>
+        <button onClick={() => void savePicture().catch((e: Error) => ui.say(e.message))}><ImageDown size={14} />{tr("存成图片")}</button></div>
       <Switch label={tr("安全区参考线")} on={scene.guides} set={(guides) => store.set({ guides })} hint={tr("标题安全区（90%）和动作安全区（93%）")} />
       {scene.height > scene.width
         ? <Switch label={tr("抖音 / TikTok 界面遮罩")} on={scene.mask} set={(mask) => store.set({ mask })} hint={tr("顶栏、评论区和右侧按钮会盖住的地方")} />
@@ -444,17 +421,21 @@ function SceneSettings() {
   </>
 }
 
-const KIND_ICON = { character: UserRound, subtitle: Captions, text: Type, image: ImageIcon }
+const KIND_ICON = { character: UserRound, subtitle: Captions, text: Type, image: ImageIcon, widget: Radio }
 
 const itemName = (i: Item, all: Item[]) =>
-  i.kind === 'character' ? i.name : i.kind === 'text' ? i.text.split('\n')[0].slice(0, 80) : i.kind === 'image' ? i.name
+  i.kind === 'character' ? i.name : i.kind === 'text' ? i.text.split('\n')[0].slice(0, 80) : i.kind === 'image' ? i.name : i.kind === 'widget' ? tr(WIDGET_LABEL[i.type])
     : i.of === 'all' ? tr("所有人的字幕") : tr("{0} 的字幕", (all.find((c) => c.id === i.of) as CharacterItem | undefined)?.name ?? '')
 
 /** everything on the stage, the front first: click to select; show / hide and lock on each row */
 function Layers() {
+  const { scene } = useScene()
+  return <Section title={tr("图层（{0}）", scene.items.length)}><LayerRows /></Section>
+}
+function LayerRows() {
   const { scene, selected } = useScene()
   const items = [...scene.items].reverse()
-  return <Section title={tr("图层（{0}）", items.length)}>
+  return <>
     {!items.length && <p className="muted">{tr("还没有东西")}</p>}
     <div className="layers">
       {items.map((i) => {
@@ -466,12 +447,12 @@ function Layers() {
             <button className={`icon${i.locked ? ' keep' : ''}`} title={i.locked ? tr("解锁") : tr("锁定")} onClick={(e) => { e.stopPropagation(); store.patch(i.id, { locked: !i.locked }) }}>
               {i.locked ? <Lock size={14} /> : <LockOpen size={14} />}
             </button>
-            <button className={`icon${i.hidden ? ' keep' : ''}`} title={i.hidden ? tr("显示") : tr("隐藏")} onClick={(e) => { e.stopPropagation(); store.patch(i.id, { hidden: !i.hidden }) }}>
+            <button className="icon keep" title={i.hidden ? tr("显示") : tr("隐藏")} onClick={(e) => { e.stopPropagation(); store.patch(i.id, { hidden: !i.hidden }) }}>
               {i.hidden ? <EyeOff size={14} /> : <Eye size={14} />}
             </button>
           </div>
         )
       })}
     </div>
-  </Section>
+  </>
 }

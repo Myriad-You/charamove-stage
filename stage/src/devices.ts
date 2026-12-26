@@ -28,7 +28,11 @@ export function resetInputs() {
   emit()
 }
 
+let watching = false
+/** the devices, and from then on as they come and go. Not before something asks: listening alone has Chromium start its
+ *  audio and camera services, which stay for good */
 export async function refreshDevices() {
+  if (!watching && navigator.mediaDevices) { watching = true; navigator.mediaDevices.addEventListener('devicechange', () => void refreshDevices()) }
   try { state = { ...state, devices: await navigator.mediaDevices.enumerateDevices(), error: '' } }
   catch (e) { state = { ...state, error: deviceError(tr("设备列表"), e as Error) } }
   emit()
@@ -45,5 +49,3 @@ export function deviceError(what: string, e: Error) {
   if (e.name === 'NotReadableError') return tr("{0}无法打开，请检查是否被其他程序占用", what)
   return tr("{0}没有打开：{1}", what, e.message)
 }
-
-if (navigator.mediaDevices) navigator.mediaDevices.addEventListener('devicechange', () => void refreshDevices())

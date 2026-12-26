@@ -3,18 +3,19 @@ import { LivLivError, type ExpressionOptions, type PlaybackPose } from '@livliv-
 import { refused } from './modelCheck'
 import { startFaceTracking, type FaceTracking } from '@livliv-dev/player/tracking'
 import { createSpeech, startLipSync, type LipSync, type LipSyncOptions, type Speech } from '@livliv-dev/player/voice'
-import { onQuality, pixelRatio } from './quality'
-import { formatOf, makePlayer, setPixelated, sourceOf, type Format, type StagePlayer } from './bodies'
+import { characterRate, characterRatio, onQuality } from './quality'
+import { can, formatOf, makePlayer, setPixelated, sourceOf, type Format, type StagePlayer } from './bodies'
 import { busGain, onMixer } from './mixer'
 import { startInputTracking, type InputTracking } from './inputTracking'
 import { networkSource } from './networkTracking'
 import { gamepadSource } from './gamepad'
 import { deviceError, inputs, microphoneConstraints, onInputs, refreshDevices } from './devices'
 import type { Emotion, Move } from './core/lines'
-import { AUTO_AWAY, participants, store, type CharacterItem, type ModelRef } from './scene'
+import { AUTO_AWAY, outputHides, participants, store, type CharacterItem, type ModelRef } from './scene'
 import { ReactionDirector, type ReactionCue, type ReactionMove, type ReactionPhase } from './reactions'
 import { estimate, say, type Utterance } from './speech'
 import { isOutput, outputOpen, post } from './link'
+import { pictureDrawn } from './output/pictures'
 import { length, livlivLine, type Clip } from './livliv'
 import { activeSpeech, apiVoice, sessionRoute, speakApi, speakLive, speechProviderOf, voiceRoute } from './voiceApi'
 import { crowd, released } from './contexts'
@@ -27,7 +28,9 @@ export const onActors = (f: () => void) => { listeners.add(f); return () => { li
 const changed = () => listeners.forEach((f) => f())
 const frameTaps = new Set<(a: Actor) => void>()
 export const onFrame = (f: (a: Actor) => void) => { frameTaps.add(f); return () => { frameTaps.delete(f) } }
-export type Heard = { who: string; blob: Blob; start: number; stop: number | null; ready?: Promise<unknown>; gain: { at: number; value: number }[] }
+export type Heard = { who: string; blob: Blob; start: number; stop: number | null; ready?: Promise<unknown>; gain: { at: number; value: number }[]
+  /** it plays on through a wait the video leaves out (a sound effect): its stop and its gains fall as long after its start as they did */
+  through?: boolean }
 const heardTaps = new Set<(h: Heard) => void>()
 export const onHeard = (f: (h: Heard) => void) => { heardTaps.add(f); return () => { heardTaps.delete(f) } }
 export type Take = { text: string; seconds: number; clip: Clip | null; aloud: boolean; mute?: boolean }
@@ -109,8 +112,9 @@ export class Actor {
     this.format = formatOf(item.model)
     this.player = makePlayer(canvas, this.format, { renderWhenHidden: !isOutput && !item.remote, autoplay: !isOutput && !item.remote, idle: !isOutput && !item.remote && (item.driver === 'pointer' || item.tuning.idle) })
     if (!isOutput && !item.remote) this.player.parameterProfile = item.tuning.tracking
-    this.player.maxPixelRatio = pixelRatio()
-    this.offQuality = onQuality(() => { this.player.maxPixelRatio = pixelRatio() })
+    this.small = !!item.hidden
+    this.player.maxPixelRatio = characterRatio(this.small)
+    this.offQuality = onQuality(() => { this.player.maxPixelRatio = characterRatio(this.small); this.player.maxFrameRate = characterRate(!!this.item.hidden) })
     this.lastPose = this.player.getPose()
     this.voice = createSpeech(this.player, this.speechOptions)
     this.reactions = new ReactionDirector({
@@ -142,6 +146,7 @@ export class Actor {
       this.lastPose = pose
       if (!this.stepping) this.loopAt = performance.now()
       if (outputOpen()) post({ t: 'pose', id: this.item.id, pose })
+      pictureDrawn(this.item.id, canvas)
       for (const f of frameTaps) f(this)
     }
     if (!isOutput) {
@@ -246,7 +251,9 @@ export class Actor {
   keepUp(now: number) {
     if (isOutput || this.item.remote || this.disposed || this.status !== 'ready' || !this.player.playing) return
     if (now - this.loopAt < (document.hidden ? 150 : 1000)) { this.stepAt = 0; return }
-    const dt = this.stepAt ? Math.min(0.05, (now - this.stepAt) / 1000) : 1 / 30
+    const gap = 1000 / this.player.maxFrameRate  // the clock ticks every 33 ms; one drawn less often waits for its turn
+    if (this.stepAt && now - this.stepAt < gap - 10) return
+    const dt = this.stepAt ? Math.min(Math.max(0.05, gap / 500), (now - this.stepAt) / 1000) : 1 / 30
     this.stepAt = now; this.stepping = true
     try {
       const draw = (this.player as unknown as { draw?: (dt: number) => void }).draw
@@ -316,7 +323,8 @@ export class Actor {
   }
 
   follow(pose: PlaybackPose) {
-    const now = performance.now(), dt = Math.min(0.05, (now - this.followedAt) / 1000)
+    // a friend's hidden character sends its pose every 62 ms (quality.ts): its hair keeps to the clock all the same
+    const now = performance.now(), dt = Math.min(0.125, (now - this.followedAt) / 1000)
     this.followedAt = now
     this.lastPose = pose
     if (this.status === 'ready') this.player.renderPose(pose, dt)
@@ -326,6 +334,30 @@ export class Actor {
   /** the model again, after it failed to load (a download that broke off): the demo card's 重试 (shell/demoStart.ts) */
   reload() { if (this.status !== 'error' || this.disposed) return; this.model = ''; void this.sync(this.item) }
 
+  /** drawn on next to nothing (quality.ts): hidden for a while */
+  private small: boolean
+  private shrinking = 0
+  /** Hidden, its canvas gives its memory up, but not at once: the output window copies it, and shows it until it hears
+   *  that it is hidden */
+  private size() {
+    if (!this.item.hidden) { clearTimeout(this.shrinking); this.shrinking = 0; this.small = false }
+    else if (!this.small && !this.shrinking) {
+      const wait = (told: boolean) => {
+        this.shrinking = window.setTimeout(() => {
+          if (!told) { wait(outputHides(this.item.id)); return }
+          this.shrinking = 0; this.small = true; this.player.maxPixelRatio = characterRatio(true)
+        }, 500)
+      }
+      wait(false)
+    }
+    this.player.maxPixelRatio = characterRatio(this.small)
+  }
+  /** hidden or not, its picture and where its parts are, as at its size: for a still of it, or a prop put on it */
+  fullSize() {
+    if (!this.small || this.status !== 'ready') return
+    this.small = false; this.size(); this.player.resize()
+  }
+
   async sync(item: CharacterItem) {
     const gazeChanged = item.gaze !== this.item.gaze
     const mutedChanged = item.muted !== this.item.muted
@@ -333,6 +365,9 @@ export class Actor {
     this.item = item
     if (item.reactions?.enabled === false || item.reactions?.intensity === 0 || !['auto', 'mic'].includes(item.driver)) this.reactions.stop()
     if (this.listening && item.reactions?.listen === false) this.reactions.stop()
+    this.player.maxFrameRate = characterRate(!!item.hidden)
+    const shown = this.small && !item.hidden
+    this.size()
     this.player.bodyMotion = item.tuning.bodyMotion
     setPixelated(this.player, item.tuning.pixelated)
     if (!isOutput && !item.remote) Object.assign(this.player.view, item.tuning.view)
@@ -346,6 +381,8 @@ export class Actor {
     if (mutedChanged && item.muted && item.voice.source === 'system') this.silence()
     if (gazeChanged) this.rest()
     const key = JSON.stringify(item.model)
+    // shown again, it is drawn at its size at once, before the page or the output window shows its small picture
+    if (shown && this.status === 'ready') this.player.resize()
     if (key !== this.model) { this.model = key; await this.load(item.model) }
     if (!this.disposed && !isOutput && !this.item.remote) await this.drive()
   }
@@ -567,9 +604,9 @@ export class Actor {
   dispose() {
     this.liveVoice?.close()
     this.disposed = true; this.driverRun++
-    clearTimeout(this.expressionExpiry); if (this.glancing) clearTimeout(this.glancing.timer); this.silence(); this.offInputs(); this.offQuality(); this.offMixer(); this.stopDriver?.()
+    clearTimeout(this.expressionExpiry); clearTimeout(this.shrinking); if (this.glancing) clearTimeout(this.glancing.timer); this.silence(); this.offInputs(); this.offQuality(); this.offMixer(); this.stopDriver?.()
     this.micStream?.getTracks().forEach((t) => t.stop())
-    const live = this.format !== 'png' && !this.player.contextLost  // a PNGTuber draws in 2D
+    const live = can(this.format).webgl && !this.player.contextLost
     this.voice.dispose(); this.player.dispose({ release: true })
     if (actors.get(this.item.id) === this) actors.delete(this.item.id)
     changed()

@@ -27,7 +27,7 @@ try {
   await page.locator('.topbar').waitFor()
   await page.addInitScript(() => { if (!localStorage.getItem('livliv-stage:locale')) localStorage.setItem('livliv-stage:locale', 'zh-Hans'); localStorage.setItem('livliv-stage:coached', '1') }); await page.reload(); await page.locator('.topbar').waitFor()
   const initial = await page.evaluate(() => window.livlivDesktop.tracking.get()); assert.equal(initial.settings.enabled, false); assert.equal(initial.listening, false)
-  await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.stage-api .switch').click()
+  await page.locator('.topbar .more-button').click(); await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.stage-api .switch').click()
   const api = await wait(() => page.evaluate(() => window.livlivDesktop.stageApi.get()), (s) => s.enabled && s.port, 'test API did not open')
   const state = async () => { const r = await fetch('http://127.0.0.1:' + api.port + '/api/stage/state', { headers: { Authorization: 'Bearer ' + api.token } }); assert.equal(r.status, 200); return (await r.json()).state }
   await page.locator('.settings-head button[data-close]').click(); await page.getByRole('button', { name: '模板', exact: true }).click(); await page.locator('.topbar .dropdown').getByRole('button', { name: /^双人聊天/ }).click()
@@ -73,9 +73,9 @@ try {
   // Translate through the actual settings selector, preserving the open network form.
   report.locales = []
   for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja']) {
-    await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.language-select').selectOption(locale); await page.locator('.settings-head button[data-close]').click(); await panel.scrollIntoViewIfNeeded(); await page.screenshot({ path: join(artifacts, locale + '.png') }); assert.equal(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), true, locale); report.locales.push(locale)
+    await page.locator('.topbar .more-button').click(); await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.language-select').selectOption(locale); await page.locator('.settings-head button[data-close]').click(); await panel.scrollIntoViewIfNeeded(); await page.screenshot({ path: join(artifacts, locale + '.png') }); assert.equal(await panel.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), true, locale); report.locales.push(locale)
   }
-  await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.language-select').selectOption('zh-Hans'); await page.locator('.stage-api .switch').click(); await page.locator('.settings-head button[data-close]').click()
+  await page.locator('.topbar .more-button').click(); await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.language-select').selectOption('zh-Hans'); await page.locator('.stage-api .switch').click(); await page.locator('.settings-head button[data-close]').click()
   await page.waitForTimeout(550); await page.reload(); await page.locator('.topbar').waitFor(); const restored = await page.evaluate(() => window.livlivDesktop.tracking.get()); assert.equal(restored.settings.enabled, false); assert.equal(restored.listening, false); assert.equal((await page.evaluate(() => window.livlivDesktop.stageApi.get())).enabled, false)
   assert.equal(upstream.some((url) => /\/say|\/audio\/|\/chat\/completions/.test(url)), false); assert.deepEqual(errors, []); report.errors = errors
   await writeFile(join(artifacts, 'results.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify(report, null, 2))

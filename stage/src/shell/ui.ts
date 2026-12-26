@@ -3,12 +3,19 @@
 // note shown for a moment. Components read it with useUi() and change it through ui.*.
 import { useSyncExternalStore } from 'react'
 
-export type Pop = null | 'add' | 'settings' | 'templates' | 'help' | 'record' | 'output' | 'live' | 'realtime' | 'collab' | 'scenes' | 'mixer' | 'checklist' | 'start-options' | 'start' | 'more'
+export type Pop = null | 'add' | 'widgets' | 'sounds' | 'settings' | 'templates' | 'help' | 'record' | 'output' | 'live' | 'realtime' | 'collab' | 'scenes' | 'mixer' | 'checklist' | 'start-options' | 'start' | 'more'
 export type SettingsTab = 'general' | 'ai' | 'hotkeys' | 'account'
 export type ModelTab = 'chat' | 'speech' | 'realtime'
 
+export type Materials = 'one' | 'set' | 'picture'
+
 export type UiState = {
   pop: Pop
+  /** the page the 直播素材 card is on, or was left on */
+  materials: Materials
+  /** 放一个角色 and 请朋友上台 are two pages of one card (OntoStage.tsx): the one left for the other waits, with what was
+   *  typed, until the card closes */
+  beside: boolean
   /** the settings card opened from a panel or card: saving or closing it goes back there. AI 直播, 联播, the mixer and
    *  录制 wait behind it as they were (kept, hidden); 实时语音 and the model card open afresh */
   back: Pop
@@ -32,8 +39,9 @@ export type UiState = {
   blankScene: string | null
 }
 
-let state: UiState = { pop: null, back: null, detourBack: null, settingsTab: 'general', settingsModel: 'chat', forStart: false, voiceSetup: undefined, log: false, logView: 'history', castOpen: false, note: '', blankScene: null }
+let state: UiState = { pop: null, materials: 'one', beside: false, back: null, detourBack: null, settingsTab: 'general', settingsModel: 'chat', forStart: false, voiceSetup: undefined, log: false, logView: 'history', castOpen: false, note: '', blankScene: null }
 const listeners = new Set<() => void>()
+const onto = (pop: Pop) => pop === 'add' || pop === 'collab'
 
 /** one change, told once. A card other than settings takes the settings' way back and voice with it; a card other than
  *  the 直播间 card or the start options, the checklist's */
@@ -41,6 +49,7 @@ function set(change: Partial<UiState> | ((now: UiState) => Partial<UiState>)) {
   const patch = typeof change === 'function' ? change(state) : change, next = { ...state, ...patch }
   if ('pop' in patch) {
     if (next.pop !== 'settings') { next.back = null; next.voiceSetup = undefined }
+    next.beside = onto(next.pop) && onto(state.pop) && (state.beside || next.pop !== state.pop)
     if (next.pop !== 'live' && next.pop !== 'start-options') next.detourBack = null
   }
   state = next
@@ -55,6 +64,11 @@ export const ui = {
   setPop(pop: Pop) { set({ pop }) },
   /** opens a card, or closes it when it is open; settings opens on 通用 */
   toggle(pop: Pop) { set((now) => ({ ...(pop === 'settings' ? { forStart: false, settingsTab: 'general' as const } : {}), pop: now.pop === pop ? null : pop })) },
+  /** is this page of the 直播素材 card in sight? */
+  showing: (page: Materials) => state.pop === 'widgets' && state.materials === page,
+  /** what a page of that card has to say while it is not in sight: at the bottom of the window, long enough to be read;
+   *  a closed card opens on that page next */
+  sayFor(page: Materials, note: string) { if (ui.showing(page)) return; if (state.pop !== 'widgets') set({ materials: page }); ui.say(note, 7000) },
   /** a card counts as open while settings opened from it is in front */
   kept: (pop: Pop) => state.pop === pop || (state.pop === 'settings' && state.back === pop),
   /** Settings → 连接 at one of its sections; from a card it goes back there, for a start it goes on with the start */
@@ -63,5 +77,5 @@ export const ui = {
   closeSettings() { set((now) => ({ forStart: false, settingsTab: 'general', pop: now.back })) },
   /** a card opened from the checklist: closing it goes back there */
   detour(pop: Pop) { set({ detourBack: 'checklist', pop }) },
-  say(note: string) { set({ note }); window.setTimeout(() => set((now) => ({ note: now.note === note ? '' : now.note })), 3200) },
+  say(note: string, ms = 3200) { set({ note }); window.setTimeout(() => set((now) => ({ note: now.note === note ? '' : now.note })), ms) },
 }

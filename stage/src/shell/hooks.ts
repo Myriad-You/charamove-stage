@@ -28,7 +28,11 @@ export function useShortcuts(keys: Keys) {
         const x = [...document.querySelectorAll<HTMLButtonElement>('.popover button[data-close], .card.transcript button[data-close]')].find((button) => button.getClientRects().length > 0)
         if (x) { x.click(); return }
       }
-      if (t.closest('input, textarea, select, [contenteditable="true"]') || (e.key === ' ' && t.closest('button'))) return
+      if (t.closest('input, textarea, select, [contenteditable="true"]') || (e.code === 'Space' && t.closest('button, summary'))) {
+        // a switch in a menu isn't typing
+        if (e.key === 'Escape' && t.closest('.shots-menu')) k0.current.escape()
+        return
+      }
       const K = k0.current, mod = e.metaKey || e.ctrlKey, id = store.selected(), k = e.key.toLowerCase()
       if (e.key === 'Escape') { K.escape(); return }
       if (e.key === '?') { K.help(); return }
@@ -37,7 +41,7 @@ export function useShortcuts(keys: Keys) {
       if (mod && e.key === '\\') { e.preventDefault(); K.bare(); return }
       if (e.shiftKey && e.code === 'Digit1') { e.preventDefault(); K.zoom('fit'); return }
       if (e.shiftKey && e.code === 'Digit0') { e.preventDefault(); K.zoom(1); return }
-      if (e.code === 'Space' && !t.closest('button')) {
+      if (e.code === 'Space') {
         e.preventDefault()
         const c = conversation()
         if (!characters(store.get()).some((x) => x.lines === 'ai')) actors.forEach((a) => { if (a.item.lines === 'me') a.calibrate() })
@@ -64,7 +68,7 @@ export function useShortcuts(keys: Keys) {
       const step = e.shiftKey ? 10 : 1
       const d = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key]
       const it = store.get().items.find((i) => i.id === id)
-      if (d && it) { e.preventDefault(); store.patch(id, it.kind === 'image' ? moveImage(it, imageGeometry(it, store.get(), propSource), d[0], d[1]) : { x: it.x + d[0], y: it.y + d[1] }) }
+      if (d && it) { e.preventDefault(); store.place(id, it.kind === 'image' ? moveImage(it, imageGeometry(it, store.get(), propSource), d[0], d[1]) : { x: it.x + d[0], y: it.y + d[1] }) }
     }
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
@@ -83,4 +87,10 @@ export function useNarrow() {
   const [narrow, setNarrow] = useState(() => typeof matchMedia === 'function' && matchMedia(query).matches)
   useEffect(() => { const list = matchMedia(query), change = () => setNarrow(list.matches); list.addEventListener('change', change); return () => list.removeEventListener('change', change) }, [])
   return narrow
+}
+/** the window's size, followed */
+export function useWindowSize() {
+  const [size, setSize] = useState(() => ({ w: innerWidth, h: innerHeight }))
+  useEffect(() => { const change = () => setSize({ w: innerWidth, h: innerHeight }); change(); addEventListener('resize', change); return () => removeEventListener('resize', change) }, [])
+  return size
 }

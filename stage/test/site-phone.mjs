@@ -42,7 +42,7 @@ try {
 
     // editing with the add card open, narrowed: still editing, the card still open; widened again: the same
     await page.locator('.start-overlay [data-close]').click().catch(() => {})
-    await page.locator('.rail button.tool', { hasText: '角色' }).click()
+    await page.locator('[data-tool=add]').click()
     await page.locator('.popover.add').waitFor()
     await page.setViewportSize(narrow)
     await page.waitForFunction(() => document.querySelector('.app')?.classList.contains('narrow'))

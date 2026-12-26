@@ -16,6 +16,10 @@ import { deviceError, inputs, microphoneConstraints, onInputs } from './devices'
 import { onRemoteSounds, remoteSounds } from './collab/streams'
 import { onThrown } from './throws'
 import type { Flight } from './throwPlan'
+import { liveNow, onLive, onRung, type Live } from './widgetFeed'
+import { onSound } from './sounds'
+import { onWipe } from './cut'
+import { HOLD, type Taped } from './wipe'
 
 /** a pose at `t` seconds into the take: the params in the track's key order, the move (x, y, s; a full-body
  *  character's crouch and dip after them: its feet stay on the ground), the expressions */
@@ -42,6 +46,11 @@ export type Take = {
   clips: Heard[]
   /** audience throws (throws.ts): each flight when thrown, null when all were cleared */
   throws: { t: number; f: Flight | null }[]
+  /** what the 直播素材 showed, each time it changed (widgetFeed.ts); clock: Date.now() less performance.now() */
+  widgets?: { t: number; live: Live }[]
+  clock?: number
+  /** the curtains between scenes (cut.ts), the first behind */
+  wipes?: Taped[]
   mic: { blob: Blob; at: number } | null
   remote: { blob: Blob; at: number; gain: { at: number; value: number }[] }[]
 }
@@ -54,6 +63,19 @@ export function onTape(take: Pick<Take, 't0' | 'cuts'>, ms: number) {
     else if (ms > c.from) { out -= ms - c.from; break }
   }
   return out / 1000
+}
+
+/** where a sound is in the video: its start, its stop (null: its own end) and its gains (s) */
+export function clipOnTape(take: Pick<Take, 't0' | 'cuts'>, c: Pick<Heard, 'start' | 'stop' | 'gain' | 'through'>) {
+  const at = onTape(take, c.start), on = (ms: number) => c.through ? at + (ms - c.start) / 1000 : onTape(take, ms)
+  return { at, until: c.stop === null ? null : on(c.stop), gain: c.gain.map((g) => ({ at: on(g.at), value: g.value })) }
+}
+
+/** the other way round: when a second of the video was (performance.now()) */
+export function offTape(take: Pick<Take, 't0' | 'cuts'>, t: number) {
+  let ms = take.t0 + t * 1000
+  for (const c of take.cuts) if (ms > c.from && Number.isFinite(c.to)) ms += c.to - c.from
+  return ms
 }
 
 /** the longest take: about 45 MB of poses for three characters, an 8 Mbit/s video of some 600 MB */
@@ -103,7 +125,7 @@ export async function record(mic: boolean, inputStatus?: (error: Error | null) =
   if (microphone) { offInput = onInputs(switchMicrophone); switchMicrophone() }
 
   const t0 = performance.now()
-  const take: Take = { t0, cuts: [], seconds: 0, tracks: new Map(), scenes: [{ t: 0, scene: store.get() }], convs: [], clips: [], throws: [], mic: null, remote: [] }
+  const take: Take = { t0, cuts: [], seconds: 0, tracks: new Map(), scenes: [{ t: 0, scene: store.get() }], convs: [], clips: [], throws: [], widgets: [{ t: 0, live: liveNow() }], wipes: [], clock: Date.now() - t0, mic: null, remote: [] }
   const sec = () => onTape(take, performance.now())
   let waiting: Cut | null = null
   const soundsNow = () => [...remoteSounds(), ...[...actors.values()].flatMap((actor) => actor.liveAudio ? [{ id: 'realtime:' + actor.item.id, stream: actor.liveAudio, volume: 1 }] : [])]
@@ -134,6 +156,14 @@ export async function record(mic: boolean, inputStatus?: (error: Error | null) =
     store.subscribe(() => { const s = store.get(); if (s !== take.scenes.at(-1)!.scene) take.scenes.push({ t: sec(), scene: s }) }),
     onConv(conv),
     onHeard((h) => take.clips.push(h)),
+    onSound((h) => take.clips.push(h)),
+    onLive(() => take.widgets!.push({ t: sec(), live: liveNow() })),
+    onRung((r) => take.clips.push({ who: 'widget', blob: r.blob, start: r.at, stop: null, gain: [{ at: r.at, value: r.volume }] })),
+    onWipe((p) => {
+      const on = (at: number) => onTape(take, at - take.clock!), one: Taped = { id: p.id, wipe: p.wipe, at: on(p.at), cover: p.open === null ? null : on(p.open - HOLD) }
+      const i = take.wipes!.findIndex((w) => w.id === p.id)
+      if (i < 0) take.wipes!.push(one); else take.wipes![i] = { ...one, at: take.wipes![i].at }
+    }),
     onThrown((f, ago) => take.throws.push({ t: sec() - ago / 1000, f })),
   ]
   // Keep the original source for export even when a friend leaves and releases their session assets.

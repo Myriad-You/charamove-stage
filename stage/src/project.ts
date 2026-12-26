@@ -1,8 +1,10 @@
+import { WIDGETS, type WidgetType } from './widgets'
 import { PRODUCT } from './core/product'
 import { modelFiles } from '@livliv-dev/player'
 import { archivePath, packFiles, PROJECT_LIMIT, unpackFiles } from './archive'
 import { backgroundUrl, cacheAsset, imageBackground, inspectPicture } from './assets'
 import { formatOf, sourceOf, type Format } from './bodies'
+import { isFormat } from './bodies/formats'
 import { getAsset, importAssets, kept, type StoredAsset, type StoredModel } from './vault'
 import { emptyScene, loadable, localModels, persistentScene, shareCast, uid, type Project, type Scene } from './scene'
 import { modelId } from './livliv'
@@ -10,6 +12,7 @@ import { sampleAt } from './samples'
 import { tr } from './i18n'
 import { readAudienceRules } from './triggers'
 import { readAttachment } from './attachmentData'
+import { readHole } from './hole'
 
 type Model = { id: string; name: string; format: Format; files: { path: string; entry: string; type: string }[] }
 type Picture = { id: string; name: string; type: string; entry: string }
@@ -17,7 +20,6 @@ type Manifest = Project & { format: 'livliv-stage-project'; version: 1; models: 
 const bad = () => new Error(tr('项目内容无效或缺少素材'))
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)
 const text = (value: unknown, max = 160): value is string => typeof value === 'string' && value.length > 0 && value.length <= max
-const formats: Format[] = ['livliv', 'vrm', 'png']
 function plainBackground(value: string) {
   if (value === 'transparent' || /^#(?:[a-f\d]{3}|[a-f\d]{4}|[a-f\d]{6}|[a-f\d]{8})$/i.test(value)) return true
   if (!/^(?:linear|radial)-gradient\([a-z\d\s#%.,+\-()/]*\)$/i.test(value)) return false
@@ -67,7 +69,9 @@ export async function projectFile(project: Project, signal?: AbortSignal, progre
       }
     }
     if (blob.size > 64 * 2 ** 20) throw bad()
-    id = 'p' + pictures.length
+    // never one another file has: saved again by a version that doesn't know what names it (a gift's picture, a curtain's
+    // sticker), it is then missing, not some other picture
+    id = 'p' + uid()
     const entry = 'pictures/' + id
     pictures.push({ id, name, type: blob.type || 'application/octet-stream', entry })
     pictureKeys.set(source, id); add(entry, blob); return id
@@ -103,7 +107,19 @@ export async function projectFile(project: Project, signal?: AbortSignal, progre
       } else if (item.kind === 'image') {
         const id = await picture(item.asset, item.url, item.name)
         item.asset = id; item.url = 'picture:' + id
+      } else if (item.kind === 'widget' && item.type === 'alert') {
+        // new ones, not changed where they are: a copied alert has the same pictures as the one it came from. One that
+        // isn't kept here any more is left out, as a curtain's sticker is
+        const art: typeof item.art = []
+        for (const pic of item.art ?? []) { const id = pic && await getAsset(pic.asset) && await picture(pic.asset, pic.url, tr('礼物图')); art.push(id ? { asset: id, url: 'picture:' + id } : null) }
+        if (item.art) item.art = art.some(Boolean) ? art : undefined
       }
+    }
+    // a curtain's sticker that isn't kept here any more is left out: it goes without, and the project is saved
+    if (scene.wipe) {
+      const stickers: typeof scene.wipe.stickers = []
+      for (const [i, { key, url }] of scene.wipe.stickers.entries()) if (await getAsset(key)) { const id = await picture(key, url, tr('贴纸 {0}', i + 1)); stickers.push({ key: id, url: 'picture:' + id }) }
+      scene.wipe = { ...scene.wipe, stickers }
     }
   }
   signal?.throwIfAborted()
@@ -117,6 +133,7 @@ function validateAttachments(value: Record<string, unknown>) {
   for (const item of items) if (record(item) && item.kind === 'image') {
     if (item.rotation !== undefined && (typeof item.rotation !== 'number' || !Number.isFinite(item.rotation) || Math.abs(item.rotation) > 1e6)) throw bad()
     if (item.flip !== undefined && typeof item.flip !== 'boolean') throw bad()
+    if (item.hole !== undefined && !readHole(item.hole)) throw bad()
     if (item.attachment !== undefined) {
       const attachment = readAttachment(item.attachment)
       if (!attachment || !items.some((c) => record(c) && c.kind === 'character' && c.id === attachment.of)) throw bad()
@@ -137,11 +154,12 @@ function sceneFrom(value: unknown, packed: boolean): Scene {
   for (const item of value.items) {
     if (!record(item) || !text(item.id) || ids.has(item.id)) throw bad()
     ids.add(item.id)
+    if (item.group !== undefined && !text(item.group)) throw bad()
     for (const name of ['x', 'y', 'w', 'h']) if (typeof item[name] !== 'number' || !Number.isFinite(item[name]) || Math.abs(item[name] as number) > 1e6 || ((name === 'w' || name === 'h') && ((item[name] as number) <= 0 || (item[name] as number) > 16384))) throw bad()
     if (item.kind === 'character') {
       if ((typeof item.name !== 'string' || item.name.length > 256) || typeof item.persona !== 'string' || !record(item.model) || !record(item.voice)) throw bad()
       const ref = item.model
-      if (packed ? ref.type !== 'files' || !text(ref.key) || !formats.includes(ref.format as Format) : ref.type === 'files' ? !text(ref.key) : ref.type !== 'url' || !text(ref.url, 8192)) throw bad()
+      if (packed ? ref.type !== 'files' || !text(ref.key) || !isFormat(ref.format) : ref.type === 'files' ? !text(ref.key) : ref.type !== 'url' || !text(ref.url, 8192)) throw bad()
       if (ref.livlivId !== undefined && !text(ref.livlivId)) throw bad()
       if (ref.sampleId !== undefined && !text(ref.sampleId)) throw bad()
       if (item.remote || !['auto', 'face', 'replay', 'mic', 'pointer', 'gamepad', 'network'].includes(String(item.driver)) || !['ai', 'me', 'none'].includes(String(item.lines))) throw bad()
@@ -149,8 +167,9 @@ function sceneFrom(value: unknown, packed: boolean): Scene {
       for (const field of ['mirror', 'shadow', 'muted', 'readAloud']) if (typeof item[field] !== 'boolean') throw bad()
       if (!['auto', 'livliv', 'api', 'system'].includes(String(item.voice.source)) || typeof item.voice.name !== 'string' || typeof item.voice.api !== 'string' || typeof item.voice.livliv !== 'string' || !Number.isFinite(item.voice.pitch) || !Number.isFinite(item.voice.rate)) throw bad()
     } else if (item.kind === 'image') { if (typeof item.url !== 'string' || typeof item.name !== 'string' || (packed && !text(item.asset))) throw bad() }
-    else if (item.kind === 'text') { if (typeof item.text !== 'string' || !Number.isFinite(item.size)) throw bad() }
+    else if (item.kind === 'text') { if (typeof item.text !== 'string' || !Number.isFinite(item.size) || [item.font, item.edge, item.align].some((v) => v !== undefined && typeof v !== 'string')) throw bad() }
     else if (item.kind === 'subtitle') { if (typeof item.of !== 'string' || !Number.isFinite(item.size)) throw bad() }
+    else if (item.kind === 'widget') { if (!WIDGETS.includes(item.type as WidgetType)) throw bad() }
     else throw bad()
   }
   validateAttachments(value)
@@ -173,6 +192,7 @@ export async function openProject(file: File, signal?: AbortSignal): Promise<{ p
     if (!legacy) throw bad()
     const scene = sceneFrom(legacy, false), here = new Set((await kept()).map((k) => k.key))
     for (const item of scene.items) if (item.kind === 'character') item.profileId = uid()
+    delete scene.wipe  // these files are from before there was one
     const items = scene.items.filter((i) => i.kind !== 'image' || pictureUrl(i.url)), bg = backgroundUrl(scene.background)
     const background = plainBackground(scene.background) || (bg && pictureUrl(bg) && scene.background === imageBackground(bg)) ? scene.background : emptyScene().background
     const left = [...scene.items.filter((i) => !items.includes(i)).map((i) => i.kind === 'image' && i.url), ...(background === scene.background ? [] : [scene.background])]
@@ -194,7 +214,7 @@ export async function openProject(file: File, signal?: AbortSignal): Promise<{ p
   if (ids.size !== scenes.length || !ids.has(raw.active) || scenes.some((s) => s.width !== scenes[0].width || s.height !== scenes[0].height)) throw bad()
   const models: StoredModel[] = [], assets: StoredAsset[] = [], modelKeys = new Map<string, { key: string; format: Format }>(), pictureKeys = new Map<string, string>(), used = new Set(['project.json'])
   for (const model of raw.models) {
-    if (!record(model) || !text(model.id) || modelKeys.has(model.id) || (typeof model.name !== 'string' || model.name.length > 256) || !formats.includes(model.format as Format) || !Array.isArray(model.files) || !model.files.length) throw bad()
+    if (!record(model) || !text(model.id) || modelKeys.has(model.id) || (typeof model.name !== 'string' || model.name.length > 256) || !isFormat(model.format) || !Array.isArray(model.files) || !model.files.length) throw bad()
     const entries: [string, Blob][] = [], paths = new Set<string>(); let bytes = 0
     for (const f of model.files) {
       if (!record(f) || !text(f.path, 1024) || !archivePath(f.path) || !text(f.entry, 1200) || f.entry !== 'models/' + model.id + '/' + f.path || typeof f.type !== 'string' || !archive.has(f.entry) || used.has(f.entry) || paths.has(f.path)) throw bad()
@@ -232,8 +252,13 @@ export async function openProject(file: File, signal?: AbortSignal): Promise<{ p
         const key = pictureKeys.get(item.asset!)
         if (!key) throw bad()
         item.asset = key; item.url = 'picture:' + key
+      } else if (item.kind === 'widget' && item.type === 'alert') {
+        const art = item.art?.map((pic) => { const key = pic && pictureKeys.get(pic.asset); return key ? { asset: key, url: 'picture:' + key } : null })
+        item.art = art?.some(Boolean) ? art : undefined
       }
     }
+    // one saved again by a version that doesn't know of it names pictures that aren't in the file: left out, as above
+    if (scene.wipe) scene.wipe = { ...scene.wipe, stickers: scene.wipe.stickers.flatMap((s) => { const key = pictureKeys.get(s.key); return key ? [{ key, url: 'picture:' + key }] : [] }) }
   }
   for (const asset of assets) { signal?.throwIfAborted(); await inspectPicture(asset.blob) }
   signal?.throwIfAborted()
@@ -242,7 +267,11 @@ export async function openProject(file: File, signal?: AbortSignal): Promise<{ p
   const imageUrls = new Map(assets.map((asset) => [asset.key, cacheAsset(asset)]))
   for (const scene of scenes) {
     if (scene.backgroundAsset) scene.background = imageBackground(imageUrls.get(scene.backgroundAsset)!)
-    for (const item of scene.items) if (item.kind === 'image' && item.asset) item.url = imageUrls.get(item.asset)!
+    for (const item of scene.items) {
+      if (item.kind === 'image' && item.asset) item.url = imageUrls.get(item.asset)!
+      else if (item.kind === 'widget' && item.type === 'alert') for (const pic of item.art ?? []) if (pic) pic.url = imageUrls.get(pic.asset)!
+    }
+    if (scene.wipe) scene.wipe = { ...scene.wipe, stickers: scene.wipe.stickers.map((s) => ({ key: s.key, url: imageUrls.get(s.key)! })) }
   }
   const active = scenes.find((s) => s.id === raw.active)!
   return { project: { active: active.id, scenes: shareCast(scenes, active) }, missing: 0, dropped: 0 }

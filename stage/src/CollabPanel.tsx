@@ -8,6 +8,7 @@ import { decodeInvite } from './collab/protocol'
 import { room, useRoom, type PeerState } from './collab/session'
 import { unlockSounds, useAudioBlocked } from './collab/streams'
 import { CollabService, useCollabService } from './CollabService'
+import { OntoStageHead } from './shell/OntoStage'
 
 const relayOf = (code: string) => { try { return new URL(decodeInvite(code).server).host } catch { return '' } }
 const statusOf = (peer: PeerState) => peer.phase === 'ready' ? tr("已同台") : peer.phase === 'receiving' ? tr("接收角色 {0}%", Math.round(peer.progress * 100)) : peer.phase === 'loading' ? tr("载入角色") : peer.phase === 'error' ? peer.error : tr("正在连接")
@@ -21,7 +22,9 @@ export function CollabPanel({ onClose, onSettings }: { onClose: () => void; onSe
   const cast = participants(scene).filter((character) => !character.remote)
   const [tab, setTab] = useState<'create' | 'join'>('create')
   const [name, setName] = useState(() => localStorage.getItem('livliv-stage:person') || '')
-  const [characterId, setCharacter] = useState(() => cast.some((character) => character.id === selected) ? selected! : cast[0]?.id || '')
+  // until one is picked here, the selected one: this page is ready before it shows, and the stage may change meanwhile
+  const [picked, setCharacter] = useState('')
+  const characterId = [picked, selected].find((id) => cast.some((character) => character.id === id)) || cast[0]?.id || ''
   const [microphone, setMicrophone] = useState(true)
   const [server, setServer] = useState(() => localStorage.getItem('livliv-stage:relay') || 'ws://127.0.0.1:5234/room')
   const [invite, setInvite] = useState(''), [copied, setCopied] = useState(false), [copyError, setCopyError] = useState('')
@@ -44,8 +47,9 @@ export function CollabPanel({ onClose, onSettings }: { onClose: () => void; onSe
     if ((service.local && state.role === 'host') || (state.invite && [service.state.localUrl, ...service.state.urls].includes(decodeInvite(state.invite).server))) room.leave()
     await service.stop()
   }
-  return <div className="card popover collab-panel" role="dialog" aria-label={tr("好友联播")} onPointerDown={(event) => event.stopPropagation()}>
-    <header className="card-head"><div><h2>{tr("好友联播")}</h2><p className="hint">{tr("各自演自己的角色，一起同台")}</p></div><button className="icon" data-close="true" aria-label={tr("关闭")} onClick={onClose}><X size={16} /></button></header>
+  return <div className="card popover collab-panel" role="dialog" aria-label={tr("请朋友上台")} onPointerDown={(event) => event.stopPropagation()}>
+    <OntoStageHead page="collab" onClose={onClose} />
+    <p className="hint collab-about">{tr("各自演自己的角色，一起同台")}</p>
     {!active ? <>
       <div className="seg collab-tabs"><button disabled={service.busy} className={tab === 'create' ? 'on' : ''} onClick={() => setTab('create')}>{tr("邀请朋友")}</button><button disabled={service.busy} className={tab === 'join' ? 'on' : ''} onClick={() => setTab('join')}>{tr("加入好友联播")}</button></div>
       <label className="field"><span>{tr("你的名字")}</span><input disabled={service.busy} value={name} maxLength={24} placeholder={tr("朋友怎么称呼你")} onChange={(event) => setName(event.target.value)} /></label>

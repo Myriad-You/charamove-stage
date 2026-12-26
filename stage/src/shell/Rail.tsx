@@ -1,6 +1,6 @@
-// The tools on the left (a character, a caption, text, a picture) and the card that adds a character.
+// The tools in the bar over the stage that add things (a caption, text, overlays, a picture), and the card that adds a character.
 import { useEffect, useRef, useState } from 'react'
-import { Captions, ExternalLink, FolderOpen, Image as ImageIcon, FileBox, Plus, Search, Type, UserPlus, X } from 'lucide-react'
+import { AudioLines, Captions, ExternalLink, FolderOpen, Image as ImageIcon, FileBox, Plus, Radio, Type, X } from 'lucide-react'
 import { byId, fromFiles, fromKept, fromPngs, mine as accountCharacters, samples, UNSAVED, type Pick } from '../library'
 import { PNG_SLOTS, type PngSlot } from '../bodies/png'
 import { forget, kept, type Kept } from '../vault'
@@ -8,16 +8,22 @@ import { bubbleFor, captionBar, newCharacter, store, uid } from '../scene'
 import { checkConnect, useAccount } from '../livliv'
 import { pictureFile } from '../assets'
 import { checkPicture } from '../modelCheck'
-import { SidebarToggle } from '../SidebarToggle'
 import { tr, getLocale } from '../i18n'
+import { LivLivMark, LivLivName } from '../LivLivMark'
+import charamove from '../assets/brand/charamove.svg'
+import { flags } from '../flags'
 import { features } from '../core/platform'
 import { ui, useUi } from './ui'
+import { can } from '../bodies/formats'
+import { OntoStageHead } from './OntoStage'
+import { SearchBox } from '../controls'
 
-export function Rail({ folded, onFold }: { folded: boolean; onFold: () => void }) {
+/** onUse: a tool was pressed */
+export function Rail({ onUse }: { onUse: () => void }) {
   const { pop } = useUi(), toggle = ui.toggle
   const picture = useRef<HTMLInputElement>(null), pictureScene = useRef<string | null>(null)
   const [pictureError, setPictureError] = useState('')
-  const addText = () => store.add({ id: uid(), kind: 'text', text: tr("双击改文字"), size: 72, color: '#1f1d1a', bg: 'transparent', x: 120, y: 80, w: 720, h: 130 })
+  const addText = () => store.add({ id: uid(), kind: 'text', text: tr("双击改文字"), size: 72, color: '#1f1d1a', bg: 'transparent', x: 120, y: 140, w: 720, h: 130 })
   const addPicture = async (f?: File) => {
     if (!f) return
     setPictureError('')
@@ -29,16 +35,16 @@ export function Rail({ folded, onFold }: { folded: boolean; onFold: () => void }
       store.addImage(sceneId, { id: uid(), kind: 'image', asset: picture.key, url: picture.url, name: f.name, x: Math.round((scene.width - w) / 2), y: Math.round((scene.height - h) / 2), w: Math.round(w), h: Math.round(h) })
     } catch (error) { setPictureError((error as Error).message) }
   }
-  const tools = [
-    { label: tr("角色"), icon: <UserPlus size={20} />, on: pop === 'add', act: () => toggle('add') },
-    { label: tr("字幕"), icon: <Captions size={20} />, act: () => store.add(captionBar(store.get())) },
-    { label: tr("文字"), icon: <Type size={20} />, act: addText },
-    { label: tr("图片"), icon: <ImageIcon size={20} />, act: () => { pictureScene.current = store.get().id; picture.current?.click() } },
+  const tools: { id: string; label: string; title?: string; icon: React.ReactNode; on?: boolean; act: () => void }[] = [
+    { id: 'caption', label: tr("字幕"), icon: <Captions size={20} />, act: () => store.add(captionBar(store.get())) },
+    { id: 'text', label: tr("文字"), icon: <Type size={20} />, act: addText },
+    { id: 'widgets', label: tr('素材'), title: tr('直播素材'), icon: <Radio size={20} />, on: pop === 'widgets', act: () => toggle('widgets') },
+    { id: 'sounds', label: tr('音效'), icon: <AudioLines size={20} />, on: pop === 'sounds', act: () => toggle('sounds') },
+    { id: 'picture', label: tr("图片"), icon: <ImageIcon size={20} />, act: () => { pictureScene.current = store.get().id; picture.current?.click() } },
   ]
   return (
-    <nav className="rail" onPointerDown={(e) => e.stopPropagation()} aria-label={tr("添加")}>
-      {!folded && tools.map((t) => <button key={t.label} className={`tool${t.on ? ' on' : ''}`} onClick={t.act}>{t.icon}<span>{t.label}</span></button>)}
-      <SidebarToggle side="left" folded={folded} label={tr('舞台内容')} onToggle={onFold} />
+    <nav className="rail" aria-label={tr("添加")}>
+      {tools.map((t) => <button key={t.id} title={t.title} aria-label={t.label} data-tool={t.id} className={`tool${t.on ? ' on' : ''}`} onClick={() => { onUse(); t.act() }}>{t.icon}<span>{t.label}</span></button>)}
       {pictureError && <button className='rail-error' onClick={() => setPictureError('')}>{pictureError}<X size={12} /></button>}
       <input ref={picture} type="file" accept="image/*" hidden onChange={(e) => { addPicture(e.target.files?.[0]); e.target.value = '' }} />
     </nav>
@@ -51,7 +57,7 @@ function place(p: Pick) {
   store.addCharacter(c, bubbleFor(c))
 }
 
-export function AddCharacter({ left, onClose, onSignIn }: { left: number; onClose: () => void; onSignIn: () => void }) {
+export function AddCharacter({ onClose, onSignIn }: { onClose: () => void; onSignIn: () => void }) {
   const list = samples()
   const account = useAccount(), signed = account.status === 'in', closed = account.closed  // a character by its id comes from LivLiv: an account's
   const [err, setErr] = useState('')
@@ -72,6 +78,8 @@ export function AddCharacter({ left, onClose, onSignIn }: { left: number; onClos
     if (!f?.length) return
     try { take(await fromFiles(f)) } catch (e) { setErr((e as Error).message) }
   }
+  // each button's picker offers its own kind of file; what is chosen is told by what it holds (fromFiles)
+  const choose = (accept: string, multiple = false) => { const input = file.current; if (input) { input.accept = accept; input.multiple = multiple; input.click() } }
   // a model package's zip or a .vrm dropped on the card
   const drop = (e: React.DragEvent) => {
     const f = [...e.dataTransfer.files].filter((x) => /\.(livliv|zip|vrm)$/i.test(x.name))
@@ -88,13 +96,17 @@ export function AddCharacter({ left, onClose, onSignIn }: { left: number; onClos
   const filteredMine = needle ? mine.filter((k) => k.name.toLocaleLowerCase().includes(needle)) : mine
   const filteredOwn = own ? (needle ? own.filter((p) => `${p.name} ${p.persona}`.toLocaleLowerCase().includes(needle)) : own) : null
   return (
-    <div className="card popover add" style={{ left }} onPointerDown={(e) => e.stopPropagation()}
+    <div className="card popover add" onPointerDown={(e) => e.stopPropagation()}
       onDragOver={(e) => { if ([...e.dataTransfer.items].some((i) => i.kind === 'file')) e.preventDefault() }} onDrop={drop}>
-      <header><span className="title">{tr("放一个角色")}</span><button className="icon" data-close="true" aria-label={tr("关闭")} onClick={onClose}><X size={16} /></button></header>
+      <OntoStageHead page="add" onClose={onClose} />
       <p className="label first">{tr("导入")}</p>
       <div className="row imports">
-        <button title={tr("LivLiv 模型包（文件夹）")} onClick={() => folder.current?.click()}><FolderOpen size={15} />{tr("模型文件夹")}</button>
-        <button title={tr(".livliv、zip 或 VRM 文件")} onClick={() => file.current?.click()}><FileBox size={15} />.livliv / VRM</button>
+        <div className="brands">
+          <button title={tr("LivLiv 模型包：.livliv 或 zip")} onClick={() => choose('.livliv,.zip')}><LivLivMark /><span className="sr-only">LivLiv</span></button>
+          {flags.charamoveImport && <button title={tr("Charamove 形象包：zip，或同时选中里面的 manifest.json 和 atlas.png")} onClick={() => choose('.zip,.json,.png', true)}><img src={charamove} alt="Charamove" draggable={false} /></button>}
+        </div>
+        <button title={tr("LivLiv 或 Charamove 的模型文件夹")} onClick={() => folder.current?.click()}><FolderOpen size={15} />{tr("模型文件夹")}</button>
+        <button title={tr("VRM 文件")} onClick={() => choose('.vrm')}><FileBox size={15} />VRM</button>
         <button className={png ? 'on' : ''} aria-expanded={png} onClick={() => setPng((v) => !v)}><ImageIcon size={15} />{tr("PNG 立绘")}</button>
         <input ref={folder} type="file" hidden {...{ webkitdirectory: '' }} onChange={(e) => { void files(e.target.files); e.target.value = '' }} />
         <input ref={file} type="file" accept=".livliv,.zip,.vrm" hidden onChange={(e) => { void files(e.target.files); e.target.value = '' }} />
@@ -102,7 +114,7 @@ export function AddCharacter({ left, onClose, onSignIn }: { left: number; onClos
       <p className="hint drop-hint">{tr("也可将 .vrm、.livliv、角色卡或图片直接拖到舞台上")}</p>
       {png && <PngForm onDone={take} onError={setErr} />}
       <div className="add-filter">
-        <label className="add-search"><Search size={14} /><input type="search" value={query} aria-label={tr("搜索角色")} placeholder={tr("搜索角色名或特点")} onChange={(e) => setQuery(e.target.value)} /></label>
+        <SearchBox label="搜索角色" hint="搜索角色名或特点" value={query} set={setQuery} />
         <div className="seg add-gender">{([['all', '全部'], ['f', '女生'], ['m', '男生']] as const).map(([value, label]) =>
           <button key={value} className={gender === value ? 'on' : ''} onClick={() => setGender(value)}>{tr(label)}</button>)}</div>
       </div>
@@ -120,7 +132,7 @@ export function AddCharacter({ left, onClose, onSignIn }: { left: number; onClos
           {filteredMine.map((k) => (
             <div key={k.key} className="kept-row">
               <button className="link" onClick={() => take(fromKept(k))}>
-                {k.name}{k.format && k.format !== 'livliv' && <i className="fmt">{k.format === 'vrm' ? 'VRM' : tr("立绘")}</i>}
+                {k.name}{k.format && can(k.format).label && <i className="fmt">{tr(can(k.format).label!)}</i>}
               </button>
               <span>{new Date(k.at).toLocaleDateString(getLocale())}</span>
               <button className="icon" title={tr("从本机删除（用到它的角色要重新导入）")}
@@ -130,12 +142,12 @@ export function AddCharacter({ left, onClose, onSignIn }: { left: number; onClos
         </div>
       </>}
       {filteredOwn && filteredOwn.length > 0 && <>
-        <p className="label">{tr("你在 livliv.ai 的角色")}</p>
+        <p className="label"><LivLivName>{tr("你在 livliv.ai 的角色")}</LivLivName></p>
         <div className="grid">
           {filteredOwn.map((p) => <button key={p.id} className="pick" title={p.persona} onClick={() => take(p)}>{p.thumb && <img src={p.thumb} alt="" />}<span>{p.name}</span></button>)}
         </div>
       </>}
-      <p className="label split">{tr("从 livliv.ai 增加")}{account.status === 'out' && (closed ? <span>{tr("帐号登录暂未开放")}</span> : <button className="link" onClick={onSignIn}>{tr("登录 livliv.ai")}</button>)}</p>
+      <p className="label split"><LivLivName>{tr("从 livliv.ai 增加")}</LivLivName>{account.status === 'out' && (closed ? <span>{tr("帐号登录暂未开放")}</span> : <button className="link" onClick={onSignIn}>{tr("登录 livliv.ai")}</button>)}</p>
       <div className="row">
         <input value={id} disabled={!signed} placeholder={tr("角色 ID，网址里 /c/ 后面那段")} onChange={(e) => setId(e.target.value)} />
         <button disabled={!signed || !id.trim()} onClick={async () => { try { take(await byId(id.trim())) } catch (e) { setErr((e as Error).message) } }}>{tr("放上来")}</button>

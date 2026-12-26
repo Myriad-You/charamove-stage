@@ -58,13 +58,13 @@ jobs:
         round: ${{ fromJSON(inputs.rounds == '5' && '[1, 2, 3, 4, 5]' || (inputs.rounds == '3' || contains(github.head_ref, 'release-')) && '[1, 2, 3]' || '[1]') }}
         include:
           - group: conversation
-            suites: chat memory demo-history demo-load lifecycle privacy start no-model points say-once recording-scope model-switch app-livliv livliv-switch livliv-free airi-web
+            suites: chat memory demo-history demo-load lifecycle privacy start no-model points say-once stream-engine recording-scope model-switch app-livliv livliv-switch livliv-free airi-web
           - group: voice
             suites: handsfree voice-setup realtime journey goals voicebox-dropout
           - group: editor
-            suites: browser settings ux shots projects mixer profiles card-import site-phone
+            suites: browser output-copy settings ux stage-bar controls console shots shot-keys figure projects mixer profiles card-import site-phone
           - group: live
-            suites: audience props throws gamepad live collab collab-pose
+            suites: audience props throws widgets sounds kit gamepad live collab collab-pose
           # every way a session starts, compared with its recorded behaviour (test/traces), the persona prompts word for
           # word (test/prompts), and how much one model call carries at most (test/budget)
           - group: traces
@@ -189,10 +189,26 @@ jobs:
       - run: npm ci
       - name: Build the installer
         run: npm run stage:win
+      # the line blivechat runs is a cmd one here (the other unit tests run on Linux)
+      - name: The blivechat plugin's command
+        run: node --test dist/test/blivechat.test.js
       - name: Install it silently
         run: node scripts/smoke-stage-win.mjs install release-stage
+      # the machine's screen is narrower than the app's window: a wider one shows all of it in the picture kept below
+      - name: Widen the screen
+        shell: pwsh
+        continue-on-error: true
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
       - name: Start the installed app until its editor answers
         run: node scripts/smoke-stage-win.mjs launch
+      # its window with the page's own title bar and Windows' buttons in it, which no check here can judge
+      - name: Keep a picture of the running app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-app-picture
+          path: desktop/release-stage/smoke/running.png
+          if-no-files-found: warn
+          retention-days: 7
       - name: Uninstall it silently, with its app data
         run: node scripts/smoke-stage-win.mjs uninstall --delete-app-data
       - name: Keep the installer and logs of a failed run

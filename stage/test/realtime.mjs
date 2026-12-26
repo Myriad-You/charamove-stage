@@ -113,7 +113,7 @@ try {
   }
   // 实时通话 is 和角色聊天's other way: its row in the checklist goes to its setting, and once set up opens its card
   const checklist = page.locator('.popover.checklist'), callRow = checklist.locator('li.check').filter({ hasText: '实时通话' })
-  await page.locator('.status-line .st-tag').filter({ hasText: '准备清单' }).click()
+  await page.locator('.status-line .st-tag').click()
   await callRow.getByRole('button', { name: '去设置', exact: true }).click()
   const panel = page.locator('.realtime-settings')
   const modelSettings = page.locator('.settings'), modelForm = modelSettings.locator('.realtime-model-form')

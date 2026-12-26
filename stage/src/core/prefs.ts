@@ -8,10 +8,7 @@ export type PrefGroup = 'layout' | 'locale' | 'quality' | 'inputs' | 'mixer'
   | 'connections' | 'account' | 'scenes' | 'characters' | 'audience' | 'collab' | 'window' | 'dev'
 
 export const PREFS = {
-  'livliv-stage:panel-folded': { group: 'layout', about: 'the side panels hidden (bare stage)' },
-  'livliv-stage:left-folded': { group: 'layout', about: 'the left panel folded' },
-  'livliv-stage:tools-folded': { group: 'layout', about: 'the tools folded (older builds)' },
-  'livliv-stage:cast-folded': { group: 'layout', about: 'the cast folded (older builds)' },
+  'livliv-stage:panel-folded': { group: 'layout', about: 'the panel on the right folded' },
   'livliv-stage:locale': { group: 'locale', about: 'the interface language' },
   'livliv-stage:quality': { group: 'quality', about: 'the rendering quality' },
   'livliv-stage:inputs': { group: 'inputs', about: 'the camera and microphone chosen' },
@@ -23,12 +20,17 @@ export const PREFS = {
   'livliv-stage:speech': { group: 'connections', about: 'the speech API and its key' },
   'livliv-stage:realtime': { group: 'connections', about: 'the realtime call\'s provider and key' },
   'livliv-stage:twitch': { group: 'connections', about: 'the Twitch channel read' },
+  'livliv-stage:bilibili': { group: 'connections', about: 'the Bilibili live room read (desktop)' },
+  'livliv-stage:chat-source': { group: 'connections', about: 'the platform whose live chat was chosen last' },
+  'livliv-stage:obs-scenes': { group: 'scenes', about: 'which OBS scene goes with each of Stage\'s (desktop)' },
   'livliv-stage:session': { group: 'account', about: 'the livliv.ai sign-in (desktop and self-hosted)' },
   'livliv-stage:keys-cleared': { group: 'connections', about: 'keys and the sign-in cleared here whose encrypted copy (desktop) is not yet deleted' },
   'livliv-stage:scene': { group: 'scenes', about: 'the stage being edited' },
   'livliv-stage:shots': { group: 'scenes', about: 'the scenes of the project' },
   'livliv-stage:recent-livliv-voices': { group: 'characters', about: 'LivLiv voices picked lately' },
   'livliv-stage:tracking-presets': { group: 'characters', about: 'saved motion presets' },
+  'livliv-stage:goals': { group: 'audience', about: 'how far each goal bar on the stage is' },
+  'livliv-stage:sounds': { group: 'scenes', about: 'the sound effects: which, their numbers, how loud' },
   'livliv-stage:blocked-viewers': { group: 'audience', about: 'viewers whose messages are never answered' },
   'livliv-stage:live-setup': { group: 'audience', about: 'live session limits and idle warm-up cadence' },
   'livliv-stage:person': { group: 'collab', about: 'your name in 好友联播' },
@@ -37,6 +39,7 @@ export const PREFS = {
   'livliv-stage:editor': { group: 'window', about: 'which tab holds the editor (a lock, not a preference)' },
   'livliv-stage:tabs': { group: 'window', about: 'the channel the editor\'s tabs talk on' },
   'livliv-stage:memory': { group: 'window', about: 'the channel memory changes are told on' },
+  'livliv-stage:flags': { group: 'dev', about: 'the A/B flags turned on or off by the address (flags.ts)' },
   'livliv-stage:fake-mic': { group: 'dev', about: 'a recording played as the microphone (the dev server only)' },
 } as const satisfies Record<string, { group: PrefGroup; about: string }>
 

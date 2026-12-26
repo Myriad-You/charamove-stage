@@ -5,13 +5,17 @@ import { arrange, crowded } from './arrange'
 // mouse) and who gives it its lines (AI, you, or nobody). Kept in a small store the components read with useScene(),
 // with undo / redo; saved in localStorage; imported model files are kept in IndexedDB.
 import { readAttachment, type PropAttachment } from './attachmentData'
+import { readHole, type Hole } from './hole'
 import { readAudienceRules, type AudienceRule } from './triggers'
 import { readThrows, type ThrowSettings } from './throwPlan'
 import { readReactionSettings, type ReactionSettings } from './reactions'
 import { useSyncExternalStore } from 'react'
 import { defaultTuning, readTuning, type CharacterTuning } from './tuning'
 import { isOutput, onMsg, outputOpen, post } from './link'
+import { placeOf, readWidget, type Look, type WidgetItem, type WidgetSettings, type WidgetType, type WidgetWords } from './widgets'
 import { cardOf, local, sampleAt, type Card } from './samples'
+import type { Format } from './bodies/formats'
+import { readWipe, type Wipe } from './wipe'
 
 /** what moves a character. auto: by itself (breathes, blinks, looks around, looks at whoever speaks); face: a webcam
  *  (replay: the built-in face replay, for trying without one); mic: the microphone moves the mouth; pointer: it
@@ -51,7 +55,7 @@ export const LENGTHS: { id: Length; label: string; chars: number }[] = [{ id: 's
 
 /** a LivLiv model by its address, or files imported (kept in this browser, vault.ts): a LivLiv package, a VRM, a
  *  PNGTuber's pictures (bodies/) */
-export type ModelRef = { type: 'url'; url: string } | { type: 'files'; key: string; format?: 'livliv' | 'vrm' | 'png'; livlivId?: string; sampleId?: string }
+export type ModelRef = { type: 'url'; url: string } | { type: 'files'; key: string; format?: Format; livlivId?: string; sampleId?: string }
 /** source: where its voice comes from: 'auto' (your speech API, else its LivLiv voice, else the system's), its
  *  LivLiv voice (`livliv`: one of the site's voices by id, '' its own; needs a LivLiv account), your own API (`api`: a
  *  voice name of it, '' its default; voiceApi.ts), or the system's (name, pitch and rate). One that can't be had falls
@@ -59,7 +63,9 @@ export type ModelRef = { type: 'url'; url: string } | { type: 'files'; key: stri
 export type Voice = { source: 'auto' | 'livliv' | 'api' | 'system'; livliv: string; api: string; name: string; pitch: number; rate: number }
 
 /** hidden: off the stage; devices and conversation keep running. locked: can't be moved or resized */
-type Box = { id: string; x: number; y: number; w: number; h: number; hidden?: boolean; locked?: boolean }
+/** group: a picture moved or resized takes what is in its group with it (a bar, the words on it); the words by themselves
+ *  go alone */
+type Box = { id: string; x: number; y: number; w: number; h: number; hidden?: boolean; locked?: boolean; group?: string }
 export type CharacterItem = Box & {
   kind: 'character'; name: string; model: ModelRef; persona: string; voice: Voice
   /** The character's local identity; framing and names do not own its memory. */
@@ -118,8 +124,10 @@ export function readExprModes(value: unknown): Record<string, ExprMode> | undefi
   }
   return Object.keys(out).length ? out : undefined
 }
-export type TextItem = Box & { kind: 'text'; text: string; size: number; color: string; bg: string }
-export type ImageItem = Box & { kind: 'image'; url: string; name: string; asset?: string; rotation?: number; flip?: boolean; attachment?: PropAttachment }
+/** font: round, the overlays' rounded letters, else the app's own; edge: the colour of an outline round them, else none;
+ *  align: left, from the box's left edge (a line on a bar), else in the middle */
+export type TextItem = Box & { kind: 'text'; text: string; size: number; color: string; bg: string; font?: 'round'; edge?: string; align?: 'left' }
+export type ImageItem = Box & { kind: 'image'; url: string; name: string; asset?: string; rotation?: number; flip?: boolean; attachment?: PropAttachment; /** what is under it is seen through there (hole.ts) */ hole?: Hole }
 /** what a character says, where it is put: `of` one character's id, or 'all' (whoever speaks). bubble: a speech
  *  bubble; bar: a caption strip; pop: variety-show lettering; plain: words with a soft shadow */
 export type SubStyle = 'bubble' | 'bar' | 'pop' | 'plain'
@@ -133,8 +141,8 @@ export type SubtitleItem = Box & {
   /** seconds a line stays after it was said */
   linger: number
 }
-export type Item = CharacterItem | TextItem | ImageItem | SubtitleItem
-export const KIND_LABEL: Record<Item['kind'], string> = { character: '角色', text: '文字', image: '图片', subtitle: '字幕' }
+export type Item = CharacterItem | TextItem | ImageItem | SubtitleItem | WidgetItem
+export const KIND_LABEL: Record<Item['kind'], string> = { character: '角色', text: '文字', image: '图片', subtitle: '字幕', widget: '直播素材' }
 
 /** who speaks when. free: whoever is named, else by how chatty and how long silent; round: left to right on the
  *  stage; host: the host and the guests take turns */
@@ -189,6 +197,8 @@ export type Scene = {
   /** a CSS background: a colour, a gradient, an image, or 'transparent' (a checkerboard here) */
   background: string
   backgroundAsset?: string
+  /** the curtain it is come to behind (cut.ts); none: a plain cut */
+  wipe?: Wipe
   /** items in drawing order: the last is in front */
   items: Item[]
   topic: string
@@ -221,7 +231,12 @@ function normalize(i: Item): Item {
     const style = (['bubble', 'bar', 'pop', 'plain'] as const).includes(i.style) ? i.style : 'bubble'
     return { ...i, style, showName: i.showName ?? i.of === 'all', typewriter: i.typewriter ?? false, linger: i.linger ?? 2.5 }
   }
-  if (i.kind === 'image') return { ...i, rotation: typeof i.rotation === 'number' && Number.isFinite(i.rotation) ? i.rotation : 0, flip: i.flip === true, attachment: readAttachment(i.attachment) ?? undefined }
+  if (i.kind === 'image') return { ...i, rotation: typeof i.rotation === 'number' && Number.isFinite(i.rotation) ? i.rotation : 0, flip: i.flip === true, attachment: readAttachment(i.attachment) ?? undefined, hole: readHole(i.hole) }
+  if (i.kind === 'text') {
+    const { font, edge, align, ...rest } = i
+    return { ...rest, ...(font === 'round' ? { font } : {}), ...(typeof edge === 'string' && /^#[0-9a-f]{6}$/i.test(edge) ? { edge } : {}), ...(align === 'left' ? { align } : {}) }
+  }
+  if (i.kind === 'widget') return { ...i, ...(readWidget(i, widgetWords(), i.id) as WidgetSettings) } as WidgetItem
   if (i.kind !== 'character') return i
   const old = i.driver as string
   const driver: DriverKind = old === 'ai' || old === 'idle' ? 'auto' : (i.driver ?? 'auto')
@@ -256,9 +271,10 @@ function withoutLive(i: CharacterItem): CharacterItem {
 export function loadable(s: Partial<Scene> | null, keepRemote = true): Scene | null {
   if (!s || !Array.isArray(s.items)) return null
   const value: Scene = { ...emptyScene(), ...s, id: typeof s.id === 'string' && s.id ? s.id : uid(), talk: { ...TALK, ...s.talk, depth: s.talk?.depth === 'discussion' ? 'discussion' : 'casual', proactiveSeconds: [30, 60, 120].includes(s.talk?.proactiveSeconds ?? 0) ? s.talk!.proactiveSeconds : 0, chatMinutes: [15, 30, 60, 120].includes(s.talk?.chatMinutes ?? 0) ? s.talk!.chatMinutes : 60, chatGenerations: Number.isInteger(s.talk?.chatGenerations) && s.talk!.chatGenerations! >= 1 && s.talk!.chatGenerations! <= 500 ? s.talk!.chatGenerations : 100, triggersOn: s.talk?.triggersOn === true, triggers: readAudienceRules(s.talk?.triggers ?? []) ?? [],
-    goal: GOAL_IDS.includes(s.talk?.goal as Goal) ? s.talk!.goal : undefined, audience: AUDIENCE_IDS.includes(s.talk?.audience as Audience) ? s.talk!.audience : undefined, you: YOU_IDS.includes(s.talk?.you as You) ? s.talk!.you : undefined }, items: s.items.map(normalize) }
+    goal: GOAL_IDS.includes(s.talk?.goal as Goal) ? s.talk!.goal : undefined, audience: AUDIENCE_IDS.includes(s.talk?.audience as Audience) ? s.talk!.audience : undefined, you: YOU_IDS.includes(s.talk?.you as You) ? s.talk!.you : undefined }, items: s.items.filter((i) => i.kind !== 'widget' || readWidget(i, widgetWords(), i.id)).map(normalize) }
   if (value.talk.start !== undefined && !START_KINDS.includes(value.talk.start)) delete value.talk.start
   if (value.talk.throws !== undefined) value.talk.throws = readThrows(value.talk.throws)
+  if (value.wipe !== undefined) { const wipe = readWipe(value.wipe); if (wipe) value.wipe = wipe; else delete value.wipe }
   return keepRemote ? value : persistentScene(value)
 }
 
@@ -344,6 +360,11 @@ function publishScene() {
   for (const key of sentModels.keys()) if (!used.has(key)) sentModels.delete(key)
   sent = scene; post({ t: 'scene', scene })
 }
+/** the output window, if one is open, was told that the character `id` is hidden */
+export const outputHides = (id: string) => {
+  const item = outputOpen() && sent?.items.find((i) => i.id === id)
+  return !item || !!item.hidden
+}
 function sendScene(now = false) {
   if (!editing) return
   if (!outputOpen() && !now) { sentModels.clear(); return }
@@ -351,7 +372,8 @@ function sendScene(now = false) {
   if (now || sent?.id !== scene.id) { publishScene(); return }
   sendTimer = window.setTimeout(() => { if (sent !== scene) publishScene() }, 60)
 }
-if (!isOutput) onMsg((m) => { if (m.t === 'hello') { sentModels.clear(); sendScene(true) } })
+// one heard from again (it went quiet, or this page has only just loaded) is told what it missed
+if (!isOutput) onMsg((m) => { if (m.t === 'hello') { sentModels.clear(); sendScene(true) } else if (m.t === 'alive' && sent !== scene) sendScene(true) })
 
 const exists = (id: string | null) => !!id && scene.items.some((i) => i.id === id)
 function finishEditing() {
@@ -394,6 +416,13 @@ export const store = {
     scenes = project().scenes.map((s) => s.id === id ? { ...s, background, backgroundAsset } : s)
     scene = scenes.find((s) => s.id === scene.id)!; emit()
   },
+  /** whether a scene that has a curtain is come to behind it */
+  setWipe(id: string, on: boolean) {
+    if (!scenes.some((s) => s.id === id && s.wipe && !s.wipe.off !== on)) return
+    remember('wipe:' + id)
+    const change = (s: Scene): Scene => { if (s.id !== id || !s.wipe) return s; const { off: _, ...wipe } = s.wipe; return { ...s, wipe: on ? wipe : { ...wipe, off: true } } }
+    scenes = project().scenes.map(change); scene = scenes.find((s) => s.id === scene.id)!; emit()
+  },
   setTalk(p: Partial<Talk>) { remember(`talk:${Object.keys(p).join()}`); scene = { ...scene, talk: { ...scene.talk, ...p } }; emit() },
   /** a new character (and its bubble) where there is room; with none left on the stage, everyone is spread out again
    *  with it (arrange), in the same undo step */
@@ -406,17 +435,50 @@ export const store = {
     remember(`add:${items[0]?.id}`)
     scene = { ...scene, items: [...scene.items, ...items] }; selected = items[0]?.id ?? selected; emit()
   },
-  addImage(sceneId: string, item: ImageItem) {
+  addImage(sceneId: string, ...items: ImageItem[]) {
     if (!scenes.some((s) => s.id === sceneId)) return false
-    if (scene.id === sceneId) { store.add(item); return true }
+    if (scene.id === sceneId) { store.add(...items); return true }
     remember('add-image:' + sceneId)
-    scenes = project().scenes.map((s) => s.id === sceneId ? { ...s, items: [...s.items, item] } : s)
+    scenes = project().scenes.map((s) => s.id === sceneId ? { ...s, items: [...s.items, ...items] } : s)
+    emit(); return true
+  },
+  /** pictures into several scenes in one step (one undo takes them all), and with them a change to what is there, or the
+   *  stickers the scene's curtain gets (wipe); under: pictures behind all there is; background: in the place of `from`; a scene no longer there is left out. Whether any went in */
+  addImages(to: readonly { scene: string; items: ImageItem[]; under?: ImageItem[]; background?: { from: string; url: string; asset: string }; change?: (i: Item) => Item; wipe?: Wipe['stickers'] }[]) {
+    const there = to.filter((t) => (t.items.length || t.under?.length || t.change || t.wipe) && scenes.some((s) => s.id === t.scene))
+    if (!there.length) return false
+    remember('add-images:' + there.map((t) => t.scene).join())
+    const more = (s: Scene) => { const t = there.find((t) => t.scene === s.id); return t ? { ...s, ...(t.background && s.backgroundAsset === t.background.from ? { background: t.background.url, backgroundAsset: t.background.asset } : {}), items: [...(t.under ?? []), ...(t.change ? s.items.map(t.change) : s.items), ...t.items], ...(t.wipe && s.wipe ? { wipe: { ...s.wipe, stickers: t.wipe } } : {}) } : s }
+    scene = more(scene); scenes = scenes.map((s) => s.id === scene.id ? scene : more(s))
     emit(); return true
   },
   patch(id: string, p: Partial<Item>) {
     if (!scene.items.some((i) => i.id === id)) return
     remember(`patch:${id}:${Object.keys(p).join()}`)
     scene = { ...scene, items: scene.items.map((i) => i.id === id ? ({ ...i, ...p } as Item) : i) }; emit()
+  },
+  /** put elsewhere, a picture with what is in its group and isn't locked; in the same undo step as a patch of its place */
+  place(id: string, to: { x: number; y: number }) {
+    const it = scene.items.find((i) => i.id === id)
+    if (!it) return
+    if (!it.group || it.kind !== 'image' || it.attachment) { store.patch(id, to); return }
+    remember(`patch:${id}:x,y`)
+    scene = { ...scene, items: scene.items.map((i) => i.id === id ? { ...i, ...to } : i.group === it.group && !i.locked ? { ...i, x: i.x + to.x - it.x, y: i.y + to.y - it.y } : i) }; emit()
+  },
+  /** a picture made bigger or smaller, `from` as the stage was before (a drag goes on from there): what is in its group
+   *  and isn't locked keeps its place on it, words and all, in the same undo step.
+   *  One worn by a character has its place from the character's, not the stage's: it goes alone */
+  resize(id: string, to: { x: number; y: number; w: number; h: number }, from: readonly Item[]) {
+    const it = from.find((i) => i.id === id), old = new Map(from.map((i) => [i.id, i]))
+    if (!it?.group || it.kind !== 'image' || it.attachment) { store.patch(id, to); return }
+    remember(`patch:${id}:${Object.keys(to).join()}`)
+    const k = to.w / it.w, px = (n: number) => Math.round(n * 100) / 100
+    scene = { ...scene, items: scene.items.map((i) => {
+      if (i.id === id) return { ...i, ...to }
+      const was = old.get(i.id)
+      if (!was || was.group !== it.group || was.locked) return i
+      return { ...i, x: px(to.x + (was.x - it.x) * k), y: px(to.y + (was.y - it.y) * k), w: px(was.w * k), h: px(was.h * k), ...('size' in was ? { size: Math.max(1, Math.round(was.size * k * 10) / 10) } : {}) } as Item
+    }) }; emit()
   },
   setRemote(item: CharacterItem) { scene = { ...scene, items: [...scene.items.filter((old) => old.id !== item.id), item] }; emit() },
   dropRemote(peer: string) {
@@ -441,7 +503,7 @@ export const store = {
   duplicate(id: string) {
     const it = scene.items.find((i) => i.id === id)
     if (!it || (it.kind === 'character' && it.remote)) return
-    const copy = { ...it, id: uid(), x: it.x + 40, y: it.y + 40 } as Item
+    const copy = { ...it, id: uid(), x: it.x + 40, y: it.y + 40, group: undefined } as Item
     const extra: Item[] = []
     if (it.kind === 'character' && copy.kind === 'character') {
       copy.profileId = uid()
@@ -461,6 +523,13 @@ export const store = {
     items.splice(j, 0, it)
     scene = { ...scene, items }; emit()
   },
+  /** one change over everything in every scene, undone in one step; those of the same `step`, close together, in one too */
+  patchAll(change: (i: Item) => Item, step = 'patch-all') {
+    const next = (s: Scene): Scene => { const items = s.items.map(change); return items.some((i, n) => i !== s.items[n]) ? { ...s, items } : s }
+    const now = project().scenes, changed = now.map(next)
+    if (changed.every((s, n) => s === now[n])) return
+    remember(step); scenes = changed; scene = scenes.find((s) => s.id === scene.id)!; emit()
+  },
   select(id: string | null) { selected = id; emit() },
   setMode(m: Mode) { mode = m; if (m === 'show') selected = null; emit() },
   switchScene(id: string) {
@@ -475,6 +544,16 @@ export const store = {
     scenes = [...project().scenes, next]; scene = next
     if (!exists(selected)) selected = null
     emit(); return next.id
+  },
+  /** more scenes after the ones there, in one undo step, made from the project once the words being typed on the stage
+   *  are in it. show: the first of them is gone to; else the stage stays on the scene it is on */
+  addScenes(make: (now: Project, from: Scene) => Scene[], show: boolean) {
+    finishEditing(); remember('add-scenes')
+    const now = project(), more = make(now, scene)
+    scenes = [...now.scenes, ...more]
+    if (show && more.length) scene = more[0]
+    if (!exists(selected)) selected = null
+    emit(); return more
   },
   removeScene(id: string) {
     if (scenes.length === 1 || !scenes.some((s) => s.id === id)) return
@@ -559,7 +638,7 @@ export function reshape(items: Item[], ow: number, oh: number, nw: number, nh: n
     if (i.kind === 'image' && i.attachment) return i
     const w = Math.round(i.w * k), h = Math.round(i.h * k)
     const cx = nw / 2 + (i.x + i.w / 2 - ow / 2) * k, bottom = nh - (oh - (i.y + i.h)) * k
-    return { ...i, w, h, x: Math.round(cx - w / 2), y: Math.round(bottom - h), ...(i.kind === 'subtitle' || i.kind === 'text' ? { size: Math.max(14, Math.round(i.size * Math.max(k, 0.75))) } : {}) }
+    return { ...i, w, h, x: Math.round(cx - w / 2), y: Math.round(bottom - h), ...(i.kind === 'subtitle' || i.kind === 'text' || i.kind === 'widget' ? { size: Math.max(14, Math.round(i.size * Math.max(k, 0.75))) } : {}) }
   })
 }
 
@@ -568,6 +647,14 @@ export function bubbleFor(c: CharacterItem): SubtitleItem {
   const w = Math.round(c.w * 1.1), h = Math.round(c.h * 0.2)
   return { id: uid(), kind: 'subtitle', of: c.id, style: 'bubble', size: 34, showName: false, typewriter: true, linger: 2.5,
     x: Math.round(c.x + (c.w - w) / 2), y: Math.max(0, c.y - Math.round(h * 0.4)), w, h }
+}
+
+/** the words a new one of the 直播素材 starts with */
+function widgetWords(): WidgetWords { return { thanks: tr('谢谢 {name}！'), goal: tr('今日目标'), soon: tr('马上开播'), done: tr('开始啦！'), schedule: tr('直播日程'), songs: tr('今晚歌单') } }
+/** one of the 直播素材 (widgets.ts), where its kind goes */
+export function newWidget(s: Scene, type: WidgetType, look: Look): WidgetItem {
+  const id = uid(), { size, ...box } = placeOf(type, s.width, s.height)
+  return { id, kind: 'widget', ...readWidget({ type, look, size }, widgetWords(), id)!, ...box }
 }
 
 /** one caption strip for everyone, along the bottom */

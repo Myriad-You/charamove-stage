@@ -5,6 +5,8 @@ import { useEffect, type ReactNode } from 'react'
 import { LoaderCircle } from 'lucide-react'
 import { moveHere, startTabs, useTab } from './tabs'
 import { store } from './scene'
+import { reloadSounds } from './sounds'
+import { reloadGoals } from './widgetFeed'
 import { recording } from './recording'
 import { conversation } from './conversation'
 import { isOutput, outputOpen } from './link'
@@ -15,7 +17,7 @@ const BUSY = { rec: '录制', talk: '聊天', out: 'OBS 输出' } as const
 if (!isOutput) startTabs({
   busy: () => [...(['recording', 'starting', 'making'].includes(recording().phase) ? ['rec' as const] : []), ...(conversation().running ? ['talk' as const] : []), ...(outputOpen() ? ['out' as const] : [])],
   save: () => store.flush(),
-  load: () => store.reload(),
+  load: () => { store.reload(); reloadSounds(); reloadGoals() },
 })
 
 export function TabGate({ children }: { children: ReactNode }) {

@@ -1,22 +1,24 @@
 import { tr } from './i18n'
-import { Check, ExternalLink, LoaderCircle, Sparkles, UserPlus, Volume2, Zap } from 'lucide-react'
+import { Check, ExternalLink, LoaderCircle, UserPlus, Volume2, Zap } from 'lucide-react'
 import { cancelConnect, connect, logout, openConnect, useAccount } from './livliv'
 import { features } from './core/platform'
 import { SITE } from './host'
+import { LivLivName } from './LivLivMark'
 
 const BENEFITS = [
-  { icon: UserPlus, tone: 'peach', title: '带入云端角色', hint: '把你在 livliv.ai 的角色加入舞台。' },
-  { icon: Volume2, tone: 'lavender', title: '使用角色的声音', hint: '让角色用自己在 livliv.ai 的声音开口。' },
-  { icon: Zap, tone: 'mint', title: '无需配置 API', hint: '角色语音直接使用 livliv.ai 积分。' },
+  { icon: UserPlus, title: '带入云端角色', hint: '把你在 livliv.ai 的角色加入舞台。' },
+  { icon: Volume2, title: '使用角色的声音', hint: '让角色用自己在 livliv.ai 的声音开口。' },
+  { icon: Zap, title: '无需配置 API', hint: '角色语音直接使用 livliv.ai 积分。' },
 ]
+/** LivLiv's own characters, as on the start page's demo */
+const CAST = ['d03ft', 'k01', 'v04']
 export function AccountPanel({ onAdd }: { onAdd: () => void }) {
   const account = useAccount()
   return <section className="account account-panel">
     <div className="account-hero">
-      <span className="account-spark" aria-hidden="true"><Sparkles size={24} /></span>
-      <span className="account-site">{SITE.name}</span>
-      <h3>{tr("你的角色，来 Stage 同台")}</h3>
-      {account.status === 'in' && <span className="account-connected"><Check size={12} />{tr("已连接")}</span>}
+      <div><span className="account-site"><LivLivName>{SITE.name}</LivLivName>{account.status === 'in' && <>{' '}<span className="account-connected"><Check size={12} />{tr("已连接")}</span></>}</span>
+        <h3>{tr("你的角色，来 Stage 同台")}</h3></div>
+      <span className="account-cast" aria-hidden="true">{CAST.map((id) => <img key={id} src={`${import.meta.env.BASE_URL}characters/${id}/avatar.webp`} alt="" />)}</span>
     </div>
     {account.status === 'in' ? <div className="account-profile">
       <div className="account-person"><span className="account-initial" aria-hidden="true">{[...account.email][0]?.toUpperCase() || 'L'}</span><span><b>{account.email}</b><small>{tr("积分")} {account.points}</small></span></div>
@@ -31,10 +33,10 @@ export function AccountPanel({ onAdd }: { onAdd: () => void }) {
       <div className="row"><button onClick={openConnect}><ExternalLink size={14} />{tr("再打开网页")}</button><button onClick={cancelConnect}>{tr("取消")}</button></div>
     </div> : account.status === 'unknown' ? <div className="account-login"><LoaderCircle className="spin" size={18} /></div>  // still asking the site
     : <div className="account-login">
-      <button className="account-cta" disabled={account.closed} onClick={() => void connect()}><ExternalLink size={15} />{tr("登录 livliv.ai")}</button>
+      <button className="primary account-cta" disabled={account.closed} onClick={() => void connect()}><ExternalLink size={15} />{tr("登录 livliv.ai")}</button>
       {account.closed && <p className="hint account-unavailable">{tr("帐号登录暂未开放")}</p>}
     </div>}
     {account.error && !account.closed && <p className="hint error" role="alert">{tr(account.error ?? '')}</p>}
-    <div className="account-benefits">{BENEFITS.map((benefit) => <div className="account-benefit" key={benefit.title}><span className={'benefit-icon ' + benefit.tone}><benefit.icon size={17} /></span><div><b>{tr(benefit.title ?? '')}</b><p>{tr(benefit.hint ?? '')}</p></div></div>)}</div>
+    <div className="account-benefits">{BENEFITS.map((benefit) => <div className="account-benefit" key={benefit.title}><span className="benefit-icon"><benefit.icon size={17} /></span><div><b>{tr(benefit.title ?? '')}</b><p>{tr(benefit.hint ?? '')}</p></div></div>)}</div>
   </section>
 }

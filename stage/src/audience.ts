@@ -1,4 +1,5 @@
-export type AudienceMessage = { id: string; user: string; text: string; at: number }
+/** from: the platform it came from; the same name on two of them is two people */
+export type AudienceMessage = { id: string; user: string; text: string; at: number; from?: string }
 export const MESSAGE_MAX_AGE = 30_000
 /** how many messages wait at most, and how many recent ones are remembered to drop repeats */
 export const MESSAGES_WAITING = 8, MESSAGES_REMEMBERED = 40
@@ -7,7 +8,7 @@ export const MESSAGES_WAITING = 8, MESSAGES_REMEMBERED = 40
 export const fresh = (message: AudienceMessage, now: number) => now - message.at < MESSAGE_MAX_AGE
 /** the message repeats one of these: the same id, or the same viewer saying the same */
 export const repeats = (recent: readonly AudienceMessage[], message: AudienceMessage) =>
-  recent.some((m) => m.id === message.id || (m.user.toLowerCase() === message.user.toLowerCase() && m.text === message.text))
+  recent.some((m) => m.id === message.id || (m.from === message.from && m.user.toLowerCase() === message.user.toLowerCase() && m.text === message.text))
 
 /** A short, expiring inbox. Repeated messages cannot occupy every slot in a busy stream. */
 export class AudienceInbox<T extends AudienceMessage> {
@@ -33,4 +34,6 @@ export class AudienceInbox<T extends AudienceMessage> {
   /** a taken message back in front, as if it had not been taken (what answered it was thrown away) */
   putBack(message: T) { if (!this.pending.includes(message)) this.pending = [message, ...this.pending].slice(-MESSAGES_WAITING) }
   clear() { this.pending = []; this.recent = [] }
+  /** one platform's, when its room is left */
+  forget(from: string) { this.pending = this.pending.filter((m) => m.from !== from); this.recent = this.recent.filter((m) => m.from !== from) }
 }

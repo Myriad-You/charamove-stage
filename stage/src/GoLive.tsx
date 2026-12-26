@@ -5,18 +5,21 @@ import { tr } from './i18n'
 import { useEffect, useState } from 'react'
 import { Check, MonitorPlay, X } from 'lucide-react'
 import { actors, onActors } from './actors'
-import { openOutput, outputOpen } from './link'
+import { openOutput, outputClear, outputOpen } from './link'
 import { participants, useScene } from './scene'
 import { features } from './core/platform'
 
-export function GoLiveGuide({ id, onClose }: { id: string; onClose: () => void }) {
-  const { scene } = useScene()
+/** onCount: how many of the three are done, for the bar over the stage to say */
+export function GoLiveGuide({ id, onClose, onCount }: { id: string; onClose: () => void; onCount?: (done: number) => void }) {
+  const { scene, scenes } = useScene()
   const [, redraw] = useState(0)
   useEffect(() => { const off = onActors(() => redraw((n) => n + 1)), timer = setInterval(() => redraw((n) => n + 1), 500); return () => { off(); clearInterval(timer) } }, [])
   const c = participants(scene).find((i) => i.id === id), a = c && actors.get(c.id)
+  const phase = a?.inputPhase, track = a?.tracking, out = outputOpen(), done = [phase === 'on', !!a?.calibratedAt, out].filter(Boolean).length
+  useEffect(() => onCount?.(done), [done])  // eslint-disable-line react-hooks/exhaustive-deps
   if (!c) return null
-  const phase = a?.inputPhase, track = a?.tracking, out = outputOpen(), clear = scene.background === 'transparent'
-  const open = () => { if (!outputOpen()) openOutput(scene.width, scene.height, clear) }
+  const clear = scene.background === 'transparent'
+  const open = () => { if (!outputOpen()) openOutput(scene.width, scene.height, outputClear({ scenes })) }
   const steps = [
     { ok: phase === 'on', title: tr('允许使用摄像头'), run: () => { if (phase === 'error') a?.retryInput() },
       how: phase === 'error' ? a!.error : phase === 'on' ? track?.face ? tr('面捕已连接') : tr('未识别到面部') : tr('正在连接摄像头…') },
@@ -24,7 +27,7 @@ export function GoLiveGuide({ id, onClose }: { id: string; onClose: () => void }
     { ok: out, title: tr('输出到 OBS'), how: tr('在 OBS 添加「窗口采集」，选择「{0} · 输出」。', PRODUCT.name) + (clear ? '' : tr('给它加「色度键」滤镜，去掉绿色。')), run: open },
   ]
   return <div className="coach golive" role="region" aria-label={tr('开播')}>
-    <header><span>{tr('开播')} <small className="num">{steps.filter((s) => s.ok).length}/3</small></span><span><button className="icon" aria-label={tr("关闭")} onClick={onClose}><X size={13} /></button></span></header>
+    <header><span>{tr('开播')} <small className="num">{done}/3</small></span><span><button className="icon" aria-label={tr("关闭")} onClick={onClose}><X size={13} /></button></span></header>
     <ol>{steps.map((s) => <li key={s.title} className={s.ok ? 'ok' : ''}><i>{s.ok && <Check size={12} />}</i><button className="coach-next" onClick={s.run}><b>{s.title}</b><span className={s.title === steps[0].title && phase === 'error' ? 'error' : undefined}>{s.how}</span></button></li>)}</ol>
     <button className={out ? 'wide' : 'primary wide'} disabled={out} onClick={open}><MonitorPlay size={14} />{out ? tr('输出窗口已打开') : tr('打开输出窗口')}</button>
     <p className="golive-keys">{tr('1–9 表情 · 0 恢复 · Q–T 动作 · B 暂离')}</p>

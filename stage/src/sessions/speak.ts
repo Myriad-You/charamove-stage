@@ -10,7 +10,7 @@ import { chatHistory } from '../chatHistory'
 import { conversationContext, speechSegments } from '../chatContext'
 import { demoFor, demoSpeaker } from '../demo'
 import { desktop } from '../desktopBridge'
-import { memory } from '../memory'
+import { memory, type MemoryScope } from '../memory'
 import type { Chat } from '../danmaku'
 import { participants, store, uid, type CharacterItem } from '../scene'
 import { sessionRoute } from '../voiceApi'
@@ -81,6 +81,13 @@ export const brainOf = (run: Run | null) => brainNow(loadBrainConfig(), previous
 /** the engine a turn runs on: the session's when it was chosen at the start (AIRI), else the brain set up now */
 export const engineNow = (run: Run | null) => run?.engine ?? brainEngine(brainOf(run))
 
+/** what a turn on this engine is made from: the record's lines, and the memories and summary kept here unless it
+ *  remembers by itself. A memory forgotten still takes the lines it was in out, whatever the engine */
+async function recalled(engine: Engine, profile: string, scope: MemoryScope) {
+  const context = await chatHistory.context(profile, conversation().lines, scope)
+  return engine.caps.ownMemory ? { ...context, memories: [], summary: undefined } : context
+}
+
 /** a line and its voice, made ready (an engine that answers whole: a model of one's own, LivLiv or the demo). The
  *  answer is read to its end */
 async function makeLine(run: Run, me: CharacterItem, signal: AbortSignal, audience?: Chat | null) {
@@ -92,7 +99,7 @@ async function makeLine(run: Run, me: CharacterItem, signal: AbortSignal, audien
   if (conversation().mode !== 'conversation') set(spend(conversation()))
   const cfg = brainOf(run), aloud = !run.liveOptions?.textOnly && !me.muted
   const sessionId = conversation().sessionId
-  const context = cfg.kind === 'demo' ? { lines: conversation().lines, summary: undefined, memories: [], revision: 0 } : await chatHistory.context(me.profileId ?? me.id, conversation().lines, conversation().scope)
+  const context = cfg.kind === 'demo' ? { lines: conversation().lines, summary: undefined, memories: [], revision: 0 } : await recalled(engine, me.profileId ?? me.id, conversation().scope)
   signal.throwIfAborted()
   const used = conversationContext(context.lines, context.summary)
   const memoryIds = memoryIdsOf(context)
@@ -167,21 +174,22 @@ function addViewer(chat: Chat | null | undefined) {
   set({ lines: [...conversation().lines, { id: chat.id, who: 'audience', name: tr("弹幕 · {0}", chat.user), text: chat.text, emotion: 'neutral', action: 'none', to: null, human: true, audience: true }] })
 }
 
-/** a turn on an engine that streams (AIRI, bound to one character): its reply comes a sentence at a time, each voiced
- *  and said as it comes (the next made ready while one plays); it sees the game's frame or the window when it can */
+/** a turn on an engine that streams (AIRI), its session bound to one character: its reply comes a sentence at a
+ *  time, each voiced and said as it comes (the next made ready while one plays); it sees the game's frame or the window
+ *  when it can */
 async function streamedTurn(run: Run, me: CharacterItem, chat: Chat | null | undefined, replyToOwner: boolean, signal: AbortSignal, onStart: () => void, onEnd: (cancelled: boolean) => void) {
-  const airi = run.airi, engine = engineNow(run)
+  const { bound, airi } = run, engine = engineNow(run)
   const actor = actors.get(me.id), profile = me.profileId ?? me.id
   const { sessionId, scope } = conversation(), windowId = airi?.windowId, event = run.event
-  if (!airi || airi.actorId !== me.id || !sessionId || actor?.status !== 'ready' || run.boundProfiles !== castKey()) throw new Error(tr('参与角色已改变，请重新开始会话'))
+  if (!bound || bound.actorId !== me.id || !sessionId || actor?.status !== 'ready' || run.boundProfiles !== castKey()) throw new Error(tr('参与角色已改变，请重新开始会话'))
   if (spent(conversation())) throw new GenerationLimit()
-  const context = await chatHistory.context(profile, conversation().lines, scope)
+  const context = await recalled(engine, profile, scope)
   const verifyMemory = async () => {
     await checkMemory(memory, profile, scope, context.revision)
     signal.throwIfAborted()
   }
   signal.throwIfAborted()
-  const snapshot = engine.caps.tools && airi.game ? await desktop?.airiGame?.snapshot(airi.game.id, true) : undefined
+  const snapshot = engine.caps.tools && airi?.game ? await desktop?.airiGame?.snapshot(airi.game.id, true) : undefined
   signal.throwIfAborted()
   const frame = snapshot?.frame ?? (engine.caps.vision && windowId ? await desktop?.vision?.frame(windowId) : undefined)
   signal.throwIfAborted()
@@ -194,7 +202,7 @@ async function streamedTurn(run: Run, me: CharacterItem, chat: Chat | null | und
   const request = turnRequest(me, castFor(me), {
     lines: context.lines, summary: context.summary, memories, memoryCount: context.memories.length, viewer: chat ? { id: chat.id, user: chat.user, text: chat.text } : null, event: event ?? undefined, replyToOwner,
     game: snapshot?.state, ...(frame ? { frame } : {}),
-  }, { cutIn: false, allowBatch: !airi.game && !windowId, verifyMemory })
+  }, { cutIn: false, allowBatch: !airi?.game && !windowId, verifyMemory })
   const answer = replyOf(engine, request, signal)
   const speech: LineSpeech = {
     final: false, onStart, onEnd,
@@ -235,9 +243,10 @@ function silentOrHeard(me: CharacterItem, take: Take, aloud: boolean) {
 export async function speakTurn(run: Run, me: CharacterItem, parent: AbortSignal, audience?: Chat | null, replyToOwner = false) {
   parent.throwIfAborted()
   await waitWhile(() => holds.dialogue.size > 0 || holds.decisions > 0 || holds.hearing, wake, parent)
-  const model = run.airi?.model ?? brainOf(run)
+  // a session given its engine at the start brings what it needs; AIRI's model is the one it started with
+  const model = run.airi?.model ?? (run.engine ? null : brainOf(run))
   const scope = conversation().scope
-  if (!brainReady(model)) throw new NeedModel()
+  if (model && !brainReady(model)) throw new NeedModel()
   const turn = new AbortController(), signal = AbortSignal.any([parent, turn.signal])
   run.currentTurn = turn
   let spoke = false, hadCut = false

@@ -4,7 +4,7 @@ import { wav16k } from './audio'
 import { inputs, microphoneConstraints, onInputs, refreshDevices } from './devices'
 import { conversation, onConv, sessionScope, talk } from './conversation'
 import { recognize } from './livliv'
-import { livlivNow } from './brain'
+import { brainReady, livlivNow, loadBrainConfig } from './brain'
 import { busGain, onMixer } from './mixer'
 import { routeMicrophone } from './microphone'
 import { activeSpeech, asrReady, transcribeApi } from './voiceApi'
@@ -25,7 +25,7 @@ const MAX = 30, MIN = .4, WARM = 30_000
 // The session owns the device; each capture owns only its recording. ASR never stops the next capture.
 type Input = { stream: MediaStream; recorded: MediaStream; route: ReturnType<typeof routeMicrophone>; ctx: AudioContext; an: AnalyserNode; buf: Float32Array<ArrayBuffer>; device: string }
 type Capture = { recorder: MediaRecorder; parts: Blob[]; started: number; duration: number; stopped: Promise<void>; duringReply: boolean; seconds: number; confirmed: boolean }
-type MicSession = { controller: AbortController; toggle: boolean; automatic: boolean; device: string; current: Capture | null; queue: Capture[]; reading: boolean; gate: VoiceActivity | null }
+type MicSession = { controller: AbortController; toggle: boolean; automatic: boolean; chat: boolean; device: string; current: Capture | null; queue: Capture[]; reading: boolean; gate: VoiceActivity | null }
 let input: Input | null = null, session: MicSession | null = null
 let closeTimer = 0, maxTimer = 0, meterTimer = 0
 const fake = () => import.meta.env.DEV ? localStorage.getItem('livliv-stage:fake-mic') : null
@@ -120,7 +120,7 @@ async function drain(run: MicSession) {
         if (hearing === 'stop') { stopHearing(); return }
         const said = hearing === 'own' ? await transcribeApi(speech, wav, signal) : await recognize(wav, signal)
         signal.throwIfAborted()
-        if (said) talk.say(said, { transcribed: run.automatic, respond: !run.automatic || !isBackchannel(said, capture.seconds, capture.duringReply) })
+        if (said) talk.say(said, { transcribed: run.automatic, chat: run.chat, respond: !run.automatic || !isBackchannel(said, capture.seconds, capture.duringReply) })
         set({ error: said ? '' : tr('没听清，请再说一次') })
       } catch (error) { if (!signal.aborted) set({ error: (error as Error).message }) }
       finally { run.queue.shift() }
@@ -157,8 +157,8 @@ function listen(run: MicSession, value: Input) {
   meterTimer = window.setTimeout(() => listen(run, value), 20)
 }
 
-async function begin(toggle: boolean, automatic: boolean) {
-  const run: MicSession = { controller: new AbortController(), toggle, automatic, device: inputs().microphone, current: null, queue: [], reading: false, gate: automatic ? new VoiceActivity() : null }
+async function begin(toggle: boolean, automatic: boolean, chat = false) {
+  const run: MicSession = { controller: new AbortController(), toggle, automatic, chat, device: inputs().microphone, current: null, queue: [], reading: false, gate: automatic ? new VoiceActivity() : null }
   session = run; clearTimeout(closeTimer)
   set({ phase: 'opening', ...(!automatic ? { error: '' } : {}), toggle })
   try {
@@ -187,12 +187,19 @@ export async function setHandsFree(on: boolean) {
   cancel(); set({ automatic: true, error: '' }); await arm()
 }
 
+/** before a start, with your first line in the console: what is heard starts the chat (Console.tsx) */
+let startsChat = false
+export const setStartsChat = (on: boolean) => { startsChat = on }
+
 export async function press(toggle = false) {
   if (conversation().running && conversation().mode === 'realtime') return
   if (state.automatic) cancel()
   if (state.phase !== 'idle') return
   if (!canHear()) { set({ error: tr('需要语音识别') }); return }
-  await begin(toggle, false)
+  const starts = startsChat && !conversation().running
+  // without a model that start would ask for one, and what was said would be lost
+  if (starts && !brainReady(loadBrainConfig())) { set({ error: tr('需要接上 AI 模型') }); return }
+  await begin(toggle, false, starts)
 }
 
 export async function release() {
@@ -252,8 +259,9 @@ export function holdKey() {
   }
   const up = (event: KeyboardEvent) => { if (event.code === 'Backquote') { event.preventDefault(); void release() } }
   const esc = (event: KeyboardEvent) => {
-    // A native modal owns Escape; dismissing it must not also stop the microphone.
-    if (event.key !== 'Escape' || document.querySelector('dialog:modal')) return
+    // A native modal owns Escape, and so do the console's open list and the topic while it is written: dismissing them
+    // must not also stop the microphone.
+    if (event.key !== 'Escape' || document.querySelector('dialog:modal, [data-owns-escape]')) return
     if (state.automatic || state.phase !== 'idle') { event.stopImmediatePropagation(); cancel() }
   }
   const blur = () => { if (session && !session.toggle && (state.phase === 'opening' || state.phase === 'listening')) cancel() }

@@ -75,6 +75,30 @@ try {
     await click(footer(page))
     await page.waitForFunction(() => { const c = window.__stage.conversation(); return c.running && c.mode === 'live' })
     assert.equal(await page.evaluate(() => window.__stage.conversation().scope), 'public', 'a 直播间 is public')
+    // on air in the desktop app's smallest window: the four controls in their bar over the console's right end, clear of
+    // what you type and of the stage's caption; the one under the pointer grows to the left, and one pressed in passing
+    // does nothing
+    await page.setViewportSize({ width: 1100, height: 700 })
+    const box = (selector) => page.locator(selector).boundingBox(), controls = page.locator('.controls .control')
+    // the stage is laid out again a moment after the window
+    await page.waitForFunction(() => { const r = (sel) => document.querySelector(sel).getBoundingClientRect(); return r('.caption').bottom <= r('.controls').top })
+    const bar = await box('.controls'), card = await box('.console-card')
+    assert.equal(await controls.count(), 4); assert.ok(bar.height < 40 && bar.width > bar.height * 3 && bar.width < 180, 'a short bar of icons')
+    assert.ok(bar.y + bar.height <= card.y && Math.abs(bar.x + bar.width - card.x - card.width) < 2, 'over the right end')
+    const places = () => controls.evaluateAll((all) => all.map((e) => Math.round(e.getBoundingClientRect().right)))
+    const rest = await places()
+    for (let i = 0; i < 4; i++) { await controls.nth(i).hover(); await page.waitForTimeout(260); assert.deepEqual((await places()).slice(i), rest.slice(i), 'its right end and what follows stay') }
+    await page.evaluate(() => { const end = document.querySelector('.control.end'), at = (type, timeStamp) => { const e = new PointerEvent(type, { bubbles: true, pointerType: 'mouse' }); Object.defineProperty(e, 'timeStamp', { value: timeStamp }); return e }; end.dispatchEvent(at('pointerover', 1000)); end.dispatchEvent(at('pointerdown', 1100)); end.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 })) })
+    assert.equal(await page.evaluate(() => window.__stage.conversation().running), true, 'a press in passing ends nothing')
+    // the topic is written where its tag is
+    await page.locator('.topic-tag').click(); await page.locator('.topic-edit').fill('周末去哪儿玩'); await page.keyboard.press('Enter')
+    assert.equal(await page.evaluate(() => window.__stage.store.get().topic), '周末去哪儿玩')
+    await page.setViewportSize({ width: 390, height: 800 })
+    assert.ok(await page.locator('.console').evaluate((e) => [...e.querySelectorAll('button, input')].every((b) => { const r = b.getBoundingClientRect(); return !r.width || (r.left >= 0 && r.right <= innerWidth) })), 'all of it on a phone')
+    await page.setViewportSize({ width: 1100, height: 700 })
+    // recording now: they are talking already, so nothing asks whether to start them
+    await page.locator('.topbar .rec').first().click(); await page.locator('.popover.record').getByText('录进麦克风', { exact: true }).waitFor()
+    assert.equal(await page.locator('.popover.record').getByText('同时开始对话').count(), 0)
     counts.live = clicks(); await page.evaluate(() => window.__stage.talk.stop()); await context.close()
   }
   // 和角色聊天: the goal, then your first line typed in the console and sent: the chat starts with it and answers it
@@ -83,7 +107,7 @@ try {
     await click(goal(page, '和角色聊天'))
     await page.waitForSelector('.popover.checklist'); await loaded()
     assert.equal((await footer(page).innerText()).trim(), '开始聊天')
-    await type(page.locator('.console .run-bar input.first-line'), '你好，今天想聊什么？')
+    await type(page.locator('.console input.first-line'), '你好，今天想聊什么？')
     await page.waitForFunction(() => { const c = window.__stage.conversation(); return c.running && c.mode === 'chat' && c.waitingInput && c.lines[0]?.human && c.lines[0].text === '你好，今天想聊什么？' && c.lines.some((l) => !l.human) })
     counts.chat = clicks(); await page.evaluate(() => window.__stage.talk.stop()); await context.close()
   }
@@ -99,7 +123,9 @@ try {
     // a take under half a second is dropped (recording.ts): a quick first line must not stop it that soon
     await page.waitForFunction(() => performance.now() - window.__stage.recording().started >= 1000)
     await click(page.locator('.topbar .rec.live'))
-    await page.waitForFunction(() => window.__stage.recording().phase === 'done', null, { timeout: testTimeout(60000) })
+    // the stage makes room for the video while it is made, and only then (src/quality.ts)
+    const rates = (phase, held) => page.waitForFunction(([phase, held]) => window.__stage.recording().phase === phase && window.__stage.actors.size > 0 && [...window.__stage.actors.values()].every((a) => (a.player.maxFrameRate === 16) === held), [phase, held], { timeout: testTimeout(60000) })
+    await rates('making', true); await rates('done', false)
     counts.video = clicks(); await context.close()
   }
   for (const [id, limit] of Object.entries(LIMITS)) assert.ok(counts[id] <= limit, `${id}: ${counts[id]} clicks, at most ${limit}`)

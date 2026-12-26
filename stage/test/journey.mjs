@@ -57,7 +57,7 @@ try{
  // the demo's end leads on (the same three with a model of one's own), and watching it marks nothing done: the
  // checklist still asks for a model
  const checklist=page.locator('.popover.checklist'),modelRow=checklist.locator('li.check').filter({hasText:'文字模型'})
- await page.getByRole('button',{name:'用你的模型重来一遍',exact:true}).waitFor();await page.locator('.status-line .st-tag').filter({hasText:'准备清单'}).click();await checklist.waitFor()
+ await page.getByRole('button',{name:'用你的模型重来一遍',exact:true}).waitFor();await page.locator('.status-line .st-tag').click();await checklist.waitFor()
  assert.equal(await modelRow.getAttribute('class'),'check todo','watching the demo sets up no model');await checklist.locator('button[data-close]').click();await checklist.waitFor({state:'detached'})
  report.demoEnd='再看一次 and 用你的模型重来一遍 offered; the checklist still asks for a model'
  await page.getByRole('button',{name:'再看一次',exact:true}).click();await page.waitForFunction(()=>window.__stage.conversation().turns===1&&window.__stage.conversation().thinking&&window.pendingDemoSignal);await page.evaluate(()=>window.__stage.talk.stop());assert.equal(await page.evaluate(()=>window.pendingDemoSignal.aborted),true);await page.evaluate(async()=>{const {Actor}=await import('/src/actors.ts');Actor.prototype.prepare=window.originalDemoPrepare})
@@ -87,13 +87,10 @@ try{
  assert.equal(requests.length,0,'all localized demos use bundled speech only')
  await page.evaluate(async()=>(await import('/src/i18n.ts')).setLocale('zh-Hans'))
  await page.evaluate(()=>{window.journeyCanvases=[...document.querySelectorAll('canvas.character')]})
- await page.locator('.sidebar-toggle.left.expanded').click();await page.locator('.sidebar-toggle.right.expanded').click()
- const left=await page.locator('.sidebar-toggle.left.collapsed').boundingBox(),right=await page.locator('.sidebar-toggle.right.collapsed').boundingBox()
- assert.equal(left.width,right.width);assert.equal(left.height,right.height);assert.equal(left.y,right.y)
- assert.equal(await page.locator('.sidebar-toggle.left.collapsed svg.lucide-chevron-right').count(),1);assert.equal(await page.locator('.sidebar-toggle.right.collapsed svg.lucide-chevron-left').count(),1)
+ await page.locator('.topbar .panel-toggle[aria-expanded=true]').click();await page.locator('.panel').waitFor({state:'detached'})
  assert.equal(await page.locator('canvas.character:visible').count(),3)
- await page.screenshot({path:join(artifacts,'matching-sidebars.png')})
- await page.locator('.sidebar-toggle.left.collapsed').click();await page.locator('.sidebar-toggle.right.collapsed').click();assert.equal(await page.evaluate(()=>window.journeyCanvases.every((c,i)=>c===document.querySelectorAll('canvas.character')[i])),true)
+ await page.screenshot({path:join(artifacts,'panel-folded.png')})
+ await page.locator('.topbar .panel-toggle[aria-expanded=false]').click();await page.locator('.panel').waitFor();assert.equal(await page.evaluate(()=>window.journeyCanvases.every((c,i)=>c===document.querySelectorAll('canvas.character')[i])),true)
  // the persona is out of the way: the card opens on 谁来演, the persona on its own page
  assert.equal(await page.locator('.panel .card-pages [aria-selected="true"]').innerText(),'谁来演');assert.equal(await page.locator('.panel').getByText('人设与风格',{exact:true}).count(),0)
  const motion=page.locator('.tracking-adjustments');await motion.locator(':scope > summary').click();await motion.locator('.tracking-mapping > summary').click()
@@ -104,9 +101,10 @@ try{
   await page.evaluate(({id,driver})=>window.__stage.store.patch(id,{driver}),{id,driver})
   if(driver==='pointer')await page.mouse.move(1000,500)
   if(driver==='replay')await page.waitForFunction(id=>window.__stage.actors.get(id).inputPhase==='on',id)
-  await page.waitForTimeout(400)
-  const value=await page.evaluate(id=>{const a=window.__stage.actors.get(id),s=a.trackingSample;return {driver:a.item.driver,input:s?.input.angleX,output:s?.output.angleX,drawn:a.lastPose.params.angleX}},id)
-  assert.ok(Math.abs(value.output-value.input*.4)<1e-6);assert.equal(value.output,value.drawn);report.modes.push(value)
+  // read once it has been drawn again: a slow runner may draw no frame at all in 0.4 s
+  const drawnIn400=await page.evaluate(async id=>{const {onFrame}=await import('/src/actors.ts');let n=0,soon=0;const off=onFrame(a=>{if(a.item.id===id)n++}),t=performance.now();while(performance.now()-t<400||(n<2&&performance.now()-t<20000)){await new Promise(r=>setTimeout(r,20));if(performance.now()-t<420)soon=n}off();return soon},id)
+  const value=await page.evaluate(([id,drawnIn400])=>{const a=window.__stage.actors.get(id),s=a.trackingSample;return {driver:a.item.driver,drawnIn400,input:s?.input.angleX,output:s?.output.angleX,drawn:a.lastPose.params.angleX}},[id,drawnIn400])
+  assert.ok(Math.abs(value.output-value.input*.4)<1e-6,JSON.stringify(value));assert.equal(value.output,value.drawn);report.modes.push(value)
  }
  await page.evaluate(id=>{window.__stage.store.patch(id,{driver:'auto'})},id)
  // a model of one's own after the demo: 用你的模型重来一遍 → 连接 (百炼) → 保存 → the checklist
@@ -135,7 +133,7 @@ try{
  const {seconds,...bytes}=spoken;assert.deepEqual(bytes,{type:'audio/wav',size:24044,riff:24036,data:24000});assert.ok(Math.abs(seconds-.5)<=.01,'0.5 s: '+seconds);assert.ok(!fileReads.includes('/clip.wav'),'the file on storage is never read');report.spoken=spoken
  assert.equal(await page.evaluate(async()=>{const v=await import('/src/voiceApi.ts');return v.asrReady({...v.activeSpeech(),key:''})}),false)
  await page.evaluate(()=>localStorage.setItem('livliv-stage:fake-mic','https://stage-voice-fixture.test/mic.wav'))
- // hold-to-talk with nothing running: the ` key (the console's 按住说话 button is there while a session runs); the start
+ // hold-to-talk with nothing running: the ` key (as the console's 按住说话 button does); the start
  // options offer 按住说 once a key covers recognition
  await page.locator('.console .start-rows').click();const holdOption=page.locator('.popover.start-options .option-row').nth(2).getByRole('button',{name:'按住说',exact:true})
  assert.equal(await holdOption.isEnabled(),true);await page.locator('.popover.start-options button[data-close]').click();await page.evaluate(()=>document.activeElement?.blur?.())
@@ -147,13 +145,15 @@ try{
  report.voiceInput='Bailian key enables hold-to-talk while signed out; 16 kHz WAV data URI, transcript submitted to conversation, provider errors surfaced'
  const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('livliv-stage:brain')))
  await page.locator('.topbar .scene-switcher button[aria-expanded]').click();await page.locator('.shot-start').click();await page.locator('.start-overlay .welcome-demo').click();await page.waitForFunction(()=>window.__stage.conversation().running);await page.evaluate(()=>window.__stage.talk.stop())
- await page.locator('.status-line .st-tag').first().click();const form=page.locator('.popover.settings [data-section="model"]');await form.getByRole('button',{name:'阿里云百炼',exact:true}).click();assert.equal(await form.locator('input[type=password]').inputValue(),before.key)
+ await page.evaluate(async()=>(await import('/src/shell/ui.ts')).ui.openModels('chat'));const form=page.locator('.popover.settings [data-section="model"]');await form.getByRole('button',{name:'阿里云百炼',exact:true}).click();assert.equal(await form.locator('input[type=password]').inputValue(),before.key)
  await form.getByRole('button',{name:'OpenAI',exact:true}).click();assert.equal(await form.locator('input[type=password]').inputValue(),'')
  await page.locator('.popover.settings .settings-head button[data-close]').click();report.settings='Bailian model automatically enables native TTS with separate character voices; demo preserves API config; changing provider clears its key; its voice comes from the stream, the stored file never read'
  for(const locale of ['zh-Hans','zh-Hant','en','ja']){
-  await page.locator('.topbar button:has(svg.lucide-settings)').click();await page.locator('.language-select').selectOption(locale);await page.locator('.settings-head button[data-close]').click();await page.setViewportSize({width:1100,height:760})
-  await page.locator('.actor-select').first().click();await page.screenshot({path:join(artifacts,'workspace-'+locale+'.png')});assert.equal(await page.locator('.panel').evaluate(e=>e.scrollWidth>e.clientWidth),false);assert.equal(await page.locator('.cast').evaluate(e=>e.scrollWidth>e.clientWidth),false)
-  await page.locator('.topbar button:has(svg.lucide-settings)').click();await page.locator('.account-tab').click();assert.equal(await page.locator('.account-benefit').count(),3);assert.equal(await page.locator('.account-panel').evaluate(e=>e.scrollWidth>e.clientWidth),false);await page.screenshot({path:join(artifacts,'account-'+locale+'.png')});await page.locator('.settings-head button[data-close]').click()
+  await page.locator('.topbar .more-button').click(); await page.locator('.topbar button:has(svg.lucide-settings)').click();await page.locator('.language-select').selectOption(locale);await page.locator('.settings-head button[data-close]').click();await page.setViewportSize({width:1100,height:760})
+  await page.locator('.actor-select').first().click();await page.screenshot({path:join(artifacts,'workspace-'+locale+'.png')});assert.equal(await page.locator('.panel').evaluate(e=>e.scrollWidth>e.clientWidth),false);assert.equal(await page.evaluate(()=>{const bar=document.querySelector('.sb-card').getBoundingClientRect(),room=document.querySelector('.stage-bar').getBoundingClientRect();return bar.left>=room.left-1&&bar.right<=room.right+1}),true)
+  await page.locator('.topbar .more-button').click(); await page.locator('.topbar button:has(svg.lucide-settings)').click();await page.locator('.account-tab').click();assert.equal(await page.locator('.account-benefit').count(),3);
+  // livliv.ai is its wordmark there, and still its name to whoever reads or searches the page
+  assert.equal(await page.locator('.account-tab .livliv-mark, .account-site .livliv-mark').count(),2);assert.equal(await page.locator('.account-site').textContent(),'livliv.ai');assert.equal(await page.locator('.account-tab').textContent(),await page.evaluate(async()=>(await import('/src/i18n.ts')).tr('livliv.ai 帐号')));assert.equal(await page.locator('.account-panel').evaluate(e=>e.scrollWidth>e.clientWidth),false);await page.screenshot({path:join(artifacts,'account-'+locale+'.png')});await page.locator('.settings-head button[data-close]').click()
  }
  assert.deepEqual(errors,[]);report.errors=errors;await writeFile(join(artifacts,'results.json'),JSON.stringify(report,null,2));console.log(JSON.stringify(report,null,2))
 }catch(e){await page?.screenshot({path:join(artifacts,'failure.png')}).catch(()=>{});console.error(artifacts);throw e}

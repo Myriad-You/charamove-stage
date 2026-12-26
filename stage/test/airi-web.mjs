@@ -107,9 +107,8 @@ try {
   // one AI character
   await page.evaluate(() => { const { store } = window.__stage; store.get().items.filter((i) => i.kind === 'character').forEach((c, i) => { if (i) store.patch(c.id, { lines: 'none' }) }) })
   await page.evaluate(() => window.__stage.store.setTalk({ goal: 'chat', audience: 'me', you: 'type' }))
-  const tag = (name) => page.locator('.status-line .st-tag', { hasText: name })
   // signed in on the site: livliv.ai's text, on by default
-  await tag('模型').filter({ hasText: 'livliv.ai' }).waitFor()
+  await page.locator('.status-line .st-tag[title*="livliv.ai"]').waitFor()
   assert.equal(core.length, 0, 'AIRI\'s core is not part of the page load')
 
   /** a chat: the character opens, you say a line, it answers; the engine it ran on */
@@ -174,13 +173,13 @@ try {
     window.__stage.keys.saveBrain({ kind: 'openai', provider: 'deepseek', base: 'https://api.deepseek.com/v1', key: 'test-only', model: 'own-model' })
     const { store } = window.__stage, c = store.get().items.find((i) => i.kind === 'character' && i.lines === 'ai'); store.patch(c.id, { muted: true })
   })
-  await tag('模型').filter({ hasText: 'own-model' }).waitFor()
+  await page.locator('.status-line .st-tag[title*="own-model"]').waitFor()
   asked.length = 0
   assert.equal(await chat(), 'airi', 'the chat runs on AIRI with a model of one\'s own')
   assert.ok(asked.length >= 2 && asked.every((a) => a.where === 'own' && a.stream), 'streamed from your own model: ' + JSON.stringify(asked))
   // the model card's 测试 on AIRI, the key refused: a few words, not AIRI's own error text
   ownRefuse = 401
-  await tag('模型').click()
+  await page.locator('.status-line .st-tag').click(); await page.locator('.popover.checklist li.check', { hasText: '文字模型' }).getByRole('button', { name: '去设置', exact: true }).click()
   const form = page.locator('.model-form')
   await form.getByRole('button', { name: '测试', exact: true }).click()
   const said401 = await form.locator('.error, [role=alert]').first().innerText()
@@ -195,7 +194,7 @@ try {
   await page.locator('.console .start-button').click()
   await page.waitForFunction(() => { const c = window.__stage.conversation(); return c.running && c.mode === 'live' })
   assert.notEqual(await page.evaluate(() => window.__stage.conversation().engine), 'airi', 'AI 直播 on the web: the standard engine')
-  await tag('直播间').click()
+  await page.locator('.console .room-tag').click()
   const room = page.locator('.live-settings')
   await room.waitFor()
   assert.equal(await room.locator('.live-game').count(), 0)

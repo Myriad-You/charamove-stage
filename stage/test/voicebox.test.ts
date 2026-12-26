@@ -92,7 +92,7 @@ test('as the speech API: no key, ready to speak; its Whisper off until you switc
 test('the checklist: Voicebox offered on the desktop while not found and only subtitles would play; its voice shown once in use', () => {
   const context = (c: Partial<CheckContext>): CheckContext => ({
     model: 'qwen-flash', ai: [{ name: 'Nana', voice: 'none', muted: false }], face: null, partner: false, hear: false, microphone: false,
-    phone: { here: false, on: false }, twitch: { status: 'off', channel: '' }, game: { here: false, engine: { engine: 'standard', reason: 'web' }, reason: '' },
+    phone: { here: false, on: false }, twitch: { status: 'off', rooms: '' }, game: { here: false, engine: { engine: 'standard', reason: 'web' }, reason: '' },
     realtime: { ready: false, provider: '' }, ...c,
   })
   const voice = (c: Partial<CheckContext>) => checklist('chat', context(c)).find((check) => check.id === 'voice')!

@@ -18,7 +18,11 @@ import { readAiriGameConfig } from '#protocol/airiGame'
 import type { VoiceboxClient } from './voicebox'
 import type { SecretsStore } from './secrets'
 import type { RealtimeSockets } from './realtimeSocket'
+import type { BilibiliHost } from './bilibili'
+import type { BlivechatHost } from './blivechat'
+import type { ObsHost } from './obs'
 import type { UpdateCheck } from './updates'
+import { ownTitleBar, setTitleBar } from './titleBar'
 
 export type IpcDeps = {
   collab?: { state(): CollabState; start(config: CollabConfig): Promise<CollabState>; close(): Promise<CollabState> }
@@ -29,6 +33,9 @@ export type IpcDeps = {
   voicebox?: VoiceboxClient
   secrets?: SecretsStore
   realtimeSockets?: RealtimeSockets
+  bilibili?: BilibiliHost
+  blivechat?: BlivechatHost
+  obs?: ObsHost
   updates?: UpdateCheck
   capabilities: () => string[]
   local: () => { port: number; commandUrl: string } | null
@@ -38,7 +45,8 @@ export type IpcDeps = {
 export function registerIpc(deps: IpcDeps) {
   ipcMain.on('livliv:info', (e) => {
     const role = stageOf(BrowserWindow.fromWebContents(e.sender)) ? 'stage' : 'main'
-    e.returnValue = trusted(e) ? { api: 1, version: VERSION, platform: process.platform, role, stageEditor: APP === 'stage' && e.sender === mainContents() } : null
+    const stageEditor = APP === 'stage' && e.sender === mainContents()
+    e.returnValue = trusted(e) ? { api: 1, version: VERSION, platform: process.platform, role, stageEditor, titleBar: ownTitleBar(stageEditor) } : null
   })
   // the API keys and the sign-in, kept encrypted (secrets.ts): read once as the editor starts, synchronously, because
   // the page reads its settings as it loads; a save answers once the file is written. The Stage editor only; never
@@ -66,6 +74,48 @@ export function registerIpc(deps: IpcDeps) {
     if (op === 'send') return sockets.send(id, a)
     if (op === 'close') { sockets.close(id); return true }
     return false
+  })
+  // Bilibili's live chat and the streamer's sign-in there (bilibili.ts): the Stage editor only; the page gets the name
+  // and the chat, never the sign-in
+  handle('livliv:bilibili', (event, op, id, room) => {
+    const bilibili = deps.bilibili
+    if (!bilibili || APP !== 'stage' || event.sender !== mainContents()) throw new Error('Stage editor only')
+    if (op === 'get') return bilibili.state(event.sender)
+    if (op === 'login') return bilibili.login(event.sender)
+    if (op === 'cancel-login') return bilibili.cancelLogin()
+    if (op === 'sign-out') return bilibili.signOut()
+    if (op === 'open') return bilibili.open(event.sender, id, room)
+    if (op === 'close') return bilibili.close(id)
+    throw new Error('Unknown Bilibili operation')
+  })
+  // blivechat, whose plugin Stage is (blivechat.ts): the Stage editor only; its folder is picked in the system's dialog
+  handle('livliv:blivechat', async (event, op, id) => {
+    const blivechat = deps.blivechat
+    if (!blivechat || APP !== 'stage' || event.sender !== mainContents()) throw new Error('Stage editor only')
+    if (op === 'get') return blivechat.state()
+    if (op === 'choose') {
+      const window = BrowserWindow.fromWebContents(event.sender)
+      const { filePaths } = window ? await dialog.showOpenDialog(window, { properties: ['openDirectory'] }) : { filePaths: [] }
+      return filePaths[0] ? blivechat.choose(filePaths[0]) : blivechat.state()
+    }
+    if (op === 'remove') return blivechat.remove()
+    if (op === 'open') return blivechat.open(event.sender, id)
+    if (op === 'close') return blivechat.close(id)
+    throw new Error('Unknown blivechat operation')
+  })
+  // OBS (obs.ts): the Stage editor only. Going on air and off comes only from here, so neither the local API, a key, the
+  // AI nor a viewer can ask for it
+  handle('livliv:obs', (event, op, a, b) => {
+    const obs = deps.obs
+    if (!obs || APP !== 'stage' || event.sender !== mainContents()) throw new Error('Stage editor only')
+    if (op === 'get') return obs.state()
+    if (op === 'connect') return obs.connect(a, b)
+    if (op === 'disconnect') return obs.disconnect()
+    if (op === 'forget') return obs.forget()
+    if (op === 'setUp') return obs.setUp()
+    if (op === 'scene') return obs.scene(a)
+    if (op === 'stream' && typeof a === 'boolean') return obs.stream(a)
+    throw new Error('Unknown OBS operation')
   })
   // a newer release on GitHub (updates.ts): the Stage editor only; null in a development run, which never checks
   handle('livliv:updates', (event, op, value) => {
@@ -232,6 +282,7 @@ export function registerIpc(deps: IpcDeps) {
       return true
     } else if (op === 'clickThrough') { if (arg === 'alpha' || arg === 'all' || arg === 'off') setClickMode(arg) }
     else if (op === 'alwaysOnTop') { if (typeof arg === 'boolean') setAlwaysOnTop(arg) }
+    else if (op === 'titleBar') { if (win && typeof arg === 'boolean' && ownTitleBar(APP === 'stage' && e.sender === mainContents())) return setTitleBar(win, arg) }
     else if (s && op === 'menu') popupMenu(s)  // these: the stage's own window only
     else if (s && op === 'dragStart') dragStart(s)
     else if (s && op === 'dragEnd') dragEnd(s)

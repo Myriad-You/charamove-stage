@@ -1,9 +1,9 @@
 // The one start button, named by the goal, and beside it the three rows that set the start: 谁上场 (who takes part, and
-// how: you, AI, shown only), 谁在看 (only you, or a 直播间 with Twitch or without chat), 你参与吗. Limits and Twitch
-// live here and nowhere else; the rest of the talk rules (language, depth, order, interrupting, pace, what a 直播间
+// how: you, AI, shown only), 谁在看 (only you, or a 直播间 with Twitch or without chat), 你参与吗. Limits live
+// here and nowhere else (who watches and the chat are on the 直播间 card too); the rest of the talk rules (language, depth, order, interrupting, pace, what a 直播间
 // does without chat) are folded under the rows.
 import { useRef } from 'react'
-import { ChevronDown, Play, X } from 'lucide-react'
+import { ChevronDown, MessageCircle, Phone, Play, Users, X } from 'lucide-react'
 import { tr } from '../i18n'
 import { useBrainConfig } from '../brain'
 import { useConversation, talk } from '../conversation'
@@ -16,6 +16,7 @@ import { AUDIENCES, YOUS, optionsOf, startLabel, youHint, type StartOptions } fr
 import { firstLineStart, modelFirst, planNow } from './start'
 import { chatSourceOn, liveSetup, useLiveSetup, warmupFor } from './liveSetup'
 import { retryDemo, useDemoLoad } from './demoStart'
+import { PickMenu } from './Quick'
 
 /** the start's name: 设置模型 while the start would have to ask for a model first (start.ts modelFirst), the goal's
  *  own (开始聊天, 开录…) once there is one; null where a goal has no start of its own */
@@ -25,17 +26,23 @@ export function useStartLabel(goal: Goal, partner: boolean): string | null {
   return label && modelFirst(goal, options) ? '设置模型' : label
 }
 
-export function StartButton({ goal, partner, onStart, onBlocked }: { goal: Goal; partner: boolean; onStart: () => void; onBlocked?: (reason: string) => void }) {
+/** `onCall`: 实时通话, the other way to talk with a character, in the list beside the button */
+export function StartButton({ goal, partner, onStart, onBlocked, onCall }: { goal: Goal; partner: boolean; onStart: () => void; onBlocked?: (reason: string) => void; onCall?: () => void }) {
   const { scene } = useScene(), conv = useConversation(), options = optionsOf(scene.talk, goal, partner), label = useStartLabel(goal, partner)
   const rec = useRecording().phase, recordingNow = rec === 'starting' || rec === 'recording'
   // while the demo loads its card says so: no 设置模型 for a demo that needs none; once it failed to load, the start is
   // its 重试 (as on its card)
   const demo = useDemoLoad().phase
-  if (demo === 'failed') return <button className="primary start-button" onClick={retryDemo}><Play size={14} />{tr('重试')}</button>
+  if (demo === 'failed') return <button className="primary start-button" onClick={retryDemo}><Play size={16} />{tr('重试')}</button>
   if (!label || demo === 'loading') return null
   const plan = planNow(goal, options), blocked = 'blocked' in plan ? plan.blocked : ''
-  return <button className={`primary start-button${blocked ? ' blocked' : ''}`} disabled={conv.running || (label === '设置模型' && recordingNow)} title={blocked ? tr(blocked) : label === '设置模型' && recordingNow ? tr('正在录制，停止后再设置文字模型') : undefined}
-    onClick={() => { if (blocked) onBlocked?.(blocked); else onStart() }}><Play size={14} />{tr(label)}</button>
+  const off = conv.running || (label === '设置模型' && recordingNow), press = () => { if (blocked) onBlocked?.(blocked); else onStart() }
+  const button = <button className={`primary start-button${blocked ? ' blocked' : ''}`} disabled={off} title={blocked ? tr(blocked) : label === '设置模型' && recordingNow ? tr('正在录制，停止后再设置文字模型') : undefined}
+    onClick={press}><Play size={16} />{tr(label)}</button>
+  return onCall ? <span className="split">{button}<PickMenu name={tr('更多开始方式')} items={[
+    { icon: <MessageCircle size={15} />, label: tr(label), hint: label === '开始聊天' ? tr('打字或说话，和角色聊') : undefined, disabled: off, onPick: press },
+    { icon: <Phone size={15} />, label: tr('实时通话'), hint: tr('像打电话一样直接说'), onPick: onCall },
+  ]} /></span> : button
 }
 
 /** the three rows, short, beside the button: a click opens them in full */
@@ -44,11 +51,18 @@ export function StartRows({ goal, partner, open, onToggle }: { goal: Goal; partn
   const cast = participants(scene).filter((c) => !c.remote && c.lines !== 'none')
   const who = cast.length ? cast.map((c) => c.name).join(tr('、')) : tr('还没有')
   return <button className={`start-rows${open ? ' on' : ''}`} aria-expanded={open} aria-label={tr('开始选项')} onClick={onToggle}>
+    <Users size={16} />
     <span title={tr('谁上场')}>{who}</span>
     <span title={tr('谁在看')}>{tr(AUDIENCES.find((a) => a.id === options.audience)!.label)}</span>
     <span title={tr('你参与吗')}>{tr(YOUS.find((y) => y.id === options.you)!.label)}</span>
     <ChevronDown size={13} />
   </button>
+}
+
+/** 谁在看: only you, or a 直播间. In the start options, and on the 直播间 card before a start */
+export function AudienceChoice({ goal, partner }: { goal: Goal; partner: boolean }) {
+  const { scene } = useScene(), conv = useConversation(), options = optionsOf(scene.talk, goal, partner)
+  return <div className="seg" role="group" aria-label={tr('谁在看')}>{AUDIENCES.map((a) => <button key={a.id} className={options.audience === a.id ? 'on' : ''} aria-pressed={options.audience === a.id} disabled={conv.running} title={tr(a.hint)} onClick={() => store.setTalk({ ...options, audience: a.id })}>{tr(a.label)}</button>)}</div>
 }
 
 export function StartOptionsCard({ goal, partner, onClose }: { goal: Goal; partner: boolean; onClose: () => void }) {
@@ -73,8 +87,8 @@ export function StartOptionsCard({ goal, partner, onClose }: { goal: Goal; partn
     </section>
     <section className="option-row">
       <h3>{tr('谁在看')}</h3>
-      <div className="seg">{AUDIENCES.map((a) => <button key={a.id} className={options.audience === a.id ? 'on' : ''} disabled={conv.running} title={tr(a.hint)} onClick={() => set({ audience: a.id })}>{tr(a.label)}</button>)}</div>
-      {options.audience === 'live' && <div className="twitch-row"><p className="hint">{tr('Twitch 频道（可选）')}</p><AudiencePanel heading={false} /></div>}
+      <AudienceChoice goal={goal} partner={partner} />
+      {options.audience === 'live' && <div className="twitch-row"><p className="hint">{tr('直播间弹幕（可选）')}</p><AudiencePanel heading={false} /></div>}
     </section>
     <section className="option-row">
       <h3>{tr('你参与吗')}</h3>

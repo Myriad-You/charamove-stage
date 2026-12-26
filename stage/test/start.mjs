@@ -29,6 +29,8 @@ try {
   })
   page = await context.newPage(); page.setDefaultTimeout(testTimeout(20000)); page.on('pageerror', (error) => errors.push(error.message))
   await page.goto(`http://127.0.0.1:${port}`, { waitUntil: 'networkidle' })
+  // the desktop window's title bar (src/titleBar.ts) is no part of a page in a browser
+  assert.deepEqual(await page.evaluate(() => { const bar = getComputedStyle(document.querySelector('.topbar')); return [document.documentElement.classList.contains('title-bar'), bar.paddingLeft, bar.paddingRight, bar.webkitAppRegion] }), [false, '14px', '14px', 'none'])
   const conv = () => page.evaluate(() => { const c = window.__stage.conversation(); return { running: c.running, mode: c.mode, error: c.error } })
   const stop = async () => { await page.evaluate(() => window.__stage.talk.stop()); await page.waitForFunction(() => !window.__stage.conversation().running) }
   const space = async () => { await page.evaluate(() => document.activeElement?.blur?.()); await page.keyboard.press('Space') }
@@ -185,19 +187,46 @@ try {
   await page.locator('.console .start-rows').click(); await options.waitFor()
   await options.locator('.limits select').selectOption('60'); await options.locator('.limits input[type="number"]').fill('42')
   await options.locator('button[data-close]').click(); await options.waitFor({ state: 'detached' })
-  await page.locator('.topbar').getByRole('button', { name: '设置' }).click(); await settings.waitFor()
+  await page.locator('.topbar .more-button').click(); await page.locator('.topbar').getByRole('button', { name: '设置', exact: true }).click(); await settings.waitFor()
   await page.keyboard.press('Escape'); await settings.waitFor({ state: 'detached' })
   await page.locator('.console .start-rows').click(); await options.waitFor()
   assert.equal(await options.locator('.limits select').inputValue(), '60', 'the start options keep what was set')
   assert.equal(await options.locator('.limits input[type="number"]').inputValue(), '42')
   await options.locator('button[data-close]').click(); await options.waitFor({ state: 'detached' })
-  // 录制 → a voice chip → the voice settings → closed → 录制 again, as it was left
+  // 录制 → a voice's row → the voice settings → closed → 录制 again, as it was left
   await page.getByRole('button', { name: '录制', exact: true }).click()
   const recordCard = page.locator('.popover.record')
   await recordCard.waitFor()
   const micLabel = recordCard.locator('label.switch').filter({ hasText: '录进麦克风' }), micSwitch = micLabel.locator('input')
   await micLabel.click(); assert.equal(await micSwitch.isChecked(), true)
-  await recordCard.locator('.chips.voices button.chip.off').first().click()
+  // what the video will be is words, not something to press; a voice that is not recorded says why, in the card
+  assert.match(await recordCard.locator('.record-spec').innerText(), /^\d+ × \d+ · 30 fps · MP4/); assert.equal(await recordCard.locator('.chip').count(), 0)
+  assert.match(await recordCard.locator('.record-voices .off').first().innerText(), /没有声音|系统朗读录不进视频/)
+  // muted is a reason of its own, and no voice to set up for it
+  const mute = (muted) => page.evaluate((muted) => { const { store } = window.__stage; for (const c of store.get().items) if (c.kind === 'character') store.patch(c.id, { muted }) }, muted)
+  const off = (why) => recordCard.locator('.record-voices .off', { hasText: why }).first().waitFor(), bus = (muted) => page.evaluate(async (muted) => (await import('/src/mixer.ts')).setBus('characters', { muted }), muted)
+  await mute(true); await off('已静音'); assert.equal(await recordCard.locator('.record-voices button').count(), 0); await mute(false)
+  await bus(true); await off('调音台里静音了'); await bus(false)
+  const volumes = await page.evaluate(() => { const { store } = window.__stage; return store.get().items.filter((c) => c.kind === 'character').map((c) => { store.patch(c.id, { tuning: { ...c.tuning, volume: 0 } }); return [c.id, c.tuning.volume] }) })
+  await off('音量是 0')
+  await page.evaluate((all) => { const { store } = window.__stage; for (const [id, volume] of all) store.patch(id, { tuning: { ...store.get().items.find((c) => c.id === id).tuning, volume } }) }, volumes)
+  // your microphone in the video: not a silent one, whatever the characters do (it was switched on above)
+  await recordCard.getByRole('button', { name: '录无声视频', exact: true }).waitFor({ state: 'detached' }); await micLabel.click()
+  await recordCard.getByRole('button', { name: '录无声视频', exact: true }).or(recordCard.getByRole('button', { name: '设置模型', exact: true })).waitFor(); await micLabel.click()
+  // a friend in 好友联播 is recorded as they are heard here: with one talking the video isn't a silent one
+  const friend = (volume) => page.evaluate(async (volume) => {
+    const { attachSound, volumeFor } = await import('/src/collab/streams.ts')
+    if (!window.friendAudio) { window.friendAudio = new AudioContext(); attachSound('friend', window.friendAudio.createMediaStreamDestination().stream) }
+    volumeFor('friend', volume)
+  }, volume)
+  const talk = recordCard.locator('label.switch', { hasText: '同时开始对话' }), record = (name) => recordCard.getByRole('button', { name, exact: true }).waitFor(), friendRow = recordCard.locator('.record-voices li', { hasText: '好友' })
+  await micLabel.click(); await talk.click(); await record('录无声视频')
+  await friend(1); await record('开始录制'); assert.match(await friendRow.innerText(), /声音会录进视频/)
+  await friend(0); await record('录无声视频'); assert.match(await friendRow.innerText(), /已静音/)
+  await friend(1); await page.evaluate(async () => (await import('/src/mixer.ts')).setBus('friends', { muted: true })); await record('录无声视频'); assert.match(await friendRow.innerText(), /调音台里静音了/)
+  await page.evaluate(async () => { (await import('/src/mixer.ts')).setBus('friends', { muted: false }); (await import('/src/collab/streams.ts')).removeSound('friend'); await window.friendAudio.close() })
+  await friendRow.waitFor({ state: 'detached' }); await talk.click(); await micLabel.click()
+  await recordCard.locator('.record-voices .off button').first().click()
   await settings.waitFor(); await recordCard.waitFor({ state: 'hidden' })
   await settings.locator('button[data-close]').click()
   await settings.waitFor({ state: 'detached' }); await recordCard.waitFor()

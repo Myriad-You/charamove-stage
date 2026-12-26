@@ -108,7 +108,7 @@ try {
     await setHandsFree(true)
   })
   await page.waitForFunction(async () => (await import('/src/ptt.ts')).pttState().phase === 'armed')
-  await page.getByRole('button', { name: '设置', exact: true }).click()
+  await page.locator('.topbar .more-button').click(); await page.getByRole('button', { name: '设置', exact: true }).click()
   await settings.getByRole('button', { name: '恢复默认', exact: true }).click()
   await page.keyboard.press('Escape')
   await page.locator('dialog.reset-confirm').waitFor({ state: 'detached' })
@@ -138,10 +138,9 @@ try {
     const character = window.__stage.store.get().items.find(item => item.kind === 'character')
     await memory.remember({ profileId: character.profileId, scope: 'private', text: '需要保留的记忆。' })
   })
-  await page.getByRole('button', { name: '收起舞台内容', exact: true }).click()
   await page.keyboard.press('Control+\\')
-  assert.equal(await page.locator('.app.panels-folded.tools-folded').count(), 1)
-  await page.getByRole('button', { name: '设置', exact: true }).click()
+  assert.equal(await page.locator('.app.panels-folded').count(), 1)
+  await page.locator('.topbar .more-button').click(); await page.getByRole('button', { name: '设置', exact: true }).click()
   await settings.getByRole('button', { name: '通用', exact: true }).click()
   // 关于 links the third-party notices the build writes (vite.config.ts, scripts/thirdParty.ts)
   assert.equal(await settings.locator('.about-links a', { hasText: '第三方许可' }).getAttribute('href'), '/licenses/THIRD-PARTY-NOTICES.txt')
@@ -152,8 +151,7 @@ try {
     mixer: (await import('/src/mixer.ts')).mixer().settings,
     hotkeys: window.nativeHotkeys,
     folded: document.querySelector('.app').classList.contains('panels-folded'),
-    leftFolded: document.querySelector('.app').classList.contains('tools-folded'),
-    saved: Object.fromEntries(['quality', 'locale', 'inputs', 'mixer', 'panel-folded', 'left-folded'].map(key => [key, localStorage.getItem('livliv-stage:' + key)])),
+    saved: Object.fromEntries(['quality', 'locale', 'inputs', 'mixer', 'panel-folded'].map(key => [key, localStorage.getItem('livliv-stage:' + key)])),
   }))
   const readKept = () => page.evaluate(async () => {
     const { memory } = await import('/src/memory.ts'), { kept } = await import('/src/vault.ts')
@@ -222,7 +220,7 @@ try {
   assert.deepEqual(defaults.inputs, { camera: '', microphone: '' })
   assert.deepEqual(defaults.mixer, { microphone: { volume: 1, muted: false }, characters: { volume: 1, muted: false }, friends: { volume: 1, muted: false } })
   assert.deepEqual(defaults.hotkeys, { enabled: false, custom: false })
-  assert.equal(defaults.folded || defaults.leftFolded, false)
+  assert.equal(defaults.folded, false)
   assert.ok(Object.values(defaults.saved).every(value => value === null), 'Removed preferences will use defaults on next launch')
   await output.waitForFunction(async () => (await import('/src/quality.ts')).getQuality() === 'standard' && document.documentElement.lang === 'zh-Hans')
   await output.close()
@@ -255,7 +253,7 @@ try {
   const web = await webContext.newPage()
   web.on('pageerror', error => errors.push(error.message))
   await web.goto(`http://127.0.0.1:${port}`, { waitUntil: 'networkidle' })
-  await web.getByRole('button', { name: '设置', exact: true }).click()
+  await web.locator('.topbar .more-button').click(); await web.getByRole('button', { name: '设置', exact: true }).click()
   await web.setViewportSize({ width: 390, height: 844 })
   await web.locator('.reset-preferences > button').click()
   const webDialog = web.locator('dialog.reset-confirm')
@@ -283,7 +281,7 @@ try {
     const tab = await web.newPage(); tab.setDefaultTimeout(testTimeout(30000)); tab.on('pageerror', (e) => errors.push(e.message))
     const keysLeft = () => tab.evaluate(() => Object.keys(localStorage).filter((k) => (localStorage.getItem(k) ?? '').includes('sk-fixture')))
     const connect = async () => {
-      await tab.locator('.topbar button[title="设置"]').click()
+      await tab.locator('.topbar .more-button').click(); await tab.locator('.topbar button:has(svg.lucide-settings)').click()
       await tab.locator('.settings-tabs button', { hasText: '连接' }).click()
       await tab.locator('[data-section="realtime"] button.fold').click()
     }

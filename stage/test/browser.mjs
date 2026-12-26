@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { createServer as httpServer } from 'node:http'
 import { freePort, startVite, testTimeout } from './vite.mjs'
+import { press } from './press.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const artifacts = await mkdtemp(join(tmpdir(), 'livliv-stage-browser-'))
@@ -39,7 +40,7 @@ try {
   const origin = await serve()
   browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] })
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['camera', 'microphone'] })
-  // not in the output window's first, blank document: opened with noopener, it has no origin and no storage
+  // not in the output window's first, blank document: about:blank has no storage of its own to set
   await context.addInitScript(() => { if (location.protocol !== 'about:') localStorage.setItem('livliv-stage:locale', 'zh-Hans') })
   await context.route('**/*', async (route) => {
     const url = new URL(route.request().url())
@@ -104,10 +105,10 @@ try {
   await start.click()
   await page.waitForFunction(() => window.__stage.conversation().waitingAudience)
   await page.waitForTimeout(400); assert.equal(calls.length, 0, 'no audience means no paid model call')
-  await control('暂停').click()
+  await press(control('暂停'))
   await viewer('fixture message one')
   await page.waitForTimeout(400); assert.equal(calls.length, 0, 'paused session does not generate')
-  await control('继续').click()
+  await press(control('继续'))
   await page.waitForFunction(() => window.__stage.conversation().turns === 1 && !window.__stage.conversation().speaking, null, { timeout: 15000 })
   assert.equal(calls.length, 1)
   assert.ok(!calls[0].messages[0].content.includes('fixture message one'))
@@ -135,7 +136,7 @@ try {
   await viewer('fixture stop in flight')
   await page.waitForFunction(() => !!window.__stage.conversation().thinking)
   const before = (await state()).lines.length
-  await control('结束').click()
+  await press(control('结束'))
   await page.waitForTimeout(1800); assert.equal((await state()).lines.length, before); assert.equal((await state()).running, false)
   replyMode = 'ok'; voiceMode = 'error'
   await start.click()
@@ -150,7 +151,7 @@ try {
   await viewer('fixture partial recording')
   await page.waitForFunction(() => !!window.__stage.conversation().speaking)
   await page.waitForTimeout(700)
-  await control('结束').click()
+  await press(control('结束'))
   report.interruptedRecording = await page.evaluate(async () => { await window.__stage.rec.stop(); const r = window.__stage.recording(); return { phase: r.phase, error: r.error, voiceError: [...window.__stage.actors.values()][0].voiceError, size: r.made?.file.size } })
   assert.equal(report.interruptedRecording.phase, 'done'); assert.equal(report.interruptedRecording.voiceError, ''); assert.ok(interruptedVoice > 0)
   await page.evaluate(async () => { const { saveSpeech } = await import('/src/voiceApi.ts'); saveSpeech({ provider: 'openai', base: location.origin + '/fixture-ai', key: 'test-only', model: 'fixture-tts', voice: 'alloy', asr: 'fixture-asr' }) })
@@ -174,7 +175,7 @@ try {
     const characters = () => page.evaluate(() => window.__stage.store.get().items.filter((i) => i.kind === 'character').length)
     const kept = () => page.evaluate(async () => (await (await import('/src/vault.ts')).kept()).length)
     const [placed, keptBefore] = [await characters(), await kept()]
-    if (!(await page.locator('.popover.add').isVisible())) await page.locator('.rail button.tool', { hasText: '角色' }).click()
+    if (!(await page.locator('.popover.add').isVisible())) await page.locator('[data-tool=add]').click()
     const input = page.locator('.popover.add input[type=file][accept=".livliv,.zip,.vrm"]')
     for (const [name, text] of [['notes.livliv', '这不是 LivLiv 模型包：请选 LivLiv 导出的 .livliv、zip 或文件夹'], ['avatar.vrm', '这不是 VRM 文件']]) {
       await input.setInputFiles({ name, mimeType: 'application/octet-stream', buffer: Buffer.from('this is not a model') })
@@ -192,7 +193,7 @@ try {
     const kept = () => page.evaluate(async () => (await (await import('/src/vault.ts')).kept()).length)
     const [placed, keptBefore] = [await characters(), await kept()]
     await page.evaluate(() => { const put = window.__put = IDBObjectStore.prototype.put; IDBObjectStore.prototype.put = function (...args) { const request = put.apply(this, args); this.transaction.abort(); return request } })
-    if (!(await page.locator('.popover.add').isVisible())) await page.locator('.rail button.tool', { hasText: '角色' }).click()
+    if (!(await page.locator('.popover.add').isVisible())) await page.locator('[data-tool=add]').click()
     await page.locator('.popover.add input[type=file][accept=".livliv,.zip,.vrm"]').setInputFiles({ name: 'unkept.vrm', mimeType: 'application/octet-stream', buffer: Buffer.from(vrm) })
     await page.locator('.toast', { hasText: '已放到舞台上，但没能存进这台电脑（空间不够或是无痕窗口），重新加载后会不见' }).waitFor()
     await page.evaluate(() => { IDBObjectStore.prototype.put = window.__put })
@@ -203,7 +204,7 @@ try {
   }
   // a picture slot of PNG 立绘 takes PNG, WebP or GIF: a JPEG dropped on one is refused there and then, in words
   {
-    if (!(await page.locator('.popover.add').isVisible())) await page.locator('.rail button.tool', { hasText: '角色' }).click()
+    if (!(await page.locator('.popover.add').isVisible())) await page.locator('[data-tool=add]').click()
     await page.locator('.popover.add button', { hasText: 'PNG 立绘' }).click()
     const jpeg = await page.evaluateHandle(() => { const d = new DataTransfer(); d.items.add(new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 16])], 'face.jpg', { type: 'image/jpeg' })); return d })
     await page.locator('.popover.add .png-form .slot').first().dispatchEvent('drop', { dataTransfer: jpeg })
@@ -214,22 +215,17 @@ try {
   }
   await page.getByRole('button', { name: '输出到 OBS', exact: true }).click()
   const popup = page.waitForEvent('popup'); await page.getByRole('button', { name: '打开输出窗口', exact: true }).click()
-  const output = await popup; output.on('pageerror', (e) => errors.push('output: ' + e.message))
+  let output = await popup; output.on('pageerror', (e) => errors.push('output: ' + e.message))
   await output.waitForSelector('canvas.character'); await output.waitForTimeout(1000)
   assert.equal(await output.locator('canvas.character').count(), 3); assert.equal(await output.locator('.topbar').count(), 0)
-  await output.waitForFunction(() => [...window.__stage.actors.values()].every((a) => a.status === 'ready'))
   await output.screenshot({ path: join(artifacts, 'output-three-formats.png'), omitBackground: true })
-  // noopener: the output has a renderer of its own, and its WebGL contexts don't take the editor's. Chromium keeps 16
-  // live per renderer: 13 more in the output fit beside its own two, but not beside the editor's two as well
-  assert.equal(await output.evaluate(() => window.opener), null)
-  report.ownRenderer = await output.evaluate(() => {
-    window.__contexts = Array.from({ length: 13 }, () => { const c = document.createElement('canvas'); c.width = c.height = 8; const gl = c.getContext('webgl'); gl.clear(gl.COLOR_BUFFER_BIT); return gl })
-    return window.__contexts.filter((gl) => gl.isContextLost()).length
-  })
-  await output.waitForTimeout(500)
-  report.ownRenderer = { outputLost: await output.evaluate(() => [...window.__stage.actors.values()].filter((a) => a.player.contextLost).length + window.__contexts.filter((gl) => gl.isContextLost()).length), editorLost: await page.evaluate(() => [...window.__stage.actors.values()].filter((a) => a.player.contextLost).length) }
-  assert.deepEqual(report.ownRenderer, { outputLost: 0, editorLost: 0 })
-  // a GPU reset in the output: its badge and button stay off air (the editor shows its own, above)
+  // it copies the editor's characters (output-copy.mjs) and loads none itself
+  assert.equal(await output.evaluate(() => window.__stage.actors.size), 0)
+  await output.close()
+  // an output opened by its address draws them itself. A GPU reset there: its badge and button stay off air (the editor
+  // shows its own, above)
+  output = await context.newPage(); output.on('pageerror', (e) => errors.push('output: ' + e.message)); await output.goto(origin + '/?output=1')
+  await output.waitForFunction(() => window.__stage.actors.size === 3 && [...window.__stage.actors.values()].every((a) => a.status === 'ready'))
   await output.evaluate(() => { const a = [...window.__stage.actors.values()].find((a) => a.format !== 'png'); a.player.onContextLost() })
   await output.locator('.badge.err').waitFor({ state: 'attached' })
   assert.equal(await output.locator('.badge.err').isVisible(), false)

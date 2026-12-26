@@ -178,7 +178,7 @@ try {
   await page.getByRole('tab', { name: '人设和声音', exact: true }).click()
 
   // 实时通话: from 和角色聊天's checklist; not set up yet, its item opens Settings → 连接 at the realtime call
-  await page.locator('.status-line').getByRole('button', { name: /^准备清单/ }).click()
+  await page.locator('.status-line .st-tag').click()
   const realtimeItem = page.locator('.popover.checklist li.check', { hasText: '实时通话' })
   const originalModels = await page.evaluate(() => [localStorage.getItem('livliv-stage:brain'), localStorage.getItem('livliv-stage:speech')])
   await realtimeItem.getByRole('button', { name: '去设置', exact: true }).click()
@@ -215,7 +215,21 @@ try {
     assert.equal(await page.locator('.settings').evaluate((element) => element.scrollWidth > element.clientWidth), false)
     await page.screenshot({ path: join(artifacts, 'models-390-' + locale + '.png') })
   }
-  await page.evaluate(async () => (await import('/src/i18n.ts')).setLocale('zh-Hans')); await page.setViewportSize({ width: 1440, height: 900 })
+  // the bar over the stage, spread: 角色 and the five tools in a row, each name whole and clear of the next in every language
+  await page.setViewportSize({ width: 1440, height: 900 })
+  for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja']) {
+    await page.evaluate(async (locale) => (await import('/src/i18n.ts')).setLocale(locale), locale)
+    await page.evaluate(() => document.querySelector('.stage-bar').classList.add('still', 'open'))
+    const bar = await page.evaluate(() => {
+      const box = (element) => { const { left, right, top, bottom } = element.getBoundingClientRect(); return { left, right, top, bottom } }
+      return { lang: document.documentElement.lang, card: box(document.querySelector('.sb-card')), names: [...document.querySelectorAll('.sb-add > .sb-name, .stage-bar .tool > span:last-child')].map((name) => { const range = document.createRange(); range.selectNodeContents(name); return box(range) }) }
+    })
+    assert.equal(bar.lang, locale); assert.equal(bar.names.length, 6, '角色 and five tools: ' + locale)
+    assert.ok(bar.names.every((name) => name.right - name.left > 0 && name.left >= bar.card.left && name.right <= bar.card.right && name.bottom <= bar.card.bottom), 'tool names stay in the bar: ' + locale)
+    assert.ok(bar.names.every((name, i) => !i || (name.left >= bar.names[i - 1].right && Math.abs(name.top - bar.names[0].top) < 1)), 'in a row, clear of each other: ' + locale)
+    await page.evaluate(() => document.querySelector('.stage-bar').classList.remove('still', 'open'))
+  }
+  await page.evaluate(async () => (await import('/src/i18n.ts')).setLocale('zh-Hans'))
   // closed: back in the realtime panel too
   await page.locator('.settings').getByRole('button', { name: '关闭', exact: true }).click()
   await page.locator('.realtime-model-summary').getByText(/fixture-realtime-model/).waitFor()
@@ -227,7 +241,29 @@ try {
   const more = page.locator('.popover.start-options')
   await more.getByRole('button', { name: '直播间', exact: true }).waitFor()
   await page.keyboard.press('Escape'); assert.equal(await more.count(), 0)
-  await page.getByRole('button', { name: '设置', exact: true }).click()
+  // 直播间 in the top bar, with an AI character on the stage and nothing running: who watches, and where a chat is
+  // connected, in one card; choosing who watches is the start options' choice
+  await page.evaluate(() => window.__stage.store.setTalk({ goal: 'chat', audience: 'me', you: 'type' }))
+  await page.locator('.live-room-button').click()
+  const room = page.locator('.live-settings'), watching = room.getByRole('group', { name: '谁在看', exact: true })
+  await room.locator('.audience-panel .chat-sources').waitFor()
+  assert.equal(await watching.getByRole('button', { name: '只有我', exact: true }).getAttribute('aria-pressed'), 'true')
+  assert.equal(await room.getByText(/^现在只有你在看/).count(), 1); await page.screenshot({ path: join(artifacts, 'live-room.png') })
+  await watching.getByRole('button', { name: '直播间', exact: true }).click()
+  assert.equal(await page.evaluate(() => window.__stage.store.get().talk.audience), 'live'); assert.equal(await room.getByText(/^现在只有你在看/).count(), 0)
+  await watching.getByRole('button', { name: '只有我', exact: true }).click(); await page.keyboard.press('Escape'); await room.waitFor({ state: 'hidden' })
+  // a new text starts clear of the AI label; its colours stand six in a row, and so does the stage's background
+  // (square: where the label reaches lowest)
+  const shape = await page.evaluate(() => { const { store } = window.__stage, { width, height } = store.get(); store.set({ width: 1080, height: 1080 }); return { was: { width, height }, chosen: store.selected() } })
+  await page.locator('[data-tool=text]').click(); await page.locator('.swatches').first().waitFor()
+  const added = await page.evaluate(() => { const { store } = window.__stage, scene = store.get(), label = document.querySelector('.ai-label'); return { id: store.selected(), top: scene.items.find((i) => i.id === store.selected()).y, label: label.offsetTop + label.offsetHeight } })
+  assert.ok(added.label > 0 && added.top > added.label, 'clear of the AI label: ' + JSON.stringify(added))
+  const grids = () => page.locator('.swatches').evaluateAll((all) => all.map((grid) => Object.values(Object.groupBy([...grid.querySelectorAll('.swatch')], (one) => one.offsetTop)).map((row) => row.length)))
+  assert.deepEqual(await grids(), [[6, 4], [6, 5], [6, 5]], 'a text: its colour, edge and ground')
+  await page.evaluate((id) => { window.__stage.store.remove(id); window.__stage.store.select(null) }, added.id); await page.evaluate((was) => window.__stage.store.set(was), shape.was); await page.getByRole('button', { name: '用一张图片', exact: true }).waitFor()
+  const [ground] = await grids(); assert.equal(ground.length, 2, 'the background: two rows'); assert.equal(ground[0], 6)
+  await page.evaluate((id) => window.__stage.store.select(id), shape.chosen)
+  await page.locator('.topbar .more-button').click(); await page.getByRole('button', { name: '设置', exact: true }).click()
   const neuro = page.locator('.neuro-panel')
   assert.equal(await neuro.getByRole('button', { name: '开始游戏互动', exact: true }).isVisible(), false)
   await neuro.locator('details > summary').first().click()
@@ -244,7 +280,7 @@ try {
   await page.evaluate(() => window.__stage.talk.stop())
   await page.locator('.settings').getByRole('button', { name: '关闭', exact: true }).click()
   await page.setViewportSize({ width: 1280, height: 800 })
-  assert.ok(await page.locator('.console .run-bar input').evaluate((element) => element.getBoundingClientRect().width >= 120), 'chat input stays usable')
+  assert.ok(await page.locator('.console .say-line input').evaluate((element) => element.getBoundingClientRect().width >= 120), 'chat input stays usable')
   await page.getByRole('button', { name: '更换音色' }).click()
   await page.setViewportSize({ width: 390, height: 844 })
   await page.screenshot({ path: join(artifacts, 'voices-mobile.png') })

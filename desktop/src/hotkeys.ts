@@ -48,20 +48,31 @@ export function checkAccelerator(a: string, platform: string = process.platform)
 
 export const defaultBindings = (prefix: string): Binding[] =>
   LIVE_KEYS.map((k) => ({ accelerator: prefix ? `${prefix}+${k.key}` : k.key, do: k.do }))
-/** Stage's prefix */
-export const stagePrefix = (platform: string = process.platform) => (platform === 'win32' ? 'Control+Shift+Alt' : 'Control+Alt')
-export const stageBindings = (prefix: string): Binding[] => [
+/** the keys Stage's hotkeys had up to 1.0.1 */
+const FIRST_KEYS = [
   ...'12345'.split('').map((key) => ({ key, do: 'expr:' + key })),
   { key: '0', do: 'clear' }, { key: 'Q', do: 'act:nod' }, { key: 'W', do: 'act:shake' },
   { key: 'C', do: 'calibrate' }, { key: 'M', do: 'mute' }, { key: 'P', do: 'ai-pause' },
   { key: 'S', do: 'ai-stop' }, { key: 'V', do: 'ptt' }, { key: 'X', do: 'throw-stop' },
-].map((b) => ({ accelerator: prefix + '+' + b.key, do: b.do }))
+]
+/** the first four sound effects, on the numbers the expressions leave */
+const SOUND_KEYS = ['6', '7', '8', '9'].map((key, i) => ({ key, do: `sound:${i + 1}` }))
+/** the first six scenes, side by side in the middle row; 整套素材 makes six */
+const SHOT_KEYS = ['D', 'F', 'G', 'H', 'J', 'K'].map((key, i) => ({ key, do: `shot:${i + 1}` }))
+/** Stage's prefix */
+export const stagePrefix = (platform: string = process.platform) => (platform === 'win32' ? 'Control+Shift+Alt' : 'Control+Alt')
+const behind = (prefix: string, keys: typeof FIRST_KEYS): Binding[] => keys.map((b) => ({ accelerator: prefix + '+' + b.key, do: b.do }))
+export const stageBindings = (prefix: string) => behind(prefix, [...FIRST_KEYS, ...SHOT_KEYS, ...SOUND_KEYS])
 
-/** Stage's saved hotkey settings. Settings saved before they started off (`current` false) had them on with
- *  Control+Alt whether or not anyone chose so: there, only bindings the user saved keep them on */
-export function readStageHotkeys(saved: { enabled?: unknown; prefix?: unknown }, bindings: Binding[] | null, current: boolean, platform: string = process.platform) {
+/** Stage's saved hotkey settings. Settings saved before they started off (`format` under 2) had them on with
+ *  Control+Alt whether or not anyone chose so: there, only bindings the user saved keep them on. A hotkey takes its key
+ *  from every other program, so whoever had them on before the sound effects and the scenes had any (under 4) keeps the
+ *  ones there were; the new ones wait in the settings with no key (stage/src/HotkeysPanel.tsx) */
+export function readStageHotkeys(saved: { enabled?: unknown; prefix?: unknown }, bindings: Binding[] | null, format: number, platform: string = process.platform) {
+  const current = format >= 2
   const prefix = typeof saved.prefix === 'string' && (current || saved.prefix !== 'Control+Alt') ? saved.prefix : stagePrefix(platform)
-  return { enabled: current ? saved.enabled === true : bindings !== null, prefix, bindings }
+  const enabled = current ? saved.enabled === true : bindings !== null
+  return { enabled, prefix, bindings: bindings ?? (enabled && !(format >= 4) ? behind(prefix, FIRST_KEYS) : null) }
 }
 
 let state: HotkeyState[] = []

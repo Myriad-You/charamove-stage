@@ -1,0 +1,165 @@
+/* The console under the stage (Console.tsx): a card of two rows, what you say over where things stand; while a session
+   runs, the bar of its controls over the card's right end (Quick.tsx). Every button in it is 32 high with an icon of 16,
+   7 from the card's edge; the words and the dot at the left start at 18. Styles.css has the shared sizes. */
+.console { position: absolute; left: 24px; right: 336px; bottom: 14px; display: flex; flex-direction: column; gap: 6px; z-index: var(--z-panel); container: console / inline-size; pointer-events: none; }
+.console > .console-card, .over > * { pointer-events: auto; }
+/* its open list is over the cards beside it (对话记录, 开始选项) */
+.console:has(.pick-list) { z-index: var(--z-menu); }
+.console-card { padding: 5px 7px 7px; background: var(--panel); border-radius: 18px; box-shadow: var(--shadow); transition: box-shadow .15s; }
+/* while a session runs: the microphone and the button that sends take the start's place */
+.console-card.on { display: grid; grid-template: 'say say' 'state keys' / minmax(0, 1fr) auto; column-gap: 8px; }
+.on > .say-line { grid-area: say; } .on > .state-line { grid-area: state; min-width: 0; }
+.say-keys { grid-area: keys; align-self: end; display: flex; align-items: center; gap: 6px; }
+.console-card.waiting { box-shadow: 0 0 0 2px var(--wait), var(--shadow); }
+.console-card.hearing { box-shadow: 0 0 0 2px var(--live), var(--shadow); }
+
+/* said to a screen reader only */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- what you say */
+.say-line { display: flex; align-items: center; gap: 6px; min-height: 36px; padding-left: 5px; }
+.say-line:has(> .as) { padding-left: 0; }
+.say-line input { flex: 1; min-width: 0; height: 36px; padding: 0 6px; border: 0; background: none; font-size: 14px; }
+.say-line input:focus, .say-line input:focus-visible { outline: 0; box-shadow: none; }
+.console-card:has(.say-line input:focus-visible):not(.waiting, .hearing) { box-shadow: 0 0 0 1px var(--line-2), var(--shadow); }
+.topic-line { flex: 1; min-width: 0; display: flex; align-items: center; }
+.topic-line > span { flex: none; padding: 0 9px 0 6px; margin-right: 4px; border-right: 1px solid var(--line-2); font-size: 13px; color: var(--fg-3); }
+.say-line select.as { flex: none; width: auto; max-width: 120px; height: 32px; min-height: 0; padding: 0 28px 0 11px; border: 0; border-radius: 16px; background-color: var(--hover); background-position: right 9px center; font-size: 13px; }
+.mic-pick { flex: none; display: inline-flex; height: 32px; border-radius: 16px; background: var(--hover); color: var(--fg-2); }
+.mic-pick > button, .mic-pick .pick-button { height: 32px; border: 0; background: none; border-radius: 16px; padding: 0 13px; color: inherit; }
+.mic-pick:has(.pick-button) > button { padding-right: 5px; border-radius: 16px 0 0 16px; }
+.mic-pick .pick-button { padding: 0 10px 0 5px; border-radius: 0 16px 16px 0; }
+.mic-pick :is(button:hover:not(:disabled)) { background: none; color: var(--fg); }
+.mic-pick.on, .mic-pick.on > button, .mic-pick.on > button:hover:not(:disabled), .mic-pick.on .pick-button, .mic-pick.on .pick-button:hover:not(:disabled) { background-color: var(--accent-soft); color: var(--accent); }
+:is(.mic-pick, .split) .pick-button:focus-visible { outline-offset: -2px; }
+/* push to talk: red while it listens, a ring as loud as you are */
+.mic-pick .mic.opening { color: var(--live); animation: blink 1s ease-in-out infinite; }
+.mic-pick.listening { background: var(--live); color: #fff; }
+.mic-pick .mic.listening, .mic-pick .mic.listening:hover:not(:disabled) { color: #fff; box-shadow: 0 0 0 calc(2px + var(--level, 0) * 8px) rgb(229 72 77 / .22); transition: box-shadow 80ms linear; }
+.send { flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: var(--fg); color: #fff; }
+.send:hover:not(:disabled) { background: #3b3833; }
+.send:disabled { opacity: 1; background: var(--hover); color: var(--fg-3); }
+.handsfree-status { flex: none; display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; color: var(--live); }
+.handsfree-status button { height: 32px; padding: 0 11px; font-size: 12px; color: var(--fg); }
+
+/* ---- where things stand, and the start */
+.state-line { display: flex; align-items: center; justify-content: space-between; gap: 4px 8px; min-height: 32px; margin-top: 4px; }
+.status-line { display: flex; align-items: center; gap: 4px; min-width: 0; }
+button.st-tag, .st-tag > .pick-button { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 11px; border: 0; border-radius: 16px; background: var(--hover); font-size: 13px; color: var(--fg); white-space: nowrap; min-width: 0; }
+.st-tag:is(button):hover:not(:disabled), .st-tag > .pick-button:hover:not(:disabled) { background: #eeebe5; }
+.st-tag { flex: none; }
+.st-tag i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+.st-tag small { font-size: 12px; color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; }
+.st-tag.busy i { background: var(--accent); }
+.st-tag.off i { background: var(--fg-3); }
+.st-tag.need i { background: var(--wait); }
+button.st-tag.need, .st-tag.need > .pick-button, button.st-tag.need:hover:not(:disabled), .st-tag.need > .pick-button:hover:not(:disabled) { background: var(--wait-soft); color: var(--wait-ink); }
+.st-tag.need small { color: inherit; }
+.st-tag.bad i { background: var(--error); }
+button.st-tag.bad, button.st-tag.bad:hover:not(:disabled) { background: #fdeeec; color: var(--error); }
+.start-rows { min-width: 50px; height: 32px; gap: 0; padding: 0 8px; border: 0; border-radius: 16px; background: none; color: var(--fg-2); font-size: 13px; }
+.start-rows > svg { flex: none; }
+.start-rows > svg:first-child { margin-right: 6px; color: var(--fg-3); }
+.start-rows > svg:last-child { margin-left: 5px; }
+.start-rows > span { min-width: 0; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.start-rows > span + span::before { content: '·'; margin: 0 5px; color: var(--fg-3); }
+.start-rows.on { background: var(--accent-soft); color: var(--accent); }
+.go { flex: none; display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.start-button { flex: none; padding-inline: 16px; }
+.start-button.blocked { opacity: .78; }
+.split { display: inline-flex; }
+.split > .start-button { border-radius: 16px 0 0 16px; padding-right: 12px; }
+.split .pick-button { height: 100%; min-height: 32px; padding: 0 10px 0 8px; border: 0; border-left: 1px solid rgb(255 255 255 / .24); border-radius: 0 16px 16px 0; background: var(--fg); color: #fff; }
+.split .pick-button:hover:not(:disabled) { background: #3b3833; }
+.topic-edit { width: 220px; min-width: 0; height: 32px; padding: 0 11px; border-radius: 16px; border: 1px solid var(--accent); font-size: 13px; }
+
+/* ---- a button that shows its name under the pointer (Quick) */
+.quick { flex: none; height: 32px; min-width: 32px; gap: 0; padding: 0 8px; border: 0; border-radius: 16px; background: none; color: var(--fg-3); font-size: 13px; transition: color .15s, background .15s; }
+.status-line > .quick { flex-shrink: 1; }  /* a long topic is cut short where there is no room for it */
+.quick > svg { flex: none; }
+.quick:disabled { opacity: 1; }
+.quick-name { display: grid; min-width: 0; grid-template-columns: 0fr; transition: grid-template-columns .18s cubic-bezier(.3, 0, .2, 1); }
+.quick-name > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; opacity: 0; transition: opacity .12s; }
+.quick-name > span::before { content: ''; display: inline-block; width: 6px; }
+.quick .quick-name > span { max-width: 240px; }
+:is(.quick, .control):is(:hover, :focus-visible) .quick-name { grid-template-columns: 1fr; transition-delay: .05s; }
+:is(.quick, .control):is(:hover, :focus-visible) .quick-name > span { opacity: 1; transition-delay: .08s; }
+.quick:is(:hover, :focus-visible):not(:disabled) { color: var(--fg); background: var(--hover); }
+.quick:disabled:hover { color: var(--fg-2); }
+
+/* ---- the running session's controls, over the card's right end */
+.over { display: flex; align-items: flex-end; justify-content: flex-end; gap: 8px; }
+/* room for the longest name, so the words in it don't wrap anew as a control grows */
+.over .talk-err { flex: 0 1 auto; max-width: calc(100% - 260px); margin: 0 auto 0 0; padding-block: 9px; border-radius: 18px; box-shadow: var(--shadow); }
+.controls { flex: none; display: flex; gap: 2px; padding: 3px 7px; border-radius: 19px; background: var(--panel); box-shadow: var(--shadow); }
+/* a round button that grows to its name, to the left. All of them grow by as much (the longest name) and as fast as the
+   one before folds, so whichever icon the pointer goes to, along the bar either way, is still under it */
+.control { -webkit-tap-highlight-color: transparent; position: relative; display: grid; place-items: center; height: 32px; padding: 0; border: 0; border-radius: 16px; background: none; font-size: 13px; color: var(--fg-3); transition: color .15s, background .15s; }
+.control > * { grid-area: 1 / 1; white-space: nowrap; }
+.control-room { display: none; }
+.controls .quick-name { transition-delay: .05s; }
+.controls .quick-name > span::after { content: attr(data-room); display: block; height: 0; padding-left: 6px; white-space: pre; visibility: hidden; }
+.control-face { position: relative; display: inline-flex; align-items: center; height: 32px; padding: 0 8px; }
+.control:is(:hover, :focus-visible):not(:disabled) { color: var(--fg); background: var(--hover); }
+.control.go:not(:disabled), .control.go:is(:hover, :focus-visible):not(:disabled) { color: #fff; background: var(--fg); }
+.control.end { margin-left: 9px; }
+.control.end::after { content: ''; position: absolute; left: -6px; top: 8px; height: 16px; border-left: 1px solid var(--line-2); }
+.control.end:is(:hover, :focus-visible):not(:disabled), .control.end.again { color: #fff; background: var(--live); }
+/* its right edge over the icon's, before the name */
+.control em { position: absolute; top: -2px; right: calc(100% - 32px); min-width: 14px; padding: 0 3px; border-radius: 7px; background: var(--fg-2); color: #fff; font: 600 10px/14px var(--font); text-align: center; }
+/* no pointer to rest on them (a finger): the names stay, each as wide as its longest (暂停 / 继续, 再点一次) */
+@media (hover: none) {
+  .controls > .control { padding: 0 4px; }
+  .controls .control-room { display: block; visibility: hidden; padding: 0 8px 0 30px; }
+  .controls .quick-name { grid-template-columns: 1fr; }
+  .controls .quick-name > span { opacity: 1; }
+  .controls .quick-name > span::after { content: none; }
+  .control:is(:hover, :focus-visible):not(.go, .again, :disabled) { background: none; }
+  .control.end:not(.again), .control.end:is(:hover, :focus-visible):not(.again, :disabled) { color: var(--error); background: none; }
+  /* and so does who hears the talk: a finger would change it to find out */
+  .scope-tag .quick-name { grid-template-columns: 1fr; }
+  .scope-tag .quick-name > span { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .quick-name, .quick-name > span { transition: none; } .mic-pick .mic.opening { animation: none; } }
+
+/* ---- a small list over its button */
+.pick-anchor { position: relative; display: inline-flex; }
+.pick-list { position: absolute; bottom: calc(100% + 8px); width: 272px; padding: 6px; z-index: var(--z-menu); }
+.pick-list.right { right: 0; } .pick-list.left { left: 0; }
+.pick-item { display: grid; grid-template-columns: 18px 1fr auto; align-items: center; gap: 1px 9px; width: 100%; min-height: 34px; padding: 7px 10px; border: 0; border-radius: var(--r-s); background: none; color: var(--fg); font-size: 13px; line-height: 20px; text-align: left; box-sizing: border-box; }
+.pick-list button.pick-item:is(:hover, :focus-visible):not(:disabled) { background: var(--hover); }
+.pick-item > svg { color: var(--fg-2); }
+.pick-item .v { max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-2); }
+.pick-item .v:is(.ok), .pick-item .v > svg { color: var(--ok); }
+.pick-item small { grid-column: 2 / 4; font-size: 12px; line-height: 18px; color: var(--fg-3); white-space: normal; }
+
+/* ---- what went wrong, over what you say */
+.talk-err { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 5px; padding: 7px 11px; border-radius: 12px; background: #fdeeec; color: var(--error); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
+.talk-err > svg { flex: none; margin-top: 2px; }
+.talk-err.talk-note { background: var(--hover); color: var(--fg-2); }
+
+/* ---- no AI on the stage: one row (SoloStatus) */
+.solo-status { position: absolute; left: 24px; right: 336px; bottom: 14px; display: flex; align-items: center; gap: 6px; min-height: 46px; padding: 7px; box-sizing: border-box; background: var(--panel); border-radius: 18px; box-shadow: var(--shadow); font-size: 13px; z-index: var(--z-panel); }
+.solo-status > span:first-child { display: flex; align-items: center; gap: 7px; min-width: 0; min-height: 32px; margin-right: auto; padding: 5px 11px; box-sizing: border-box; border-radius: 16px; background: var(--hover); color: var(--fg); text-wrap: balance; }
+.solo-status .live-dot { flex: none; width: 8px; height: 8px; }
+.solo-status > button, button.st-tag.solo-checks { flex: none; height: 32px; padding: 0 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+.solo-status .error { color: var(--error); font-size: 12px; }
+
+.panels-folded :is(.console, .solo-status) { right: 24px; }
+@media (max-width: 1199px) { .console, .solo-status { right: 324px; } }
+
+/* ---- less room: first the words the icons say by themselves, then the details; a phone's rows may wrap */
+@container console (max-width: 760px) { .mic-pick .word, .demo-own-model span { display: none; } .start-rows > span { max-width: 96px; } }
+@container console (max-width: 620px) { .start-rows > span:nth-of-type(n+2) { display: none; } .st-tag.need small:not(.num) { display: none; } }
+@container console (max-width: 580px) {
+  .state-line { flex-wrap: wrap; } .start-rows > span { display: none; } .start-rows > svg:first-child { margin-right: 0; }
+  /* the microphone's list ends where the row does: from its own button it would leave a phone's screen */
+  .go, .say-keys { position: relative; } .mic-pick .pick-anchor { position: static; }
+}
+@container console (max-width: 480px) { .console-card.on { grid-template: 'say keys' 'state state' / minmax(0, 1fr) auto; column-gap: 6px; } .say-keys { align-self: center; } .status-line { flex-wrap: wrap; } .topic-edit { width: 150px; } .pick-list { max-width: calc(100vw - 32px); } }
+@container console (max-width: 620px) { .over { flex-wrap: wrap; } .over .talk-err { flex-basis: 100%; max-width: none; } }
+/* a small phone: the four side by side whatever the language, on the smallest their names without the icons */
+@container console (max-width: 400px) { .st-tag > .pick-button .num { display: none; } .controls { max-width: 100%; box-sizing: border-box; } }
+@media (hover: none) { @container console (max-width: 400px) { .controls > .control { padding: 0; } .controls .control-face { padding: 0 6px; } .controls .control-room { padding: 0 6px 0 28px; } } }
+@media (hover: none) { @container console (max-width: 342px) { .controls .control-face > svg { display: none; } .controls .control-room { padding: 0 6px; } .controls .quick-name > span::before { width: 0; } .controls em { display: none; } } }
+.app.narrow :is(.console, .solo-status) { left: 8px; right: 8px; }

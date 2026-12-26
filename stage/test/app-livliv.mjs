@@ -66,9 +66,9 @@ try {
   const livliv = (page) => page.locator('.connect-section.livliv')
   /** livliv.ai/stage's own parts (the web branch): the way to make a character, the logo link */
   const siteOnly = (page) => page.locator('.topbar .create-button, .topbar a.mark-link, .create-link').count()
-  /** the console's model tag (the status line's first) and the way into Settings → 连接 */
-  const chip = (page) => page.locator('.status-line .st-tag').first().innerText()
-  const models = (page) => page.locator('.status-line .st-tag').first().click()
+  /** the model the console's status tag names, and the way into Settings → 连接 */
+  const chip = (page) => page.locator('.status-line .st-tag').getAttribute('title')
+  const models = (page) => page.evaluate(async () => (await import('/src/shell/ui.ts')).ui.openModels('chat'))
 
   // the desktop app, signed out, nothing chosen: livliv.ai's switch first, off; turned on, a code; allowed, it is on
   let { page, context } = await open({ app: true }, '/?c=k01&as=ai')
@@ -84,14 +84,14 @@ try {
   await page.waitForFunction(() => document.querySelector('.connect-section.livliv .switch.main input')?.checked)
   assert.equal(await livliv(page).locator('.livliv-parts input:checked').count(), 2, 'on: its text and its voices')
   await page.keyboard.press('Escape')
-  await page.waitForFunction(() => document.querySelector('.status-line .st-tag')?.textContent?.includes('livliv.ai'))
+  await page.waitForFunction(() => document.querySelector('.status-line .st-tag')?.title.includes('livliv.ai'))
   assert.match(await chip(page), /livliv\.ai/, 'signed in: livliv.ai gives the text')
   await context.close()
 
   // the desktop app, signed in (a kept token): livliv.ai from the start; a line asked with the app's token, voiced in its own voice
   ;({ page, context } = await open({ app: true, token: TOKEN }, '/?c=k01&as=ai'))
   await page.waitForFunction(() => [...window.__stage.actors.values()].some((a) => a.status === 'ready'), null, { timeout: 60000 })
-  await page.waitForFunction(() => document.querySelector('.status-line .st-tag')?.textContent?.includes('livliv.ai'))
+  await page.waitForFunction(() => document.querySelector('.status-line .st-tag')?.title.includes('livliv.ai'))
   const first = async (start) => {
     asked.length = 0; said.length = 0
     await page.evaluate(start)

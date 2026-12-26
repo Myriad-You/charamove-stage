@@ -1,6 +1,8 @@
 // Imported character packages and project images share one transactional browser store.
+import type { Format } from './bodies/formats'
+
 const DB = 'livliv-stage', STORE = 'packages', ASSETS = 'assets'
-export type Kept = { key: string; name: string; at: number; format?: 'livliv' | 'vrm' | 'png'; livlivId?: string; sampleId?: string }
+export type Kept = { key: string; name: string; at: number; format?: Format; livlivId?: string; sampleId?: string }
 export type StoredAsset = { key: string; name: string; blob: Blob }
 export type StoredModel = Kept & { files: [string, Blob][] }
 let db: Promise<IDBDatabase> | null = null
@@ -51,6 +53,7 @@ export async function forget(key: string) {
   try { await run('readwrite', (s) => s.delete(key)) } catch { /* Already absent from this session's library. */ }
 }
 export const putAsset = (asset: StoredAsset) => run('readwrite', (s) => s.put(asset), ASSETS)
+export const dropAsset = (key: string) => run('readwrite', (s) => s.delete(key), ASSETS)
 export const getAsset = (key: string) => run<StoredAsset | undefined>('readonly', (s) => s.get(key), ASSETS)
 
 /** Publish all referenced resources together, only after the complete project has been read. */

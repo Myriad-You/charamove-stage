@@ -26,13 +26,15 @@ export function readStageCommand(value: unknown): StageCommand | null {
   const isExtraAct = !!raw && raw.do === 'act' && typeof raw.id === 'string' && STAGE_ACTIONS.includes(raw.id)
   if (!isExtraAct && !isCmdBody(value)) return null
   if (!raw) return null
+  if ((raw.do === 'shot' || raw.do === 'sound') && raw.character !== undefined) return null
   if (raw.character !== undefined && (typeof raw.character !== 'string' || !raw.character.length || raw.character.length > 160)) return null
   if (raw.weight !== undefined && (raw.do !== 'expr' || typeof raw.weight !== 'number' || !Number.isFinite(raw.weight) || raw.weight < 0 || raw.weight > 1)) return null
   if (raw.duration !== undefined && (raw.do !== 'expr' || raw.on === false || typeof raw.duration !== 'number' || !Number.isFinite(raw.duration) || raw.duration < .5 || raw.duration > 30)) return null
   if (raw.blink !== undefined && (raw.do !== 'expr' || typeof raw.blink !== 'boolean')) return null
   if (raw.on !== undefined && ((raw.do !== 'expr' && raw.do !== 'mute' && raw.do !== 'ai-pause') || typeof raw.on !== 'boolean')) return null
   const command: StageBaseCmd = raw.do === 'expr' ? { do: 'expr', id: raw.id as string, ...(raw.on === undefined ? {} : { on: raw.on as boolean }) }
-    : raw.do === 'act' ? { do: 'act', id: raw.id as StageActionId } : { do: raw.do as Exclude<CmdBody['do'], 'expr' | 'act'> }
+    : raw.do === 'act' ? { do: 'act', id: raw.id as StageActionId } : raw.do === 'shot' || raw.do === 'sound' ? { do: raw.do, id: raw.id as string }
+     : { do: raw.do as Exclude<CmdBody['do'], 'expr' | 'act' | 'shot' | 'sound'> }
   return {
     ...command,
     ...(raw.character === undefined ? {} : { character: raw.character as string }),

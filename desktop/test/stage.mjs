@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
 import { inflateSync } from 'node:zlib'
 import { _electron as electron } from '../../stage/node_modules/playwright-core/index.mjs'
+import { press } from '../../stage/test/press.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const artifacts = await mkdtemp(join(tmpdir(), 'livliv-stage-electron-'))
@@ -29,7 +30,7 @@ let app
 const until = async (condition, message, timeout = 2500) => {
   const deadline = Date.now() + timeout
   while (Date.now() < deadline) {
-    if (condition()) return
+    if (await condition()) return
     await new Promise((resolve) => setTimeout(resolve, 25))
   }
   throw new Error(message)
@@ -53,6 +54,13 @@ try {
   assert.ok(hotkeys.some((b) => b.do === 'mute' && b.ok))
   assert.ok(!hotkeys.some((b) => b.accelerator.endsWith('+Space')))
   assert.ok(await app.evaluate(({ globalShortcut }) => globalShortcut.isRegistered('Control+Alt+M')))
+  // each sound effect has a key, by its name
+  assert.deepEqual(hotkeys.filter((b) => b.do.startsWith('sound:')).map((b) => b.do + b.accelerator.at(-1)), ['sound:16', 'sound:27', 'sound:38', 'sound:49'])
+  // Settings: one emptied and saved has none, its row still there to give it one again
+  await page.locator('.topbar .more-button').click(); await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.settings').getByText('全局热键', { exact: true }).first().click()
+  const drums = page.getByLabel('音效 鼓点热键', { exact: true }), saved = (want) => until(async () => (await page.evaluate(() => window.livlivDesktop.hotkeys.list())).some((b) => b.do === 'sound:2' && b.ok) === want, 'sound hotkey not saved')
+  await drums.fill(''); await page.getByRole('button', { name: '保存热键', exact: true }).click(); await saved(false); await drums.fill('Control+Alt+7'); await page.getByRole('button', { name: '保存热键', exact: true }).click(); await saved(true)
+  await page.locator('.settings-head button[data-close]').click()
   report.hotkeys = { total: hotkeys.length, registered: hotkeys.filter((b) => b.ok).length }
   // the empty stage is the start page: a goal sets up the stage and opens its checklist
   await page.locator('.start-page .goal-tile', { hasText: '和角色聊天' }).click()
@@ -61,6 +69,19 @@ try {
   await app.evaluate(async ({ app, BrowserWindow }) => { const main = BrowserWindow.getAllWindows()[0]; main.blur(); const load = process.getBuiltinModule('node:module').createRequire(app.getAppPath() + '/package.json'); load('./dist/mainWindow.js').deliverMain({ do: 'mute' }) })
   await page.waitForFunction(() => document.querySelector('.panel input[type="checkbox"]').checked)
   report.backgroundCommand = 'mute reaches the Stage renderer without focusing the editor'
+  // the scenes' menu says each one's hotkey; the hotkey goes to the scene with that number, and one there isn't changes nothing
+  const hotkey = (cmd) => app.evaluate(({ app }, cmd) => { process.getBuiltinModule('node:module').createRequire(app.getAppPath() + '/package.json')('./dist/mainWindow.js').deliverMain(cmd) }, cmd)
+  const shown = () => page.getByLabel('舞台名字').inputValue(), is = (name) => until(async () => await shown() === name, name + ' not shown'), first = await shown(), shotsMenu = page.getByRole('button', { name: '切换镜头', exact: true })
+  await page.locator('.popover [data-close]:visible').first().click({ timeout: 2000 }).catch(() => {})
+  for (const name of ['游戏', '休息一下']) { await shotsMenu.click(); await page.getByRole('button', { name: '复制当前镜头', exact: true }).click(); await page.getByLabel('舞台名字').fill(name) }
+  await is('休息一下'); await hotkey({ do: 'shot', id: '1' }); await is(first); await hotkey({ do: 'shot', id: '9' }); await page.waitForTimeout(300); assert.equal(await shown(), first); await hotkey({ do: 'shot', id: '2' }); await is('游戏')
+  await shotsMenu.click(); await page.locator('.shot-key').nth(2).waitFor(); assert.deepEqual((await page.locator('.shot-key').allTextContents()).map((k) => k.at(-1)), ['D', 'F', 'G']); await page.screenshot({ path: join(artifacts, 'shots-menu.png') })
+  await page.locator('.shot-hotkeys').click(); await page.getByLabel('镜头 2 · 游戏热键', { exact: true }).waitFor(); await page.screenshot({ path: join(artifacts, 'hotkeys.png') })
+  assert.ok(await page.evaluate(() => { const at = document.querySelector('[data-group=scenes]').getBoundingClientRect(), card = document.querySelector('.settings').getBoundingClientRect(); return at.top > card.top && at.top < card.top + card.height / 2 }), 'opened at the scenes')
+  await page.locator('.settings-head button[data-close]').click(); await page.locator('.shots-menu').waitFor(); await page.keyboard.press('Escape'); await hotkey({ do: 'shot', id: '1' }); await is(first)
+  // a sound effect that comes with Stage is played from the app's own files
+  await page.locator('[data-tool=sounds]').click(); const clap = page.locator('.sounds-panel .sound-pad', { hasText: '掌声' }); await clap.click(); await page.waitForTimeout(1500)
+  assert.equal(await clap.getAttribute('aria-pressed'), 'true', 'still playing: its file was found'); await clap.click(); assert.equal(await page.locator('.sounds-panel .error').count(), 0); await page.keyboard.press('Escape')
   await page.evaluate((origin) => localStorage.setItem('livliv-stage:brain', JSON.stringify({ kind: 'openai', provider: 'custom', base: origin + '/hold-ai', key: 'test-only', model: 'fixture-model', airi: false })), origin)
   await page.reload(); await page.waitForFunction(() => !document.querySelector('.badge'))
   const privateLine = 'Private desktop marker for the Stage fallback'
@@ -73,7 +94,7 @@ try {
   await input.press('Enter')
   await until(() => held.some((body) => body.includes(privateLine)), 'the private line did not reach the model', 15_000)
   closed.delete(modelPath)  // the first line's request closed when the typed line cut in; the stop closes this one
-  await page.locator('.console').getByRole('button', { name: '结束', exact: true }).click()
+  await press(page.locator('.console').getByRole('button', { name: '结束', exact: true }))
   await until(() => closed.has(modelPath), 'private chat did not cancel the model request')
   pending.delete(modelPath); closed.delete(modelPath)
   await page.evaluate(() => {
@@ -84,7 +105,7 @@ try {
   })
   // an output is on: the chat starts public, and nothing from the private conversation reaches the model
   const scopeTag = page.locator('.console .scope-tag')
-  await scopeTag.filter({ hasText: '公开记忆' }).waitFor()
+  await scopeTag.filter({ hasText: '公开对话' }).waitFor()
   assert.equal(await scopeTag.isDisabled(), true, 'private can not be chosen while an output is on')
   const publicLine = 'Said while the output window is open'
   const publicFrom = held.length
@@ -93,10 +114,10 @@ try {
   await input.fill(publicLine)
   await input.press('Enter')
   await until(() => pending.has(modelPath) && held.some((body) => body.includes(publicLine)), 'the public chat did not reach the model', 15_000)
-  assert.equal((await scopeTag.innerText()).trim(), '公开记忆', 'the running chat is public')
+  assert.equal((await scopeTag.innerText()).trim(), '公开对话', 'the running chat is public')
   for (const body of held.slice(publicFrom)) assert.doesNotMatch(body, new RegExp(privateLine), 'no private line reaches the model while an output is on')
   closed.delete(modelPath)
-  await page.locator('.console').getByRole('button', { name: '结束', exact: true }).click()
+  await press(page.locator('.console').getByRole('button', { name: '结束', exact: true }))
   await until(() => closed.has(modelPath), 'the public chat did not cancel the model request')
   pending.delete(modelPath); closed.delete(modelPath)
   // 直播间: the start page again (the stage name's menu), AI 来开播 on these characters, 开播; a test message from the
@@ -104,11 +125,12 @@ try {
   await page.locator('.scene-switcher > button').click(); await page.locator('.shot-start').click()
   await page.locator('.start-page .goal-tile', { hasText: 'AI 来开播' }).locator('.goal-main').click()
   await page.locator('.popover.checklist footer .primary', { hasText: '开播' }).click()
-  await page.locator('.status-line .st-tag', { hasText: '直播间' }).click()
-  await page.locator('.live-settings .test-chat summary').click()
+  await page.locator('.console .room-tag').click()
+  // its test message is open already while no 直播间 is connected
+  const testChat = page.locator('.live-settings .test-chat'); if (await testChat.getAttribute('open') === null) await testChat.locator('summary').click()
   await page.getByLabel('模拟一条弹幕').fill('test desktop cancellation'); await page.locator('.live-settings').getByRole('button', { name: '发送', exact: true }).click()
   await until(() => pending.has('/hold-ai/chat/completions'), 'live model request did not arrive')
-  await page.locator('.console').getByRole('button', { name: '结束', exact: true }).click()
+  await press(page.locator('.console').getByRole('button', { name: '结束', exact: true }))
   await until(() => closed.has('/hold-ai/chat/completions'), 'AI stop did not cancel the actual upstream request')
   const mirrors = await page.evaluate(() => {
     window.scopeProbe.postMessage({ t: 'bye' }); window.scopeProbe.close()
@@ -135,7 +157,7 @@ try {
   await page.locator('.output-settings button[aria-label="关闭"]').click()
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setBounds({ width: 1100, height: 700 }))
   await page.waitForTimeout(300); await page.screenshot({ path: join(artifacts, 'minimum-1100.png') })
-  report.clipped = await page.locator('.topbar button,.talkbar button,.panel,.cast').evaluateAll((elements) => elements.filter((el) => { const r = el.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth || r.bottom > innerHeight }).map((el) => el.textContent.trim()))
+  report.clipped = await page.locator('.topbar button,.console button,.panel,.sb-card').evaluateAll((elements) => elements.filter((el) => { const r = el.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth || r.bottom > innerHeight }).map((el) => el.textContent.trim()))
   assert.deepEqual(report.clipped, []); assert.deepEqual(errors, [])
   await writeFile(join(artifacts, 'results.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify(report, null, 2))
 } catch (error) {

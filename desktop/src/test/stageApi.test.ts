@@ -91,7 +91,7 @@ test('disabling the API closes authenticated requests still receiving their body
     await seen
     await Promise.race([secondary.close(), new Promise<never>((_resolve, reject) => setTimeout(() => reject(new Error('API close waited for the unfinished command')), 1000))])
     assert.equal(executed, 0)
-  } finally { socket.destroy() }
+  } finally { socket.destroy(); await secondary.close().catch(() => {}) }  // closed already, unless the check failed before
 })
 
 

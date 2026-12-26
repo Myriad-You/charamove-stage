@@ -9,6 +9,9 @@ import type { CollabConfig, CollabState } from './collab'
 import type { AiriGameConfig, AiriGameConnection, AiriGameEvent, AiriGameMessage, AiriGameSnapshot } from './airiGame'
 import type { VoiceboxProfile, VoiceboxResult } from './voicebox'
 import type { RealtimeSocketEvent } from './realtime'
+import type { BilibiliRoomEvent, BilibiliState } from './bilibili'
+import type { BlivechatEvent, BlivechatState } from './blivechat'
+import type { ObsSetup, ObsState } from './obs'
 
 /** a global hotkey: the keys and the command they send */
 export type Binding = { accelerator: string; do: string }
@@ -18,7 +21,7 @@ export type Shortcut = Binding & { ok: boolean; why?: string }
  *  check is the switch in Settings → General; newer is null when there is none, its note was closed or the switch is off */
 export type UpdateNote = { check: boolean; newer: { version: string; url: string } | null }
 /** who is asking: the shell's version, the system, a stage window or the main one, and whether it is the Stage editor */
-export type DesktopInfo = { api: 1; version: string; platform: string; role: 'main' | 'stage'; stageEditor: boolean }
+export type DesktopInfo = { api: 1; version: string; platform: string; role: 'main' | 'stage'; stageEditor: boolean; /** the page draws this window's title bar */ titleBar?: boolean }
 
 export type DesktopApi = DesktopInfo & {
   // ------------------------------------------------ the Stage editor only
@@ -62,6 +65,33 @@ export type DesktopApi = DesktopInfo & {
     close(id: string): Promise<void>
     onEvent(callback: (id: string, event: RealtimeSocketEvent) => void): () => void
   }
+  /** a Bilibili live room's chat and the streamer's sign-in there: the app keeps the sign-in, the page gets its name */
+  bilibili?: {
+    get(): Promise<BilibiliState>
+    login(): Promise<BilibiliState>; cancelLogin(): Promise<BilibiliState>; signOut(): Promise<BilibiliState>
+    onState(callback: (state: BilibiliState) => void): () => void
+    /** reads a room's chat, in place of the one read now; what comes in goes to onRoom under this id */
+    open(id: string, room: string): Promise<boolean>
+    close(id: string): Promise<void>
+    onRoom(callback: (id: string, event: BilibiliRoomEvent) => void): () => void
+  }
+  /** OBS, through its own WebSocket server: the password goes in (null: the one kept) and never comes back; stream does
+   *  nothing outside a press of the streamer's */
+  obs?: {
+    get(): Promise<ObsState>; connect(address: string, password: string | null): Promise<ObsState>; disconnect(): Promise<ObsState>; forget(): Promise<ObsState>
+    setUp(): Promise<ObsSetup>
+    scene(name: string): Promise<boolean>
+    stream(on: boolean): Promise<boolean>
+    onState(callback: (state: ObsState) => void): () => void
+  }
+  /** blivechat on this computer, whose plugin Stage is: choose asks for its folder and puts the plugin there */
+  blivechat?: {
+    get(): Promise<BlivechatState>; choose(): Promise<BlivechatState>; remove(): Promise<BlivechatState>
+    /** reads the room it has open; what comes in goes to onRoom under this id */
+    open(id: string): Promise<boolean>
+    close(id: string): Promise<void>
+    onRoom(callback: (id: string, event: BlivechatEvent) => void): () => void
+  }
   onMotion?(callback: (event: MotionEvent) => void): () => void
   /** a newer release on GitHub, checked at most once a day; null in a development run, which never checks */
   updates?: { get(): Promise<UpdateNote | null>; set(check: boolean): Promise<UpdateNote | null>; dismiss(version: string): Promise<UpdateNote | null> }
@@ -85,6 +115,12 @@ export type DesktopApi = DesktopInfo & {
     dragStart(): Promise<unknown>; dragEnd(): Promise<unknown>
     /** opens a stage window at '/live/<id>?…' */
     openStage(path: unknown): Promise<unknown>
+    /** the page's own title bar is the editor's, or the strip above its preview (stage/src/titleBar.ts) -> whether the
+     *  window is full screen, and when that changes */
+    titleBar?(show: unknown): Promise<unknown>
+    onFullScreen?(callback: (on: boolean) => void): () => void
+    /** the Stage editor's window was minimised (true) or is back (false) */
+    onMinimized?(callback: (on: boolean) => void): () => void
   }
   /** a stage's commands (hotkeys, the local endpoint) -> unsubscribe */
   onCommand(callback: (cmd: CmdBody) => void): () => void

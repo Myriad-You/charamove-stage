@@ -3,12 +3,14 @@ import { useEffect, useState } from 'react'
 import { CircleAlert, ExternalLink, Volume2, VolumeX, X } from 'lucide-react'
 import { useBrainConfig } from '../brain'
 import { useConversation } from '../conversation'
-import { participants, useScene } from '../scene'
+import { busGain, useMixer } from '../mixer'
+import { participants, useScene, type CharacterItem } from '../scene'
 import { useAccount } from '../livliv'
 import { rec, recording, takeLimit, useRecording } from '../recording'
 import { useActiveSpeech, voiceRoute } from '../voiceApi'
 import { demoFor } from '../demo'
 import { actors } from '../actors'
+import { useRemoteSounds } from '../collab/streams'
 import { tr } from '../i18n'
 import { features } from '../core/platform'
 import { needsModel } from './goals'
@@ -31,7 +33,7 @@ export function RecordButton({ on, toggle }: { on: boolean; toggle: () => void }
     return <><button className="rec live" title={tr("停止录制，做成视频")} onClick={() => { void rec.stop(); if (!on) toggle() }}><i className="rec-dot" /><Clock from={r.started} />{tr("停止")}</button>{r.error && <button className="icon danger" aria-label={tr("检查录音声音")} title={r.error} onClick={toggle}><CircleAlert size={16} /></button>}</>
   }
   return (
-    <button className={`rec${on ? ' on' : ''}`} title={tr("把整张舞台录成视频")} onClick={toggle}>
+    <button className={`rec${r.phase === 'making' || r.phase === 'done' ? ' news' : ''}${on ? ' on' : ''}`} title={tr("把整张舞台录成视频")} onClick={toggle}>
       <i className="rec-dot" />
       {r.phase === 'making' ? <span className="num">{tr("做视频")} {Math.round(r.progress * 100)}%</span> : r.phase === 'done' ? tr("视频好了") : tr("录制")}
     </button>
@@ -47,16 +49,20 @@ function Preview({ file }: { file: File }) {
 
 /** what to record, then the video being made, then saving it */
 export function RecordCard({ onClose, onVoices, onModel }: { onClose: () => void; onVoices: () => void; onModel: () => void }) {
-  const r = useRecording(), { scene } = useScene(), conv = useConversation(), speech = useActiveSpeech(), brain = useBrainConfig()
-  useAccount()  // what can be heard changes with the account (and, on livliv.ai, how long a take may run)
+  const r = useRecording(), { scene } = useScene(), conv = useConversation(), speech = useActiveSpeech(), brain = useBrainConfig(), sounds = useRemoteSounds()
+  useMixer(); useAccount()  // what can be heard changes with the account (and, on livliv.ai, how long a take may run)
   const most = takeLimit()
   const [mic, setMic] = useState(false), [withTalk, setWithTalk] = useState(true)
   const voiced = participants(scene).filter((c) => c.lines === 'ai' || (c.lines === 'me' && c.readAloud))
   // the demo's lines are recordings, whatever the voice settings say
   const demo = brain.kind === 'demo' && !!demoFor(participants(scene))
-  const heard = (c: (typeof voiced)[number]) => { const v = voiceRoute(c, speech); return !!actors.get(c.id)?.liveAudio || demo || v === 'api' || v === 'livliv' }
-  // no character's voice can be recorded (system speech can't): the button says so, the chips lead to the voices
-  const silent = voiced.length > 0 && !voiced.some(heard)
+  // (muted or turned down to nothing, on its own or in the mixer, says nothing at all)
+  const quiet = (c: CharacterItem, bus: 'characters' | 'friends' = 'characters') => c.muted ? tr("已静音") : busGain(bus) === 0 ? tr("调音台里静音了") : c.tuning.volume === 0 ? tr("音量是 0") : ''
+  const heard = (c: (typeof voiced)[number]) => { if (quiet(c)) return false; const v = voiceRoute(c, speech); return !!actors.get(c.id)?.liveAudio || demo || v === 'api' || v === 'livliv' }
+  // a friend in 好友联播 is recorded as you hear them (tape.ts), whoever performs here
+  const friends = sounds.map((sound) => { const c = scene.items.find((i): i is CharacterItem => i.kind === 'character' && i.remote?.peer === sound.id); return { id: sound.id, name: c?.remote?.person || c?.name || tr("好友"), off: sound.volume > 0 ? '' : (c ? quiet(c, 'friends') : busGain('friends') === 0 && tr("调音台里静音了")) || tr("已静音") } })
+  // nobody's voice can be recorded (system speech can't): the button says so, the characters' rows lead to the voices
+  const silent = voiced.length + friends.length > 0 && !voiced.some(heard) && friends.every((f) => f.off) && !mic
   const talks = withTalk && !conv.running && voiced.some((c) => c.lines === 'ai')
   // the characters would start talking with no model to think with: the model first, then the recording (a card
   // never opens over a recording that is going on)
@@ -66,19 +72,18 @@ export function RecordCard({ onClose, onVoices, onModel }: { onClose: () => void
       <header><span className="title">{tr("录制")}</span><button className="icon" data-close="true" aria-label={tr("关闭")} onClick={onClose}><X size={16} /></button></header>
       {(r.phase === 'recording' || r.phase === 'making' || r.phase === 'done') && r.error && <p className="error" role="alert">{r.error}</p>}
       {(r.phase === 'idle' || r.phase === 'starting') && <>
-        <div className="chips">
-          <span className="chip num">{scene.width} × {scene.height}</span><span className="chip">30 fps</span><span className="chip">MP4</span>
-          {scene.background === 'transparent' && <span className="chip warn" title={tr("透明背景会录成绿幕")}>{tr("绿幕")}</span>}
-          {features.host === 'site' && <span className="chip num">{most.seconds < 60 ? tr("最长 {0} 秒", most.seconds) : tr("最长 {0} 分钟", Math.round(most.seconds / 60))}</span>}
-          {features.host === 'site' && most.mark && <span className="chip">{tr("LivLiv 标记")}</span>}
-        </div>
+        <p className="hint num record-spec">{[`${scene.width} × ${scene.height}`, '30 fps', 'MP4',
+          ...(features.host === 'site' ? [most.seconds < 60 ? tr("最长 {0} 秒", most.seconds) : tr("最长 {0} 分钟", Math.round(most.seconds / 60)), ...(most.mark ? [tr("LivLiv 标记")] : [])] : [])].join(' · ')}</p>
+        {scene.background === 'transparent' && <p className="hint">{tr("透明背景会录成绿幕")}</p>}
         {features.host === 'site' && most.mark && <p className="hint"><a href="/pricing" target="_blank" rel="noopener">{tr("会员录 5 分钟，没有标记")}<ExternalLink size={11} /></a></p>}
-        {voiced.length > 0 && <div className="chips voices">
+        {voiced.length + friends.length > 0 && <ul className="record-voices" aria-label={tr("谁的声音录得进去")}>
           {voiced.map((c) => heard(c)
-            ? <span key={c.id} className="chip"><Volume2 size={12} />{c.name}</span>
-            : <button key={c.id} className="chip off" title={voiceRoute(c, speech) === 'none' ? tr("没有声音") : tr("系统朗读录不进视频")} onClick={onVoices}><VolumeX size={12} />{c.name}</button>)}
-        </div>}
-        {voiced.some((c) => c.lines === 'ai') && <label className="switch"><span>{tr("同时开始对话")}</span><input type="checkbox" checked={withTalk && !conv.running} disabled={conv.running} onChange={(e) => setWithTalk(e.target.checked)} /><i /></label>}
+            ? <li key={c.id}><Volume2 size={14} /><div><b>{c.name}</b><span>{tr("声音会录进视频")}</span></div></li>
+            : <li key={c.id} className="off"><VolumeX size={14} /><div><b>{c.name}</b><span>{quiet(c) || (voiceRoute(c, speech) === 'none' ? tr("没有声音") : tr("系统朗读录不进视频"))}</span></div>{!quiet(c) && <button className="link" aria-label={tr("设置 {0} 的声音", c.name)} onClick={onVoices}>{tr("设置声音")}</button>}</li>)}
+          {friends.map((f) => <li key={f.id} className={f.off ? 'off' : undefined}>{f.off ? <VolumeX size={14} /> : <Volume2 size={14} />}<div><b>{f.name}</b><span>{f.off || tr("声音会录进视频")}</span></div></li>)}
+        </ul>}
+        {/* (they are talking already: nothing to start) */}
+        {!conv.running && voiced.some((c) => c.lines === 'ai') && <label className="switch"><span>{tr("同时开始对话")}</span><input type="checkbox" checked={withTalk} onChange={(e) => setWithTalk(e.target.checked)} /><i /></label>}
         <label className="switch" title={tr("建议戴耳机")}><span>{tr("录进麦克风")}</span><input type="checkbox" checked={mic} onChange={(e) => setMic(e.target.checked)} /><i /></label>
         <div className="row end">
           {modelFirst

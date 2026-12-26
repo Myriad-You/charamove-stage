@@ -78,6 +78,14 @@ try {
 
   // Twitch: a cheer of 300 Bits throws 3; a bundle of 5 gifted subs, which Twitch follows with 5 single gifts, throws 5;
   // a cheer in another channel of a Shared Chat session throws none
+  // Bilibili is the desktop app's: in a browser it says so, and its rules are in its own words
+  await page.locator('.chat-sources').getByRole('button', { name: 'Bilibili', exact: true }).click()
+  await page.getByText('B站弹幕只有桌面版能读', { exact: true }).waitFor(); await row('礼物和醒目留言（电池）').waitFor()
+  assert.deepEqual([await row('送订阅').count(), await page.locator('.bilibili-account').count()], [0, 0])
+  await page.getByLabel('B站直播间号或地址', { exact: true }).fill('6')
+  assert.equal(await page.getByRole('button', { name: '连接', exact: true }).isDisabled(), true)
+  await page.locator('.chat-sources').getByRole('button', { name: 'Twitch', exact: true }).click()
+
   await page.getByLabel('Twitch 频道名', { exact: true }).fill('ronni')
   await page.getByRole('button', { name: '连接', exact: true }).click()
   await page.waitForFunction(async () => (await import('/src/danmaku.ts')).chatState().status === 'on')

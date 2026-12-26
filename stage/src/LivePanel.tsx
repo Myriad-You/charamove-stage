@@ -1,6 +1,7 @@
 // 直播间: in the desktop app the game the characters play while live (set before the start), and while live how it
 // goes (what it is doing, how much is left, the viewers' messages, the game's state and a task for it). Starting, the
-// limits and choosing Twitch are the start options' (shell/StartBar.tsx); pausing and ending, the console's.
+// limits and the rest are the start options' (shell/StartBar.tsx); pausing and ending, the console's. Before a start with
+// AI characters: who watches, and the viewers' messages, so that a chat can be connected here.
 import { tr } from './i18n'
 import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
@@ -14,8 +15,10 @@ import { desktop } from './desktopBridge'
 import { features } from './core/platform'
 import { AudiencePanel } from './AudiencePanel'
 import { liveGame, liveSetup, useLiveSetup } from './shell/liveSetup'
+import { AudienceChoice } from './shell/StartBar'
+import { optionsOf, type Goal } from './shell/goals'
 
-export function LivePanel({ onClose }: { onClose: () => void }) {
+export function LivePanel({ goal, partner, onClose }: { goal: Goal; partner: boolean; onClose: () => void }) {
   const { scene } = useScene(), state = useConversation(), model = useBrainConfig(), speech = useActiveSpeech(), setup = useLiveSetup()
   const [, redraw] = useState(0)
   useEffect(() => { const timer = setInterval(() => redraw((n) => n + 1), 1000); return () => clearInterval(timer) }, [])
@@ -27,7 +30,7 @@ export function LivePanel({ onClose }: { onClose: () => void }) {
   const seen = useRef(model)
   useEffect(() => { if (seen.current === model) return; seen.current = model; setWindows(null); liveSetup.set({ windowId: '' }); setVisionError('') }, [model])
   const cast = participants(scene).filter((c) => c.lines === 'ai')
-  const active = state.running && state.mode === 'live'
+  const active = state.running && state.mode === 'live', options = optionsOf(scene.talk, goal, partner)
   const { needsAiri } = liveGame(setup), game = setup.game
   const textOnly = cast.some((c) => !c.muted && voiceRoute(c, speech) === 'none')
   // AIRI or not: the one rule (brains/select.ts); a game or a window asks for it whatever the switch says
@@ -110,8 +113,14 @@ export function LivePanel({ onClose }: { onClose: () => void }) {
         <button disabled={state.paused || !instruction.trim()} onClick={() => void sendTask()}>{tr('执行')}</button>
       </div>}
     </section>}
-    {/* the viewers' messages: while live, and for a stage you perform alone (no start options there) */}
-    {(active || !cast.length) && <AudiencePanel />}
+    {!state.running && cast.length > 0 && <section className="section">
+      <h3>{tr('谁在看')}</h3>
+      <AudienceChoice goal={goal} partner={partner} />
+      {/* the characters among themselves (你参与吗: 不参与) answer a connected chat now and then even so */}
+      {options.audience === 'me' && options.you !== 'none' && <p className="hint">{tr('现在只有你在看。选「直播间」再开始，角色会回应观众的弹幕')}</p>}
+    </section>}
+    {/* the viewers' messages: while live, before a start, and for a stage you perform alone (no start options there) */}
+    {(active || !state.running || !cast.length) && <AudiencePanel />}
     {active && <section className="section">
       <h3>{tr("本次会话")}</h3>
       <p className="live-status" role="status">{status}</p>

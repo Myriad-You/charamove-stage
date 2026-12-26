@@ -25,7 +25,7 @@ try {
   await launch()
   const initial = await page.evaluate(() => window.livlivDesktop.stageApi.get())
   assert.equal(initial.enabled, false); assert.equal(initial.port, null); report.default = 'fresh or malformed settings keep Stage API off'
-  await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.stage-api .switch').click()
+  await page.locator('.topbar .more-button').click(); await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.stage-api .switch').click()
   let credentials = await wait(() => page.evaluate(() => window.livlivDesktop.stageApi.get()), (value) => value.enabled && value.port, 'API did not start')
   let address = `http://127.0.0.1:${credentials.port}`
   const state = async () => { const response = await fetch(address + '/api/stage/state', { headers: { Authorization: 'Bearer ' + credentials.token } }); assert.equal(response.status, 200); return (await response.json()).state }
@@ -49,6 +49,9 @@ try {
   assert.equal((await command({ do: 'scene', id: secondScene })).status, 200)
   await wait(state, (s) => s.scene.id === secondScene, 'second HTTP cut did not apply')
   assert.equal(await page.evaluate(() => window.initialNativeCanvas === document.querySelector('canvas.character')), true)
+  // by the number the scenes' menu gives it
+  const first = await command({ do: 'shot', id: '1' }); assert.equal(first.status, 200); assert.equal(first.body.scene, initialScene); assert.equal((await command({ do: 'shot', id: '3' })).status, 404); assert.equal((await command({ do: 'shot', id: '2' })).body.scene, secondScene)
+  await wait(state, (s) => s.scene.id === secondScene, 'cut by number did not apply')
   report.scenes = 'native HTTP cuts switch stable scene IDs and preserve the avatar canvas'
   let ids = value.characters.map((c) => c.id); const target = value.characters[1], expressions = target.expressions
   assert.ok(expressions.length > 1)
@@ -61,6 +64,9 @@ try {
   assert.equal((await state()).characters[1].expression, expressions[0].id)
   await command({ do: 'clear', character: target.id }); assert.equal((await state()).characters[1].expression, null)
   await command({ do: 'mute', character: target.id, on: true }); assert.equal((await state()).characters[1].muted, true)
+  // a sound effect by the id the state gives it, as text
+  assert.deepEqual((await state()).sounds.map((s) => s.id + s.name), ['1叮', '2鼓点', '3掌声', '4失败'])
+  assert.equal((await command({ do: 'sound', id: '1' })).status, 200); assert.equal((await command({ do: 'sound', id: '9' })).status, 404); assert.equal((await command({ do: 'sound', id: 1 })).status, 400)
   assert.equal((await command({ do: 'ptt' })).status, 409); assert.equal((await state()).voiceInput.phase, 'idle')
   await page.evaluate(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('Fixture permission refusal', 'NotAllowedError') } })
   const pending = await command({ do: 'mic', character: target.id }); assert.equal(pending.status, 202); assert.equal(pending.body.pending, 'microphone')
@@ -82,7 +88,7 @@ try {
   assert.deepEqual(access, { local: null, get: true, set: true, rotate: true, hotkeys: true }); report.output = 'read-only output cannot acquire tokens or change API/hotkey settings'; await output.close(); await page.locator('.output-settings button[data-close]').click()
   await application.evaluate(({ BrowserWindow }, id) => { BrowserWindow.getAllWindows()[0].webContents.send('livliv:control', { id: 'expired-fixture', expires: Date.now() - 1000, command: { do: 'expr', id, character: undefined } }) }, expressions[0].id)
   await new Promise((r) => setTimeout(r, 80)); assert.equal((await state()).characters[0].expression, null)
-  await page.locator('.topbar button:has(svg.lucide-settings)').click()
+  await page.locator('.topbar .more-button').click(); await page.locator('.topbar button:has(svg.lucide-settings)').click()
   const oldToken = credentials.token; await page.getByRole('button', { name: '更换令牌', exact: true }).click(); credentials = await wait(() => page.evaluate(() => window.livlivDesktop.stageApi.get()), (s) => s.token !== oldToken, 'token did not rotate')
   assert.equal((await fetch(address + '/api/stage/state', { headers: { Authorization: 'Bearer ' + oldToken } })).status, 403); assert.equal((await state()).characters.length, 3)
   await page.screenshot({ path: join(artifacts, 'native-api.png') })
@@ -97,9 +103,8 @@ try {
   if (packaged) {
     assert.equal(await page.evaluate(() => typeof window.__stage), 'undefined')
     await page.evaluate(() => { window.packagedCanvas = document.querySelector('canvas.character') })
-    await page.getByRole('button', { name: '收起舞台内容', exact: true }).click()
-    assert.equal(await page.locator('.cast').count(), 0)
-    assert.equal(await page.locator('.rail .tool').count(), 0)
+    assert.equal(await page.locator('.stage-bar .actor-select').count(), 3)
+    assert.equal(await page.locator('.stage-bar .tool').count(), 5)
     assert.equal(await page.locator('canvas.character:visible').count(), 3)
     await page.keyboard.press('Meta+Backslash'); assert.equal(await page.locator('.panel').count(), 0)
     assert.equal(await page.locator('canvas.character:visible').count(), 3)
@@ -108,16 +113,15 @@ try {
     assert.equal(await page.locator('canvas.character:visible').count(), 3)
     await page.keyboard.press('Escape'); await page.locator('.app.edit').waitFor()
     assert.equal(await page.evaluate(() => window.packagedCanvas === document.querySelector('canvas.character')), true)
-    await page.getByRole('button', { name: '展开舞台内容', exact: true }).click(); await page.locator('.cast').waitFor()
     for (const locale of ['zh-Hans', 'zh-Hant', 'en', 'ja']) {
-      await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.language-select').selectOption(locale); await page.locator('.settings-head button[data-close]').click()
+      await page.locator('.topbar .more-button').click(); await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.language-select').selectOption(locale); await page.locator('.settings-head button[data-close]').click()
       await page.setViewportSize({ width: 1100, height: 760 }); await page.locator('.scene-switcher > button').click(); await page.locator('.shot-start').click(); await page.locator('.start-page .welcome-demo').waitFor()
       assert.equal(await page.locator('.start-page').evaluate((e) => e.scrollWidth > e.clientWidth), false)
       await page.screenshot({ path: join(artifacts, 'demo-' + locale + '.png') }); await page.locator('.start-page button[data-close]').click()
     }
-    await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.language-select').selectOption('zh-Hans'); await page.locator('.settings-head button[data-close]').click()
+    await page.locator('.topbar .more-button').click(); await page.locator('.topbar button:has(svg.lucide-settings)').click(); await page.locator('.language-select').selectOption('zh-Hans'); await page.locator('.settings-head button[data-close]').click()
     await page.setViewportSize({ width: 1440, height: 900 }); await page.screenshot({ path: join(artifacts, 'packaged-workspace.png') })
-    report.packagedUI = 'actual packaged app and isolated profile; unified left fold, right fold, preview retain all three canvases; one-click demo and four locale layouts'
+    report.packagedUI = 'actual packaged app and isolated profile; the bar over the stage, the panel folded, preview retain all three canvases; one-click demo and four locale layouts'
   }
   assert.deepEqual(errors, []); report.errors = errors; await writeFile(join(artifacts, 'results.json'), JSON.stringify(report, null, 2)); console.log(JSON.stringify(report, null, 2))
 } catch (error) { await page?.screenshot({ path: join(artifacts, 'failure.png') }).catch(() => {}); console.error(error); console.error(artifacts); process.exitCode = 1 }

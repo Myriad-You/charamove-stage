@@ -62,7 +62,7 @@ Stage は「複数のキャラクターが同じステージに立つ」ため�
 | 複数の AI キャラクター同士の会話 | できる。1 ステージ最大 30 体（ブラウザでは 15 体） | 記載なし（キャラクターを切り替える方式） | できる（グループチャット） | 記載なし |
 | 自分のキーなしでブラウザで試す | できる。[livliv.ai/stage](https://livliv.ai/stage) | できる。ログインして AIRI のクレジットで | 公式のオンライン版なし（Web 版はセルフホスト） | デモサイトあり（v2.78.0 のリリースノートより） |
 | Ollama / LM Studio | 両方 | 両方 | 両方 | 両方 |
-| 読み込む配信コメント | Twitch | 記載なし（Discord、Telegram などに対応） | bilibili（実験的） | YouTube |
+| 読み込む配信コメント | Twitch、bilibili（デスクトップ版、ウェブ版のインターフェースを使用、または blivechat 経由） | 記載なし（Discord、Telegram などに対応） | bilibili（実験的） | YouTube |
 | アプリ内で動画を録画 | できる。16:9 か 9:16 | 記載なし | 記載なし | 記載なし |
 | デスクトップアプリ | macOS、Windows | Windows、macOS、Linux（Android、iOS も） | Windows、macOS | パッケージなし（自分で動かす Web アプリ） |
 | コードのライセンス | Apache-2.0 | MIT | サーバーは MIT、Web・デスクトップのクライアントは独自ライセンス | 独自ライセンス。商用は有償ライセンスが必要 |

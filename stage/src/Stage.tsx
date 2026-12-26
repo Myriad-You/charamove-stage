@@ -1,3 +1,4 @@
+import { inHole, openPath } from './hole'
 import { tr } from './i18n'
 // The stage: the scene at its own size (1920 × 1080 by default), fitted into the room the panels leave (always the
 // same room: opening a panel never moves it), or zoomed (then the room scrolls). Two layers:
@@ -6,31 +7,46 @@ import { tr } from './i18n'
 //    areas, the platform mask or crop, and each character's label. A character whose feet hang below the edge keeps
 //    all its handles
 // Under the stage: its size and the zoom. In show mode only the stage: the picture as it goes out.
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode } from 'react'
-import { ArrowDown, ArrowUp, Copy, FlipHorizontal2, Lock, LockOpen, Minus, Plus, Trash, EyeOff } from 'lucide-react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode, type RefObject } from 'react'
+import { Copy, FlipHorizontal2, Lock, LockOpen, Minus, Plus, Trash, Eye, EyeOff, StepForward, Volume2, VolumeX } from 'lucide-react'
+import { Backward, Forward } from './layerIcons'
 import { AssetImage, imageBackground, usePicture } from './assets'
-import { formatOf } from './bodies'
+import { can, formatOf } from './bodies'
 import { Actor, actors, crowdedOut, onActors, refused } from './actors'
 import { crowd, onLend, onRetry, useCrowded, useLent } from './contexts'
 import { talk, useConversation } from './conversation'
 import { DRIVERS, KIND_LABEL, LINES, store, useScene, type CharacterItem, type Item, type SubtitleItem, type TextItem } from './scene'
 import { estimate } from './speech'
 import { geometryBounds, imageGeometry, localPoint, moveImage, turn } from './attachments'
+import { copiesPictures, showPicture } from './output/pictures'
 import { propSource, useImageGeometry } from './propGeometry'
 import { CONTROLS, controlOf, controlSettings, type Control } from './workflow'
-import { aiLabelBox, markBox, showsAI } from './paint'
+import { aiLabel, aiLabelBox, markBox, showsAI, TEXT_EDGE, textFont } from './paint'
 import { ThrowLayer } from './ThrowLayer'
+import { WidgetView } from './WidgetView'
+import { WipeLayer } from './WipeLayer'
+import { WIDGET_LABEL } from './widgets'
+import { toolbarPlace } from './toolbarPlace'
 
 export type Insets = { top: number; right: number; bottom: number; left: number }
 export type Zoom = 'fit' | number
+/** the room round the stage while it is edited, and under it for its caption */
+const PAD = 32, FOOT = 28
+/** how the whole stage fits the window while it is edited: its scale, and where its top is */
+export function fitted(room: { w: number; h: number }, insets: Insets, scene: { width: number; height: number }) {
+  const w = room.w - insets.left - insets.right - PAD * 2, h = room.h - insets.top - insets.bottom - PAD * 2 - FOOT
+  const scale = Math.max(0.05, Math.min(w / scene.width, h / scene.height))
+  return { scale, top: insets.top + PAD + Math.max(0, (h - scene.height * scale) / 2) }
+}
 export type MenuAt = { id: string; x: number; y: number }
 type Guide = { axis: 'x' | 'y'; at: number }
 type Handle = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w'
 export const ZOOMS = [0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2]
 
-/** mark: the LivLiv mark in the corner (the output window on livliv.ai/stage on the free plan, outputFeed.ts) */
-export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false }: {
-  insets: Insets; empty: ReactNode; onMenu: (m: MenuAt) => void; zoom: Zoom; setZoom: (z: Zoom) => void; mark?: boolean
+/** mark: the LivLiv mark in the corner (the output window on livliv.ai/stage on the free plan, outputFeed.ts).
+ *  `bar`: where the bar over the stage ends, for the selection's toolbar to stay clear of it */
+export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false, bar = 0 }: {
+  insets: Insets; bar?: number; empty: ReactNode; onMenu: (m: MenuAt) => void; zoom: Zoom; setZoom: (z: Zoom) => void; mark?: boolean
 }) {
   const { scene, selected, mode } = useScene()
   const box = useRef<HTMLDivElement>(null)
@@ -45,7 +61,7 @@ export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false }: {
     return () => ro.disconnect()
   }, [])
   const edit = mode === 'edit'
-  const pad = edit ? 32 : 0, foot = edit ? 28 : 0  // room under the stage for its caption
+  const pad = edit ? PAD : 0, foot = edit ? FOOT : 0
   const availW = room.W - insets.left - insets.right - pad * 2, availH = room.H - insets.top - insets.bottom - pad * 2 - foot
   const fit = Math.max(0.05, Math.min(availW / scene.width, availH / scene.height))
   const s = !edit || zoom === 'fit' ? fit : zoom
@@ -55,7 +71,8 @@ export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false }: {
 
   const deselect = (e: RPointerEvent) => { if (e.target === e.currentTarget) store.select(null) }
   const drag = useDrag(s, setGuides)
-  const sel = edit ? scene.items.find((i) => i.id === selected && !i.hidden) : undefined
+  // a hidden character has its frame too: its toolbar is where it is brought back
+  const sel = edit ? scene.items.find((i) => i.id === selected && (!i.hidden || i.kind === 'character')) : undefined
   const background = usePicture(scene.backgroundAsset), backgroundValue = scene.backgroundAsset ? background.url ? imageBackground(background.url) : '#f7f4ef' : scene.background
   const checker = 16 / s  // 8 screen pixels a square, whatever the zoom
   const bg: CSSProperties = backgroundValue === 'transparent'
@@ -65,8 +82,9 @@ export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false }: {
     <div className={`stage-box ${mode}`} ref={box} onPointerDown={deselect} style={{ overflow: zoomed ? 'auto' : 'hidden' }}>
       {zoomed && <div className="scroll-size" style={{ width: left + w + pad + insets.right, height: top + h + pad + foot + insets.bottom }} onPointerDown={deselect} />}
       <div className="stage" style={{ width: scene.width, height: scene.height, transform: `scale(${s})`, left, top, ...bg }} onPointerDown={deselect}>
-        {scene.items.map((it) => (it.kind === 'character' || !it.hidden) && <Placed key={it.id} item={it} edit={edit} drag={drag} onMenu={onMenu} onHover={setHover} />)}
+        {scene.items.map((it) => (it.kind === 'character' || !it.hidden) && <Placed key={it.id} item={it} edit={edit} scale={s} drag={drag} onMenu={onMenu} onHover={setHover} />)}
         <ThrowLayer w={scene.width} h={scene.height} scale={s} />
+        <WipeLayer scene={scene} scale={s} />
         {showsAI(scene) && <AiLabel w={scene.width} h={scene.height} />}
         {mark && <Mark w={scene.width} h={scene.height} />}
       </div>
@@ -77,7 +95,7 @@ export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false }: {
           {scene.crop && scene.width > scene.height && <span className="crop" style={{ width: h * 9 / 16 }}><em>{tr("9:16 裁切")}</em></span>}
           {scene.items.map((c) => c.kind === 'character' && !c.hidden && c.x + c.w / 2 > 0 && c.x + c.w / 2 < scene.width && c.y < scene.height && <Tag key={c.id} c={c} s={s} stageH={scene.height} near={c.id === hover || c.id === selected} />)}
           {guides.map((g, i) => <span key={i} className={`snap ${g.axis}`} style={g.axis === 'x' ? { left: g.at * s } : { top: g.at * s }} />)}
-          {sel && <Selection item={sel} s={s} drag={drag} />}
+          {sel && <Selection item={sel} s={s} drag={drag} bar={bar - top} box={box} seen={{ x: insets.left - left, y: insets.top - top, w: room.W - insets.left - insets.right, h: room.H - insets.top - insets.bottom }} />}
         </div>
       )}
       {edit && (
@@ -97,10 +115,10 @@ export function Stage({ insets, empty, onMenu, zoom, setZoom, mark = false }: {
   )
 }
 
-/** 「AI 生成」 over a stage with an AI character in sight, as recordings draw it (paint.ts) */
+/** 「AI 主播」 (「AI 生成」 on livliv.ai) over a stage with an AI character in sight, as recordings draw it (paint.ts) */
 function AiLabel({ w, h }: { w: number; h: number }) {
   const { size, at } = aiLabelBox(w, h)
-  return <span className="ai-label" style={{ top: at, left: at, fontSize: size }}>{tr("AI 生成")}</span>
+  return <span className="ai-label" style={{ top: at, left: at, fontSize: size }}>{aiLabel()}</span>
 }
 
 /** the LivLiv mark, as recordings draw it (paint.ts) */
@@ -115,9 +133,9 @@ type Drag = (e: RPointerEvent, item: Item, handle: Handle | null) => void
 
 /** where an item's edges and middle may snap to: the stage's, and every other visible item's */
 function snapTargets(self: string) {
-  const s = store.get(), xs = [0, s.width / 2, s.width], ys = [0, s.height / 2, s.height]
+  const s = store.get(), xs = [0, s.width / 2, s.width], ys = [0, s.height / 2, s.height], me = s.items.find((i) => i.id === self), group = me?.kind === 'image' && me.group
   for (const i of s.items) {
-    if (i.id === self || i.hidden) continue
+    if (i.id === self || i.hidden || (group && i.group === group)) continue
     const picture = i.kind === 'image' ? imageGeometry(i, s, propSource) : null
     if (picture?.hidden) continue
     const r = picture ? geometryBounds(picture) : i
@@ -145,7 +163,7 @@ function useDrag(s: number, setGuides: (g: Guide[]) => void): Drag {
     if (e.button !== 0 || item.locked) return
     e.stopPropagation()
     store.select(item.id)
-    const x0 = e.clientX, y0 = e.clientY, o = item, sceneId = store.get().id
+    const x0 = e.clientX, y0 = e.clientY, o = item, sceneId = store.get().id, before = store.get().items
     const picture = item.kind === 'image' ? imageGeometry(item, store.get(), propSource) : null
     let started = false
     const move = (ev: PointerEvent) => {
@@ -153,14 +171,14 @@ function useDrag(s: number, setGuides: (g: Guide[]) => void): Drag {
       const k = scale.current, dx = (ev.clientX - x0) / k, dy = (ev.clientY - y0) / k
       if (!started) { if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 3) return; started = true; store.begin() }
       if (picture && o.kind === 'image') {
-        if (!handle && (o.attachment || o.rotation)) { store.patch(o.id, moveImage(o, picture, dx, dy)); return }
+        if (!handle && (o.attachment || o.rotation)) { store.place(o.id, moveImage(o, picture, dx, dy)); return }
         if (handle) {
         const delta = turn(dx, dy, -picture.rotation), sx = handle.includes('w') ? -1 : 1, sy = handle.includes('n') ? -1 : 1
         const rx = delta.x * sx / picture.w, ry = delta.y * sy / picture.h
         const ratio = 1 + (Math.abs(rx) >= Math.abs(ry) ? rx : ry), w = Math.max(40, picture.w * ratio), h = w * picture.h / picture.w
         const shift = turn(sx * (w - picture.w) / 2, sy * (h - picture.h) / 2, picture.rotation)
         const center = localPoint(picture, picture.x + picture.w / 2 + shift.x, picture.y + picture.h / 2 + shift.y), scale = Math.max(1e-6, picture.parent.scale)
-        store.patch(o.id, { w: w / scale, h: h / scale, x: center.x - w / scale / 2, y: center.y - h / scale / 2 }); return
+        store.resize(o.id, { w: w / scale, h: h / scale, x: center.x - w / scale / 2, y: center.y - h / scale / 2 }, before); return
         }
       }
       if (!handle) {
@@ -173,7 +191,7 @@ function useDrag(s: number, setGuides: (g: Guide[]) => void): Drag {
           if (sy) { y += sy.d; g.push({ axis: 'y', at: sy.at }) }
         }
         setGuides(g)
-        store.patch(o.id, { x: Math.round(x), y: Math.round(y) })
+        store.place(o.id, { x: Math.round(x), y: Math.round(y) })
         return
       }
       const keep = o.kind === 'character' || o.kind === 'image'
@@ -198,18 +216,20 @@ function useDrag(s: number, setGuides: (g: Guide[]) => void): Drag {
   }
 }
 
-function Placed({ item, edit, drag, onMenu, onHover }: { item: Item; edit: boolean; drag: Drag; onMenu: (m: MenuAt) => void; onHover: (id: string | null) => void }) {
-  const [editing, setEditing] = useState(false), picture = useImageGeometry(item), hidden = picture?.hidden ?? item.hidden
+function Placed({ item, edit, scale, drag, onMenu, onHover }: { item: Item; edit: boolean; scale: number; drag: Drag; onMenu: (m: MenuAt) => void; onHover: (id: string | null) => void }) {
+  const [editing, setEditing] = useState(false), picture = useImageGeometry(item), hidden = picture?.hidden ?? item.hidden, open = item.kind === 'image' ? openPath(item, store.get().items) : null
   return (
-    <div className={`placed ${item.kind}${edit ? ' editable' : ''}${item.locked ? ' locked' : ''}`} style={{ left: picture?.x ?? item.x, top: picture?.y ?? item.y, width: picture?.w ?? item.w, height: picture?.h ?? item.h, transform: picture ? 'rotate(' + picture.rotation + 'rad) scaleX(' + (picture.flip ? -1 : 1) + ')' : undefined, visibility: hidden ? 'hidden' : undefined, pointerEvents: hidden ? 'none' : undefined }}
-      onPointerDown={(e) => { if (edit && !editing) { if (item.locked) { e.stopPropagation(); store.select(item.id) } else drag(e, item, null) } }}
+    <div className={`placed ${item.kind}${edit ? ' editable' : ''}${item.locked ? ' locked' : ''}`} style={{ left: picture?.x ?? item.x, top: picture?.y ?? item.y, width: picture?.w ?? item.w, height: picture?.h ?? item.h, transform: picture ? 'rotate(' + picture.rotation + 'rad) scaleX(' + (picture.flip ? -1 : 1) + ')' : undefined, clipPath: open ? `path(evenodd, '${open}')` : undefined, visibility: hidden ? 'hidden' : undefined, pointerEvents: hidden ? 'none' : undefined }}
+      /* through a frame's opening the first press only selects it: it is the game that is seen there */
+      onPointerDown={(e) => { if (edit && !editing) { if (item.locked || (item.kind === 'image' && store.selected() !== item.id && inHole(item.hole, e.nativeEvent.offsetX / e.currentTarget.offsetWidth, e.nativeEvent.offsetY / e.currentTarget.offsetHeight))) { e.stopPropagation(); store.select(item.id) } else drag(e, item, null) } }}
       onContextMenu={(e) => { if (!edit) return; e.preventDefault(); store.select(item.id); onMenu({ id: item.id, x: e.clientX, y: e.clientY }) }}
       onPointerEnter={() => onHover(item.id)} onPointerLeave={() => onHover(null)}
       onDoubleClick={() => { if (edit && item.kind === 'text' && !item.locked) setEditing(true) }}>
-      {item.kind === 'character' && <CharacterView item={item} />}
+      {item.kind === 'character' && (copiesPictures ? <CharacterPicture item={item} /> : <CharacterView item={item} />)}
       {item.kind === 'text' && <TextView item={item} editing={editing} done={() => setEditing(false)} />}
       {item.kind === 'image' && <AssetImage item={item} edit={edit} />}
       {item.kind === 'subtitle' && <SubtitleView item={item} edit={edit} />}
+      {item.kind === 'widget' && <WidgetView item={item} edit={edit} scale={scale} />}
     </div>
   )
 }
@@ -218,8 +238,15 @@ function Placed({ item, edit, drag, onMenu, onHover }: { item: Item; edit: boole
 
 const subtitleOf = (i: SubtitleItem, items: Item[]) => i.of === 'all' ? tr("所有人") : (items.find((c) => c.id === i.of) as CharacterItem | undefined)?.name ?? ''
 
-function Selection({ item, s, drag }: { item: Item; s: number; drag: Drag }) {
+/** `seen`: what the panels leave of the room, on the stage's corner, before any scrolling of `box` (zoomed) */
+function Selection({ item, s, drag, bar, box, seen }: { item: Item; s: number; drag: Drag; bar: number; box: RefObject<HTMLDivElement | null>; seen: { x: number; y: number; w: number; h: number } }) {
   const { scene } = useScene()
+  const [scroll, setScroll] = useState({ x: 0, y: 0 })
+  useLayoutEffect(() => {
+    const el = box.current!, read = () => setScroll((was) => was.x === el.scrollLeft && was.y === el.scrollTop ? was : { x: el.scrollLeft, y: el.scrollTop })
+    read(); el.addEventListener('scroll', read)
+    return () => el.removeEventListener('scroll', read)
+  }, [box, s])
   const picture = useImageGeometry(item)
   if (picture?.hidden) return null
   const r = picture ?? { ...item, rotation: 0 }, bounds = geometryBounds(r)
@@ -227,23 +254,21 @@ function Selection({ item, s, drag }: { item: Item; s: number; drag: Drag }) {
   const keep = item.kind === 'character' || item.kind === 'image'
   const handles: Handle[] = keep ? ['nw', 'ne', 'se', 'sw'] : ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w']
   const small = item.kind === 'image' ? w < 24 || h < 12 : w < 40 || h < 40
-  const label = item.kind === 'character' ? null : item.kind === 'subtitle' ? tr("字幕 · {0}", subtitleOf(item, scene.items)) : tr(KIND_LABEL[item.kind])
-  // the toolbar above, or under the item when there is no room above it
-  const above = bounds.y * s > 52, half = item.kind === 'character' ? 160 : 100
-  const toolbarX = Math.max(Math.min(half, scene.width * s / 2), Math.min(scene.width * s - half, x + w / 2))
-  const toolbarY = above ? Math.min(scene.height * s, bounds.y * s) - 10 : Math.max(0, (bounds.y + bounds.h) * s) + 34
+  const label = item.kind === 'character' ? null : item.kind === 'subtitle' ? tr("字幕 · {0}", subtitleOf(item, scene.items)) : tr(item.kind === 'widget' ? WIDGET_LABEL[item.type] : KIND_LABEL[item.kind])
+  const at = toolbarPlace({ x, y: bounds.y * s, w, h: bounds.h * s }, { w: scene.width * s, h: scene.height * s }, { ...seen, x: seen.x + scroll.x, y: seen.y + scroll.y }, item.kind === 'character' ? 200 : 100, bar + scroll.y)
   return <>
-    <span className="sel-frame" style={{ left: x, top: y, width: w, height: h, transform: r.rotation ? "rotate(" + r.rotation + "rad)" : undefined }} />
+    <span className={`sel-frame${item.hidden ? ' away' : ''}`} style={{ left: x, top: y, width: w, height: h, transform: r.rotation ? "rotate(" + r.rotation + "rad)" : undefined }} />
     {label && <span className="sel-label" style={{ left: bounds.x * s, top: (bounds.y + bounds.h) * s + 6 }}>{tr(label)}</span>}
-    {!item.locked && !small && handles.map((k) => {
+    {!item.locked && !item.hidden && !small && handles.map((k) => {
       const p = turn((k.includes('w') ? -1 : k.includes('e') ? 1 : 0) * w / 2, (k.includes('n') ? -1 : k.includes('s') ? 1 : 0) * h / 2, r.rotation)
       return <span key={k} className={'handle ' + k} style={{ left: x + w / 2 + p.x, top: y + h / 2 + p.y, transform: r.rotation ? 'rotate(' + r.rotation + 'rad)' : undefined }} onPointerDown={(e) => drag(e, item, k)} />
     })}
-    <Toolbar item={item} style={{ left: toolbarX, top: toolbarY, transform: above ? 'translate(-50%, -100%)' : 'translate(-50%, 0)' }} />
+    <Toolbar item={item} style={{ left: at.x, top: at.y, transform: 'translate(-50%, 0)' }} />
   </>
 }
 
-/** the few things one changes most, next to the selection */
+/** the few things one changes most, next to the selection; a character's are also what it does now: speaking next, its
+ *  sound, being seen (a narrow window has the first two in its cast's sheet) */
 function Toolbar({ item, style }: { item: Item; style: CSSProperties }) {
   const c = item.kind === 'character' ? item : null
   return (
@@ -252,22 +277,25 @@ function Toolbar({ item, style }: { item: Item; style: CSSProperties }) {
         {c.remote ? <span className="remote-control">{tr("朋友控制")}</span> : <select value={controlOf(c)} title={tr("谁来控制")} aria-label={tr("谁来控制")} onChange={(e) => { const control = e.target.value as Control; store.patch(c.id, controlSettings(control)); if (control === 'me') talk.setAs(c.id) }}>
           {CONTROLS.map((mode) => <option key={mode.id} value={mode.id}>{tr(mode.label ?? '')}</option>)}
         </select>}
-        <button className={`icon${c.mirror ? ' on' : ''}`} title={tr("左右翻转")} onClick={() => store.patch(c.id, { mirror: !c.mirror })}><FlipHorizontal2 size={15} /></button>
+        {c.lines === 'ai' && <button className="icon wide-only" title={tr("让 {0} 接着说", c.name)} onClick={() => talk.nextUp(c.id)}><StepForward size={15} /></button>}
+        <button className={`icon wide-only${c.muted ? ' on' : ''}`} title={c.muted ? tr("取消静音") : tr("静音")} onClick={() => store.patch(c.id, { muted: !c.muted })}>{c.muted ? <VolumeX size={15} /> : <Volume2 size={15} />}</button>
+        <button className={`icon${c.hidden ? ' on' : ''}`} title={c.hidden ? tr("显示") : tr("隐藏")} onClick={() => store.patch(c.id, { hidden: !c.hidden })}>{c.hidden ? <EyeOff size={15} /> : <Eye size={15} />}</button>
         <span className="sep" />
+        <button className={`icon${c.mirror ? ' on' : ''}`} title={tr("左右翻转")} onClick={() => store.patch(c.id, { mirror: !c.mirror })}><FlipHorizontal2 size={15} /></button>
       </>}
-      <button className="icon" title={tr("往前一层")} onClick={() => store.restack(item.id, 1)}><ArrowUp size={15} /></button>
-      <button className="icon" title={tr("往后一层")} onClick={() => store.restack(item.id, -1)}><ArrowDown size={15} /></button>
+      <button className="icon" title={tr("往前一层")} onClick={() => store.restack(item.id, 1)}><Forward /></button>
+      <button className="icon" title={tr("往后一层")} onClick={() => store.restack(item.id, -1)}><Backward /></button>
       <button disabled={!!c?.remote} className="icon" title={tr("复制（⌘D）")} onClick={() => store.duplicate(item.id)}><Copy size={15} /></button>
       <button className={`icon${item.locked ? ' on' : ''}`} title={item.locked ? tr("解锁") : tr("锁定（不能拖动）")} onClick={() => store.patch(item.id, { locked: !item.locked })}>
         {item.locked ? <Lock size={15} /> : <LockOpen size={15} />}
       </button>
-      <button className="icon danger" title={c?.remote ? tr("隐藏朋友角色") : tr("删除（Delete）")} onClick={() => store.remove(item.id)}>{c?.remote ? <EyeOff size={15} /> : <Trash size={15} />}</button>
+      {!c?.remote && <button className="icon danger" title={tr("删除（Delete）")} onClick={() => store.remove(item.id)}><Trash size={15} /></button>}
     </div>
   )
 }
 
 /** a character's name and who gives its lines, at its feet (inside the stage, however low it stands): under the
- *  mouth or selected, and while it thinks or waits for you (the cast below the stage says it all the time) */
+ *  mouth or selected, and while it thinks or waits for you (the bar over the stage says it all the time) */
 function Tag({ c, s, stageH, near }: { c: CharacterItem; s: number; stageH: number; near: boolean }) {
   const conv = useConversation()
   const [, redraw] = useState(0)
@@ -314,7 +342,7 @@ function TextView({ item, editing, done }: { item: TextItem; editing: boolean; d
     const sl = getSelection(); sl?.removeAllRanges(); sl?.addRange(r)
   }, [editing])
   return (
-    <div ref={ref} className={`text-item${editing ? ' editing' : ''}`} style={{ fontSize: item.size, color: item.color, background: item.bg }}
+    <div ref={ref} className={`text-item${editing ? ' editing' : ''}`} style={{ fontSize: item.size, color: item.color, background: item.bg, ...(item.font ? { fontFamily: textFont(item) } : {}), ...(item.edge ? { WebkitTextStroke: `${TEXT_EDGE}em ${item.edge}`, paintOrder: 'stroke fill' } : {}), ...(item.align === 'left' ? { justifyContent: 'flex-start', textAlign: 'left' } : {}) }}
       contentEditable={editing} suppressContentEditableWarning
       onPointerDown={(e) => { if (editing) e.stopPropagation() }}
       onKeyDown={(e) => { if (e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing)) { e.preventDefault(); (e.target as HTMLElement).blur() } }}
@@ -341,12 +369,22 @@ function paintStill(to: HTMLCanvasElement, still: HTMLCanvasElement) {
   to.getContext('2d')?.drawImage(still, 0, 0)
 }
 
+const Thinking = ({ of }: { of: string }) => useConversation().thinking === of ? <span className="thinking"><i /><i /><i /></span> : null
+const characterClass = (item: CharacterItem) => `character${item.mirror ? ' flip' : ''}${item.shadow ? ' shadow' : ''}`
+const characterStyle = (item: CharacterItem) => ({ imageRendering: item.tuning.pixelated && can(formatOf(item.model)).pixelated ? 'pixelated' as const : undefined })
+
+/** a character in the output window: the one the editor draws (output/pictures.ts) */
+function CharacterPicture({ item }: { item: CharacterItem }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useEffect(() => showPicture(item.id, canvas.current!), [item.id])
+  return <><canvas ref={canvas} style={characterStyle(item)} className={characterClass(item)} /><Thinking of={item.id} /></>
+}
+
 function CharacterView({ item }: { item: CharacterItem }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const actor = useRef<Actor | null>(null)
   const [, redraw] = useState(0)
   const [revision, setRevision] = useState(0), [error, setError] = useState('')
-  const conv = useConversation()
   // one player for the item's life, later changes go through sync below; another kind of model (LivLiv, VRM, PNG)
   // needs a new canvas (its context kind) and a new player
   const format = formatOf(item.model)
@@ -356,11 +394,11 @@ function CharacterView({ item }: { item: CharacterItem }) {
   const crowded = useCrowded(), lent = useLent(), [parked, setParked] = useState(false)
   const hiddenPark = !!item.hidden && (parked || crowded.size > 0)
   useEffect(() => setParked(hiddenPark), [hiddenPark])
-  const park = hiddenPark || (lent && format !== 'png')  // a PNGTuber draws in 2D
+  const park = hiddenPark || (lent && can(format).webgl)
   const still = useRef<HTMLCanvasElement | null>(null)
   useEffect(() => onLend(() => {
     const a = actor.current
-    if (a && a.format !== 'png' && a.status === 'ready' && !a.player.contextLost) still.current = stillOf(a.player.canvas, () => a.player.resize())
+    if (a && can(a.format).webgl && a.status === 'ready' && !a.player.contextLost) { a.fullSize(); still.current = stillOf(a.player.canvas, () => a.player.resize()) }
   }), [])
   useEffect(() => onRetry(item.id, () => setRevision((n) => n + 1)), [item.id])
   useEffect(() => () => crowd(item.id, false), [item.id])
@@ -381,11 +419,11 @@ function CharacterView({ item }: { item: CharacterItem }) {
   useEffect(() => { void actor.current?.sync(item) }, [item])
   const a = actor.current ?? actors.get(item.id)
   return <>
-    <canvas key={format + revision + (park ? ' parked' : '')} ref={canvas} style={{ imageRendering: item.tuning.pixelated && format === 'png' ? 'pixelated' : undefined }} className={`character${item.mirror ? ' flip' : ''}${item.shadow ? ' shadow' : ''}`} />
+    <canvas key={format + revision + (park ? ' parked' : '')} ref={canvas} style={characterStyle(item)} className={characterClass(item)} />
     {a?.status === 'loading' && <span className="badge">{tr("载入中…")}</span>}
     {(error || a?.status === 'error') && <span className="badge err">{crowded.has(item.id) ? tr("角色太多，这个角色显示不出来") : error || a?.error}<button onClick={() => setRevision((n) => n + 1)}>{tr("重新加载")}</button></span>}
     {a?.status === 'ready' && a.error && <span className="badge err">{tr(a.error ?? '')}</span>}
-    {conv.thinking === item.id && <span className="thinking"><i /><i /><i /></span>}
+    <Thinking of={item.id} />
   </>
 }
 

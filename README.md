@@ -35,7 +35,7 @@ Stage 1.0 starts from what you came to do. Pick a goal: its checklist shows only
 | Goal | What happens |
 |---|---|
 | **I perform** | You play a character with your face and voice, with an AI partner if you like |
-| **AI goes live** | Your AI character streams on its own and answers your Twitch chat |
+| **AI goes live** | Your AI character streams on its own and answers your Twitch or Bilibili chat |
 | **Chat with a character** | Type or speak, and a character answers |
 | **Make a video** | A few characters talk while Stage records it |
 
@@ -59,7 +59,7 @@ Not sure yet? **Watch a demo first**: free, with nothing to set up.
   <tr>
     <td width="50%" valign="top">
       <img src="media/characters.jpg" alt="Add a character: import buttons and the featured characters">
-      <p><b>Bring your own</b><br>24 featured characters, or your own VRM, PNGTuber or <code>.livliv</code>. SillyTavern and AIRI character cards become personas. Drop any of them onto the stage.</p>
+      <p><b>Bring your own</b><br>24 featured characters, or your own VRM, PNGTuber, <code>.livliv</code> or Charamove figure. SillyTavern and AIRI character cards become personas. Drop any of them onto the stage.</p>
     </td>
     <td width="50%" valign="top">
       <img src="media/record-916.jpg" alt="A 9:16 stage of three with the Record panel open: 1080 × 1920, 30 fps, MP4">
@@ -75,8 +75,21 @@ Not sure yet? **Watch a demo first**: free, with nothing to set up.
   [Project AIRI](https://github.com/moeru-ai/airi) gives a one-on-one chat its memory.
 - **Voices.** OpenAI, Alibaba Cloud Bailian, SiliconFlow, Aniwaffle, Kokoro, or [Voicebox](https://voicebox.sh) for free voices on your
   computer (desktop app). Push to talk, and realtime voice calls.
-- **Live.** Twitch chat, OBS output, face tracking with your camera, a gamepad, games and the Neuro SDK, and a friend on
-  stage with you. **AI goes live** rides out network blips and busy services.
+- **Live.** Twitch chat, Bilibili chat (desktop app; by itself or through
+  [blivechat](https://github.com/xfgryujk/blivechat)), OBS output (the desktop app can set OBS up and switch its
+  scenes), face tracking with your camera, a gamepad, games and the Neuro SDK, and a friend on stage with you. **AI goes live** rides out network blips and busy services.
+- **On-stream overlays.** Chat, gift alerts (with a picture each for small gifts, big ones and
+  memberships), a goal bar, a countdown, a clock, a schedule and a song list, drawn on the stage, so OBS and your recordings
+  show them too. Seven looks, or describe one and your own model makes it; it can draw a background or a sticker as well.
+  Or say in one line what your stream is, and get a whole set: pick one of three backdrops, and six scenes are made
+  to match — chat, a game, starting soon, a break, the end and a cover. Everything in them is a piece of its own — the
+  window, the bed, the frame round the game — so drag it, resize it or take it out. While you are on air a scalloped curtain in the
+  set's colours goes by between them, and any scene can be saved as a picture. In the desktop app the game scene is see-through where
+  the game goes: put the game's capture under Stage's in OBS and size it to the frame, wherever you put that (take the frame out and the wall behind it covers the game: take that out too); on the web it is a green screen. Pictures need an OpenAI,
+  OpenRouter, Zhipu or Alibaba Cloud Bailian key as your text model
+  (on livliv.ai/stage, OpenAI or OpenRouter);
+  with a model that can't leave the background out (Zhipu's, Bailian's 3.0) the room is one whole picture and a set has no
+  stickers or gift pictures, and with Zhipu it isn't drawn after the backdrop you pick.
 - **Make.** 16:9, 9:16, 1:1 and 4:3; speech bubbles and captions, text and images; templates; projects you save and open
   again.
 - **In four languages:** English, 简体中文, 繁體中文 and 日本語.
@@ -124,8 +137,14 @@ computer. More, with Kokoro voices and the browser: [docs/local-models.md](docs/
 
 - **Keys**: the desktop app keeps them, and your livliv.ai sign-in, encrypted by the system (Keychain on macOS, DPAPI
   on Windows). In a browser they stay in that browser's storage for the site. Each key goes only to its own provider.
+- **Bilibili sign-in** (desktop app, only if you read a Bilibili room): you scan a QR code, so Stage never sees your
+  password. It is kept encrypted the same way, used only to read chat and sent only to bilibili.com.
 - **Your conversation** goes to the provider you chose (your own, or livliv.ai if you turn it on): the persona, chat
   and memories behind each line, push-to-talk audio, realtime-call audio, and any window you let a character see.
+- **Drawing a background or sticker** sends your description to the provider that draws it and, with “Match the
+  characters' drawing style” on, a picture of your own characters on the stage; never a friend's from a collab.
+- **A whole set from one line** sends that line to your text model, and the pictures it describes to the provider that
+  draws them, with the backdrop you picked, so the rest match it.
 - **Face tracking** runs on your computer.
 - **No telemetry**: Stage collects no usage data.
 - **Update check**: once a day the desktop app asks GitHub for the latest release (`releases/latest` of this repo),

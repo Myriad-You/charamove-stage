@@ -1,4 +1,5 @@
 // What the editor does for its output window besides sending it the scene (scene.ts) and the poses (actors.ts):
+//  - offers it the characters' pictures (output/pictures.ts)
 //  - keeps the characters drawing while the editor is out of sight. A browser gives a page it doesn't show no
 //    animation frames (another tab in front, the window minimised), so the output got no poses at all and stood
 //    still. While an output is open, a worker's clock (which a hidden page keeps) draws a frame for each character
@@ -7,14 +8,16 @@
 //    before the account is known (a member's output would flash it); desktop and self-hosted copies never
 import { actors } from './actors'
 import { isOutput, onMsg, outputOpen, post } from './link'
+import { keepTime } from './cut'
 import { features } from './core/platform'
 import { accountNow, onAccount } from './livliv'
+import { offerPictures } from './output/pictures'
 
 let worker: Worker | null = null
 function tick() {
   if (!outputOpen()) { stop(); return }
   const now = performance.now()
-  actors.forEach((a) => a.keepUp(now))
+  actors.forEach((a) => a.keepUp(now)); keepTime()
 }
 function start() {
   if (worker || typeof Worker === 'undefined') return
@@ -40,6 +43,6 @@ export function connectOutputFeed() {
     if (m.t === 'hello' || m.t === 'alive') start()
     if (m.t === 'hello') mark(true)
   })
-  const offAccount = onAccount(() => mark())
-  return () => { off(); offAccount(); stop() }
+  const offAccount = onAccount(() => mark()), offPictures = offerPictures((id) => actors.get(id)?.player)
+  return () => { off(); offAccount(); offPictures(); stop() }
 }

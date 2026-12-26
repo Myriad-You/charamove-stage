@@ -4,7 +4,7 @@
 // of them is copied here. Built as LivLiv Stage (config.ts APP), it is the Stage editor in a window instead
 // (stageApp.ts). Global commands go to the editor; the site shell keeps its separate live windows, endpoint and tray.
 import { randomBytes } from 'node:crypto'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { app, BrowserWindow, globalShortcut, Menu, net, safeStorage, type MenuItemConstructorOptions } from 'electron'
 import { parseDo } from '#protocol/commands'
 import { APP, APP_ORIGIN, DEV, flag, LIVLIV_API, NAME, ORIGINS, STAGE_BUILT, STAGE_DIR, VERSION, WEBGL_CONTEXTS } from './config'
@@ -13,7 +13,7 @@ import { registerIpc } from './ipc'
 import { startLocalApi, type LocalApi } from './localApi'
 import { closeEditorThenQuit, deliverMain, mainContents, openMain } from './mainWindow'
 import { startProbe, startStageProbe } from './probe'
-import { hardenSession, outputOpen } from './security'
+import { hardenSession, lastOutput, onOutputOpened, outputOpen } from './security'
 import { saveDownloads } from './downloads'
 import { registerStageScheme, serveStage } from './stageApp'
 import { flush, settings, update } from './settings'
@@ -28,6 +28,9 @@ import { AiriGameHost } from './airiGameHost'
 import { VOICEBOX_URL, voiceboxClient } from './voicebox'
 import { secretsStore } from './secrets'
 import { realtimeSockets, type Socket } from './realtimeSocket'
+import { bilibiliHost, type ChatSocket } from './bilibili'
+import { blivechatHost } from './blivechat'
+import { obsHost, type ObsSocket } from './obs'
 import { updateCheck } from './updates'
 import { readFileSync, renameSync, writeFileSync } from 'node:fs'
 
@@ -68,8 +71,38 @@ const secrets = APP === 'stage' ? secretsStore({
   read: () => { try { return readFileSync(keysFile(), 'utf8') } catch { return null } },
   write: (text) => { const file = keysFile(), next = file + '.tmp'; writeFileSync(next, text, { mode: 0o600 }); renameSync(next, file) },
 }) : null
+// Bilibili's live chat, signed in as the streamer (a test points it at a stand-in, in development)
+const bilibiliAt = (url: string) => { const stand = DEV ? process.env.BILIBILI_URL : undefined, u = new URL(url); return stand ? (u.protocol === 'wss:' ? stand.replace(/^http/, 'ws') : stand) + u.pathname + u.search : url }
+const bilibili = APP === 'stage' ? bilibiliHost({
+  fetch: (url, init) => fetch(bilibiliAt(url), init),
+  connect: (url, options) => new SocketClient(bilibiliAt(url), { ...options, handshakeTimeout: 15_000 }) as unknown as ChatSocket,
+  load: () => secrets?.own('bilibili') ?? null, save: async (text) => (await secrets?.setOwn('bilibili', text)) ?? false,
+}) : null
+const blivechat = APP === 'stage' ? blivechatHost({
+  fetch, connect: (url, options) => new SocketClient(url, { ...options, handshakeTimeout: 5_000 }) as unknown as ChatSocket,
+  load: () => settings().blivechat, save: (folder) => update((s) => { s.blivechat = folder }), about: { name: NAME, version: VERSION, platform: process.platform },
+}) : null
 // the keys open before the editor first loads (it reads them as it starts); every way of opening it waits for them
 const keysOpen = secrets ? app.whenReady().then(() => secrets.open()).catch(() => false) : Promise.resolve(false)
+const obs = APP === 'stage' ? obsHost({
+  connect: (url) => new SocketClient(url, { headers: {}, maxPayload: 8 * 1024 * 1024, handshakeTimeout: 5_000 }) as unknown as ObsSocket,
+  settings: () => settings().obs, keep: (value) => update((s) => { s.obs = value }),
+  load: () => secrets?.own('obs') ?? null, save: async (text) => (await secrets?.setOwn('obs', text)) ?? false,
+  // just opened, it has the app's name until its page has loaded and named it: Windows's OBS goes by that name
+  window: async (wait) => {
+    for (let tries = 0; tries < 80; tries++) {
+      const window = lastOutput(), title = window?.getTitle() ?? ''
+      if (window?.webContents.getURL() && title && title !== NAME) return { id: Number(/^window:(\d+)/.exec(window.getMediaSourceId())?.[1] ?? 0), title, exe: basename(process.execPath) }
+      if (!window && !wait) return null
+      await new Promise((resolve) => setTimeout(resolve, 100))
+    }
+    return null
+  },
+  platform: process.platform, name: NAME,
+  tell: (state) => { const page = mainContents(); if (page && !page.isDestroyed()) page.send('livliv:obs-state', state) },
+}) : null
+void keysOpen.then(() => obs?.resume())
+onOutputOpened(() => { void obs?.windowOpened() })
 // a newer release on GitHub, once a day (updates.ts), through the system's network settings (a proxy too). A packaged
 // app only: in development app.getVersion() is this folder's package.json (the site shell's 0.1.0), no release's
 const updates = APP === 'stage' && !DEV ? updateCheck({
@@ -167,6 +200,9 @@ else {
       ...(voicebox ? { voicebox } : {}),
       ...(secrets ? { secrets } : {}),
       ...(sockets ? { realtimeSockets: sockets } : {}),
+      ...(bilibili ? { bilibili } : {}),
+      ...(blivechat ? { blivechat } : {}),
+      ...(obs ? { obs } : {}),
       ...(updates ? { updates } : {}),
       ...(motionInput ? { tracking: { get: () => motionInput.state(), set: async (value) => { update((s) => { s.trackingInput = value }); return motionInput.configure(value) } } } : {}),
       capabilities: () => (APP === 'stage' ? ['global-hotkeys', ...(api ? ['local-commands'] : [])] : capabilities()),
@@ -222,5 +258,5 @@ else {
     closingGame = true
     void airiGames.stop().catch((error: unknown) => console.error('[AIRI game close]', error)).finally(() => { gameClosed = true; app.quit() })
   })
-  app.on('will-quit', () => { globalShortcut.unregisterAll(); void collab?.close().catch((error: unknown) => console.error('[collab close]', error)); void neuro?.close().catch((error: unknown) => console.error('[Neuro close]', error)); void motionInput?.close().catch((error) => console.error('[tracking close]', error)); flush() })
+  app.on('will-quit', () => { globalShortcut.unregisterAll(); void collab?.close().catch((error: unknown) => console.error('[collab close]', error)); void neuro?.close().catch((error: unknown) => console.error('[Neuro close]', error)); void motionInput?.close().catch((error) => console.error('[tracking close]', error)); obs?.close(); flush() })
 }
