@@ -36,11 +36,12 @@ export async function inspectPicture(blob: Blob) {
     return size
   } finally { URL.revokeObjectURL(url) }
 }
-export async function pictureFile(file: File) {
-  const size = await inspectPicture(file), key = uid()
-  await putAsset({ key, name: file.name, blob: file })
-  const url = cacheAsset({ key, name: file.name, blob: file })
-  return { key, url, ...size }
+/** paid: one that was paid for is shown from memory when this browser can't keep it (unsaved), not lost */
+export async function pictureFile(file: File, paid = false) {
+  const size = await inspectPicture(file), asset = { key: uid(), name: file.name, blob: file }
+  let unsaved = false
+  try { await putAsset(asset) } catch (error) { if (!paid) throw error; console.warn('A picture not kept in this browser', error); unsaved = true }
+  return { key: asset.key, url: cacheAsset(asset), ...size, unsaved }
 }
 export function usePicture(key?: string, fallback = '') {
   const [state, set] = useState({ key: '', url: '', error: '' })

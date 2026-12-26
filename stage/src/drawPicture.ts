@@ -68,6 +68,21 @@ function decoded(data: string): Blob {
   const base64 = data.replace(/^data:[^,]*,/, ''), bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
   return new Blob([bytes], { type: base64.startsWith('/9j/') ? 'image/jpeg' : base64.startsWith('UklGR') ? 'image/webp' : 'image/png' })
 }
+/** a picture already drawn, and paid for, from its address: asked for up to three times, as drawing it again would be
+ *  paid for again. One the storage refuses (4xx) isn't asked for again */
+async function fetched(url: string, signal: AbortSignal, net: Net): Promise<Blob> {
+  for (let tries = 1; ; tries++) {
+    try {
+      const r = await net.send(url, { signal }, WAIT)
+      if (r.ok) { const blob = await r.blob(); if (blob.size <= MOST) return blob }
+      if (r.status < 500) break
+    } catch (error) { if (signal.aborted) throw error }
+    if (tries === 3) break
+    await new Promise((done) => setTimeout(done, tries * 400))
+    signal.throwIfAborted()
+  }
+  throw new Error(tr('图片画好了，但没能取回来'))
+}
 export async function drawPicture(c: ModelConfig, job: Job, signal: AbortSignal, net: Net): Promise<File> {
   const service = pictureService(c)
   if (!service) throw new Error(tr('这个服务还不能画图'))
@@ -78,10 +93,7 @@ export async function drawPicture(c: ModelConfig, job: Job, signal: AbortSignal,
   if (typeof data === 'string' && data) { try { blob = decoded(data) } catch { throw new Error(tr('模型没有返回图片，换个说法再试一次')) } }
   else if (typeof url === 'string' && /^https?:\/\//.test(url)) {
     // the picture's own address is another host's: the key doesn't go there
-    const picture = await net.send(url, { signal }, WAIT)
-    if (!picture.ok) throw new Error(tr('图片画好了，但没能取回来'))
-    blob = await picture.blob()
-    if (blob.size > MOST) throw new Error(tr('图片画好了，但没能取回来'))
+    blob = await fetched(url, signal, net)
   } else throw new Error(tr('模型没有返回图片，换个说法再试一次'))
   return new File([blob], `${job.what}.png`, { type: blob.type.startsWith('image/') ? blob.type : 'image/png' })
 }

@@ -16,7 +16,8 @@ export type Rect = { x: number; y: number; width: number; height: number }
 export type { Binding }
 
 export type Settings = {
-  /** 2: LivLiv Stage's global hotkeys start off; 3: the sound effects have theirs; 4: the scenes too */
+  /** 2: LivLiv Stage's global hotkeys start off; 4: the sound effects and the scenes have theirs, for whoever turns them on
+   *  from here on (hotkeys.ts readStageHotkeys) */
   format: number
   /** the local endpoint's token (?token=, or Authorization: Bearer) */
   token: string

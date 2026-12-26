@@ -4,6 +4,7 @@
 import { join } from 'node:path'
 import { BrowserWindow, powerSaveBlocker, session, shell, type BrowserWindowConstructorOptions, type IpcMainEvent, type IpcMainInvokeEvent, type WebContents, type WebPreferences } from 'electron'
 import { APP, ORIGINS, VERSION } from './config'
+import { crashReload } from './crashReload'
 import { originOf, parse, route, stageOutput, type Route } from './urls'
 
 export function webPreferences(extra: WebPreferences = {}): WebPreferences {
@@ -73,6 +74,9 @@ function keepOutput(child: BrowserWindow, editor: WebContents) {
   if (process.platform !== 'darwin') child.removeMenu()  // nothing to show on Alt in the capture
   const blocker = powerSaveBlocker.start('prevent-app-suspension')
   outputs.add(child); opened()
+  // it shares the editor's process, so a crash takes both: it comes back as the editor does (mainWindow.ts)
+  const reload = crashReload()
+  child.webContents.on('render-process-gone', (_e, { reason }) => { if (reload(reason, Date.now()) && !child.isDestroyed()) child.webContents.reload() })
   child.once('closed', () => { outputs.delete(child); powerSaveBlocker.stop(blocker) })
   BrowserWindow.fromWebContents(editor)?.once('closed', () => { if (!child.isDestroyed()) child.close() })
 }

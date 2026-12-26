@@ -26,13 +26,16 @@ function keptGoals(): Record<string, number> {
   } catch { return {} }
 }
 let live: Live = isOutput ? NOTHING : { ...NOTHING, goals: keptGoals() }
+/** what the output window was last sent */
+let sent: Live | null = null
 const subs = new Set<() => void>()
 export const liveNow = () => live
 export const onLive = (f: () => void) => { subs.add(f); return () => { subs.delete(f) } }
 export const useLive = () => useSyncExternalStore(onLive, liveNow)
+function tell() { sent = live; post({ t: 'widgets', live }) }
 function set(change: Partial<Live>) {
   live = { ...live, ...change }
-  if (!isOutput && outputOpen()) post({ t: 'widgets', live })
+  if (!isOutput && outputOpen()) tell()
   subs.forEach((f) => f())
 }
 
@@ -43,6 +46,8 @@ export function setGoal(key: string, count: number) {
   try { localStorage.setItem(KEPT, JSON.stringify(goals)) } catch { /* kept for this session */ }
   set({ goals })
 }
+/** as saved by the tab that was editing until now (TabGate.tsx) */
+export const reloadGoals = () => set({ goals: keptGoals() })
 export const leftOf = (timer: Timer | undefined, secs: number, now: number) => !timer ? secs : timer.ends === null ? timer.left : Math.max(0, (timer.ends - now) / 1000)
 export const running = (timer: Timer | undefined, now: number) => !!timer && timer.ends !== null && timer.ends > now
 /** starts it, or goes on where it stood; from the top once it has run out */
@@ -143,7 +148,8 @@ export function connectWidgets() {
       for (let i = waiting.length; i--;) if (isBlocked(waiting[i].user)) waiting.splice(i, 1)
       if (live.alert && isBlocked(live.alert.user)) { clearTimeout(timer); next() }
     }),
-    onMsg((m) => { if (m.t === 'hello') post({ t: 'widgets', live }) }),
+    // one heard from again (it went quiet) is told what it missed, as with the scene (scene.ts)
+    onMsg((m) => { if (m.t === 'hello' || (m.t === 'alive' && sent !== live)) tell() }),
   ]
   return () => { offs.forEach((off) => off()); clearTimeout(timer); timer = 0; waiting.length = 0; live = { ...live, chat: [], alert: null } }
 }
